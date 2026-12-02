@@ -361,9 +361,10 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 .g3-soil button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink);}
 .g3.full .g3-soil{bottom:calc(env(safe-area-inset-bottom) + 16px);}
 .g3.shoot .g3-soil,body.placing-decor .g3-soil{display:none;}
-#g3view{right:72px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 2px 3px;}
+#g3view{right:84px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 2px 3px;}
 #g3view::-webkit-scrollbar{display:none;}
 #g3view button{flex:none;}
+.g3.tools-closed #g3view{right:12px;}
 #g3view button.on{background:#FBE7A6;}
 #g3view button.lock{color:#9A8B7C;border-style:dashed;box-shadow:none;}
 .g3-tip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:4px 12px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFFCF6E6;font-size:12px;white-space:nowrap;pointer-events:none;transition:opacity .6s;}
@@ -1972,7 +1973,7 @@ function state3d(){
 function start3d(){
   var box=$('g3');
   box.addEventListener('pointerdown',function(){$('g3tip').style.opacity=0;},{once:true});
-  function toolsCollapsed(closed){var btn=$('g3toolsToggle');$('g3toolList').hidden=closed;btn.setAttribute('aria-expanded',String(!closed));btn.setAttribute('aria-label',closed?'展開工具列':'收合工具列');btn.querySelector('span').textContent=closed?'展開':'收合';btn.querySelector('svg').style.transform=closed?'rotate(180deg)':'';}
+  function toolsCollapsed(closed){var btn=$('g3toolsToggle');$('g3toolList').hidden=closed;$('g3').classList.toggle('tools-closed',closed);btn.setAttribute('aria-expanded',String(!closed));btn.setAttribute('aria-label',closed?'展開工具列':'收合工具列');btn.querySelector('span').textContent=closed?'展開':'收合';btn.querySelector('svg').style.transform=closed?'rotate(180deg)':'';}
   try{toolsCollapsed(localStorage.getItem('gardenToolsCollapsed')==='1');}catch(e){toolsCollapsed(false);}
   $('g3toolsToggle').onclick=function(){var closed=!$('g3toolList').hidden;toolsCollapsed(closed);try{localStorage.setItem('gardenToolsCollapsed',closed?'1':'0');}catch(e){}SND.sfx('tap');};
   $('g3names').onclick=function(){var on=this.getAttribute('aria-pressed')!=='true';setNames(on);if(on){setViewMode(false);toast('點植物即可澆水；下面的「翻土」「填土」可以改土的位置');}SND.sfx('tap');};
