@@ -3093,18 +3093,24 @@ function liveRole(r){
 }
 function liveSend(){LV.sentAt=Date.now();LV.next=LV.sentAt+2500;LV.sig=Garden3D.live.sig();VS.docPut('live',{h:me,since:LV.since,n:++LV.seq,at:Date.now(),s:Garden3D.live.snap()}).catch(function(e){console.warn('live',e);});}
 function liveCmdSend(c){if(LV.role!=='follow')return;c.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);c.by=me;LV.cmdSeen=c.id;VS.docPut('live',{cmd:c}).catch(function(){});}
+function gardenTrack(ph,w){
+  if(ph==='night')return 'garden_night';
+  if(w==='rain'||w==='snow')return 'garden_rain';
+  return ph==='eve'?'garden_eve':'garden';
+}
 function ambient(){
   var t=new Date(),h=t.getHours()+t.getMinutes()/60,d=today(),w=weatherOf(d),se=seasonOf(d),ph=h>=5.5&&h<16.5?'day':h>=16.5&&h<19?'eve':'night',wt=w==='rain'||w==='snow',near=g3&&Garden3D.fireNear?Garden3D.fireNear():.5;
   SND.amb({birds:wt?0:ph==='day'?(se==='winter'?.45:1):ph==='eve'?.3:0,cicada:se==='summer'&&ph==='day'&&!wt?.8:0,crickets:ph==='night'&&se!=='winter'&&w!=='rain'?(se==='summer'||se==='autumn'?1:.6):0,fire:ph==='night'?.3+.7*near:0,rain:w==='rain'?1:0});
+  if(started)SND.music(gardenTrack(ph,w));
 }
 var gardenEnteredAt=0;
 function ready(){
   gardenEnteredAt=Date.now();
-  ldStep('data');loadYearly();albumLoad();cphLoad();setInterval(streakWarn,60000);setTimeout(partyCard,1200);setTimeout(mailEntry,300);setTimeout(newSpCard,2600);setTimeout(verCheck,6000);setTimeout(thirstTip,4200);setInterval(ambient,2500);ambient();
+  ldStep('data');loadYearly();albumLoad();cphLoad();setInterval(streakWarn,60000);setTimeout(partyCard,1200);setTimeout(mailEntry,300);setTimeout(newSpCard,2600);setTimeout(verCheck,6000);setTimeout(thirstTip,4200);setInterval(ambient,2500);
 
-  started=true;
+  started=true;ambient();
   $('gpets').innerHTML=['cat','pg','dg'].map(function(k){return '<img src="'+G.petImg(k,'happy')+'" alt="'+esc(G.petName(k))+'">';}).join('');
-  paint();claim();SND.music('garden');pestSeen=pestsNow().map(function(x){return x.key;});setTimeout(visit2d,12000);
+  paint();claim();pestSeen=pestsNow().map(function(x){return x.key;});setTimeout(visit2d,12000);
   try{if(!localStorage.getItem('gardenHelp'))help();}catch(e){}
 }
 // 跨過半夜：題目和水滴換新的一天

@@ -9,14 +9,23 @@ var SND=(function(){
   var SEMI={C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2};
   function hz(n){var m=/^([A-G])(#|b)?(-?\d)$/.exec(n);if(!m)return 0;return 440*Math.pow(2,(SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(+m[3]-4)*12)/12);}
 
-  // 每個聲音環境（手機上的、預覽用的離線）各自一套：壓縮→總音量→配樂／音效
+  // 每個聲音環境（手機上的、預覽用的離線）各自一套：壓縮→總音量→配樂（含暖室殘響）／音效
   function chain(c){
     var comp=c.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(c.destination);
     var master=c.createGain();master.gain.value=.85;master.connect(comp);
     var music=c.createGain();music.gain.value=MUSIC;music.connect(master);
+    var bus=c.createGain();bus.gain.value=1;bus.connect(music);
+    // 暖室殘響：兩組柔化低通延遲，讓木吉他、鋼琴與長笛有溫暖的繪本空間感
+    var rvIn=c.createGain();rvIn.gain.value=.22;
+    var rvLp=c.createBiquadFilter();rvLp.type='lowpass';rvLp.frequency.value=1850;
+    var d1=c.createDelay(1),d2=c.createDelay(1),f1=c.createGain(),f2=c.createGain();
+    d1.delayTime.value=.23;d2.delayTime.value=.37;f1.gain.value=.28;f2.gain.value=.22;
+    bus.connect(rvIn);rvIn.connect(rvLp);
+    rvLp.connect(d1);d1.connect(music);d1.connect(f1);f1.connect(d2);
+    rvLp.connect(d2);d2.connect(music);d2.connect(f2);f2.connect(d1);
     var fx=c.createGain();fx.gain.value=.75;fx.connect(master);
     var nb=c.createBuffer(1,c.sampleRate,c.sampleRate),nd=nb.getChannelData(0);for(var i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    return {c:c,music:music,fx:fx,noise:nb,pl:{}};
+    return {c:c,music:music,bus:bus,fx:fx,noise:nb,pl:{},plW:{}};
   }
   // 基本零件：一個音（可以滑音）、一段濾過的雜音
   function tone(o,d,t,f,type,a,v,dec,f2){
@@ -31,41 +40,92 @@ var SND=(function(){
     s.connect(fl);fl.connect(g);g.connect(d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);
     s.start(t,Math.random()*.5);s.stop(t+a+dec+.05);
   }
-  // 撥弦（Karplus-Strong）：先算好一段波形存起來，同一個音重複用
-  function ks(o,f){
-    var k=Math.round(f*10);if(o.pl[k])return o.pl[k];
-    var sr=o.c.sampleRate,n=Math.round(sr*1.4),b=o.c.createBuffer(1,n,sr),d=b.getChannelData(0),p=Math.max(2,Math.round(sr/f)),w=new Float32Array(p),i,j=0,pk=0;
+  // 撥弦（Karplus-Strong）：一般撥弦與溫柔尼龍木吉他（較柔的初始撥動）
+  function ks(o,f,warm){
+    var map=warm?o.plW:o.pl,k=Math.round(f*10);if(map[k])return map[k];
+    var sr=o.c.sampleRate,n=Math.round(sr*(warm?1.7:1.4)),b=o.c.createBuffer(1,n,sr),d=b.getChannelData(0),p=Math.max(2,Math.round(sr/f)),w=new Float32Array(p),i,j=0,pk=0;
     for(i=0;i<p;i++)w[i]=Math.random()*2-1;
-    for(i=1;i<p;i++)w[i]=(w[i]+w[i-1])*.5;
-    var dec=.9965-Math.min(.004,f/250000);
+    var smooth=warm?3:1;
+    for(var s=0;s<smooth;s++)for(i=1;i<p;i++)w[i]=(w[i]+w[i-1])*.5;
+    var dec=(warm?.9972:.9965)-Math.min(.0035,f/260000);
     for(i=0;i<n;i++){var a=w[j],nx=w[(j+1)%p];w[j]=(a+nx)*.5*dec;d[i]=a;if(Math.abs(a)>pk)pk=Math.abs(a);j=(j+1)%p;}
     for(i=0;i<n;i++)d[i]/=pk||1;
-    return o.pl[k]=b;
+    return map[k]=b;
   }
   // 樂器：(環境, 接到哪, 時間, 頻率, 長度秒, 音量)
   var INST={
     xylo:function(o,d,t,f,len,v){tone(o,d,t,f,'sine',.002,v,.28*Math.min(1.5,500/f+.5));tone(o,d,t,f*4,'sine',.001,v*.16,.06);},
-    box:function(o,d,t,f,len,v){tone(o,d,t,f,'sine',.002,v,1.1);tone(o,d,t,f*2,'sine',.002,v*.22,.4);tone(o,d,t,f*3.01,'sine',.001,v*.07,.18);},
+    box:function(o,d,t,f,len,v){tone(o,d,t,f,'sine',.004,v,1.25);tone(o,d,t,f*2,'sine',.003,v*.2,.45);tone(o,d,t,f*3.01,'sine',.002,v*.06,.2);},
     bell:function(o,d,t,f,len,v){tone(o,d,t,f,'sine',.002,v,1.6);tone(o,d,t,f*2.76,'sine',.001,v*.25,.5);tone(o,d,t,f*5.4,'sine',.001,v*.1,.2);},
     pluck:function(o,d,t,f,len,v){
       var c=o.c,s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6+800);
-      s.buffer=ks(o,f);g.gain.value=v;s.connect(lp);lp.connect(g);g.connect(d);s.start(t);s.stop(t+1.4);
+      s.buffer=ks(o,f,false);g.gain.value=v;s.connect(lp);lp.connect(g);g.connect(d);s.start(t);s.stop(t+1.4);
+    },
+    // 溫柔尼龍木吉他：柔化撥弦＋箱體溫暖共鳴
+    guitar:function(o,d,t,f,len,v){
+      var c=o.c,s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter(),body=c.createBiquadFilter();
+      lp.type='lowpass';lp.frequency.value=Math.min(3400,f*4.6+620);
+      body.type='peaking';body.frequency.value=230;body.Q.value=1.2;body.gain.value=3.5;
+      s.buffer=ks(o,f,true);
+      var dur=Math.min(1.65,Math.max(.45,len*1.35));
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(v*.45,t+dur*.55);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      s.connect(lp);lp.connect(body);body.connect(g);g.connect(d);s.start(t);s.stop(t+dur+.06);
+    },
+    // 毛氈原聲鋼琴：溫暖基音＋柔和泛音＋柔焦低通
+    piano:function(o,d,t,f,len,v){
+      var c=o.c,g=c.createGain(),lp=c.createBiquadFilter();
+      lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(3600,f*4.5+850),t);lp.frequency.exponentialRampToValueAtTime(Math.min(1600,f*2+350),t+Math.max(.35,len*1.2));
+      lp.connect(g);g.connect(d);
+      var o1=c.createOscillator(),o2=c.createOscillator(),o3=c.createOscillator(),g2=c.createGain(),g3=c.createGain();
+      o1.type='triangle';o1.frequency.value=f;
+      o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.24;
+      o3.type='sine';o3.frequency.value=f*3;g3.gain.value=.07;
+      o1.connect(lp);o2.connect(g2);g2.connect(lp);o3.connect(g3);g3.connect(lp);
+      var rel=Math.min(1.9,Math.max(.55,len*1.35));
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.42,t+Math.max(.18,len*.7));g.gain.exponentialRampToValueAtTime(.0001,t+rel);
+      o1.start(t);o2.start(t);o3.start(t);o1.stop(t+rel+.06);o2.stop(t+rel+.06);o3.stop(t+rel+.06);
+    },
+    // 暖電鋼琴（Rhodes 質感）：適合雨天與星空夜晚
+    epiano:function(o,d,t,f,len,v){
+      var c=o.c,g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
+      o1.type='sine';o1.frequency.value=f;
+      o2.type='sine';o2.frequency.value=f*3;
+      g2.gain.setValueAtTime(v*.14,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.22);
+      o1.connect(g);o2.connect(g2);g2.connect(d);g.connect(d);
+      var dur=Math.max(.55,len*1.3);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.016);g.gain.exponentialRampToValueAtTime(v*.5,t+dur*.5);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o1.start(t);o2.start(t);o1.stop(t+dur+.06);o2.stop(t+.28);
+    },
+    // 童話豎琴：晶瑩微亮的撥弦泛音
+    harp:function(o,d,t,f,len,v){
+      var c=o.c,s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();
+      lp.type='lowpass';lp.frequency.value=Math.min(4800,f*6+900);
+      s.buffer=ks(o,f,true);
+      var dur=1.55;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.75,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      s.connect(lp);lp.connect(g);g.connect(d);s.start(t);s.stop(t+dur+.05);
+      tone(o,d,t,f*2,'sine',.005,v*.18,.65);
     },
     bass:function(o,d,t,f,len,v){
-      var c=o.c,os=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();os.type='triangle';os.frequency.value=f;lp.type='lowpass';lp.frequency.value=900;
-      os.connect(lp);lp.connect(g);g.connect(d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setTargetAtTime(v*.55,t+.04,.12);
-      var e=t+Math.max(.08,len-.02);g.gain.setTargetAtTime(0,e,.04);os.start(t);os.stop(e+.3);
+      var c=o.c,os=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();os.type='triangle';os.frequency.value=f;lp.type='lowpass';lp.frequency.value=620;
+      os.connect(lp);lp.connect(g);g.connect(d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.016);g.gain.setTargetAtTime(v*.55,t+.06,.16);
+      var e=t+Math.max(.1,len-.02);g.gain.setTargetAtTime(0,e,.07);os.start(t);os.stop(e+.35);
     },
     pad:function(o,d,t,f,len,v){
-      var c=o.c,g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.connect(g);g.connect(d);
-      [-6,6].forEach(function(ct){var os=c.createOscillator();os.type='triangle';os.frequency.value=f;os.detune.value=ct;os.connect(lp);os.start(t);os.stop(t+len+1);});
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.35);g.gain.setTargetAtTime(0,t+len,.25);
+      var c=o.c,g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;lp.connect(g);g.connect(d);
+      [-5,5].forEach(function(ct){var os=c.createOscillator();os.type='triangle';os.frequency.value=f;os.detune.value=ct;os.connect(lp);os.start(t);os.stop(t+len+1.1);});
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.45);g.gain.setTargetAtTime(0,t+len,.32);
     },
+    // 田園長笛：帶一點柔氣聲與漸進抖音，像真人吹奏
     flute:function(o,d,t,f,len,v){
-      var c=o.c,os=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),g=c.createGain();os.type='sine';os.frequency.value=f;
-      lfo.frequency.value=5;lg.gain.value=f*.006;lfo.connect(lg);lg.connect(os.frequency);os.connect(g);g.connect(d);
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.07);g.gain.setTargetAtTime(v*.8,t+.1,.2);g.gain.setTargetAtTime(0,t+Math.max(.1,len-.05),.07);
-      os.start(t);lfo.start(t);os.stop(t+len+.5);lfo.stop(t+len+.5);
+      var c=o.c,os=c.createOscillator(),os2=c.createOscillator(),g2=c.createGain(),lfo=c.createOscillator(),lg=c.createGain(),g=c.createGain();
+      os.type='sine';os.frequency.value=f;
+      os2.type='sine';os2.frequency.value=f*2;g2.gain.value=.14;
+      lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.0055,t+Math.min(.25,len*.5));
+      lfo.connect(lg);lg.connect(os.frequency);
+      os.connect(g);os2.connect(g2);g2.connect(g);g.connect(d);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.08);g.gain.setTargetAtTime(v*.82,t+.14,.22);g.gain.setTargetAtTime(0,t+Math.max(.12,len-.04),.09);
+      os.start(t);os2.start(t);lfo.start(t);os.stop(t+len+.55);os2.stop(t+len+.55);lfo.stop(t+len+.55);
+      noise(o,d,t,'bandpass',Math.min(3600,f*1.8),3,.04,v*.09,Math.min(.28,len*.7));
     },
     lead:function(o,d,t,f,len,v){
       var c=o.c,os=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();os.type='square';os.frequency.value=f;lp.type='lowpass';lp.frequency.value=1800;
@@ -73,25 +133,45 @@ var SND=(function(){
       var e=t+Math.max(.06,len-.02);g.gain.setTargetAtTime(0,e,.03);os.start(t);os.stop(e+.25);
     }
   };
-  // 打擊：k 大鼓、s 小鼓、h 腳踏鈸、x 沙鈴、w 木魚、j 鈴鐺
+  // 打擊：k 大鼓、s 小鼓、h 腳踏鈸、x 沙鈴、w 木魚、j 鈴鐺、b 柔刷、r 溫潤木擊
   var DR={
     k:function(o,d,t,v){tone(o,d,t,140,'sine',.002,v,.2,42);},
     s:function(o,d,t,v){noise(o,d,t,'bandpass',1900,.8,.001,v*.5,.13);tone(o,d,t,190,'triangle',.001,v*.35,.07,120);},
     h:function(o,d,t,v){noise(o,d,t,'highpass',7500,.7,.001,v*.28,.035);},
-    x:function(o,d,t,v){noise(o,d,t,'bandpass',6500,1.2,.012,v*.26,.06);},
+    x:function(o,d,t,v){noise(o,d,t,'bandpass',6200,1.2,.012,v*.24,.06);},
     w:function(o,d,t,v){tone(o,d,t,1150,'sine',.001,v*.45,.05,820);noise(o,d,t,'bandpass',2600,4,.001,v*.25,.025);},
-    j:function(o,d,t,v){[2637,3136,3520].forEach(function(f,i){tone(o,d,t+i*.012,f,'sine',.001,v*.12,.25);});noise(o,d,t,'highpass',8000,.7,.005,v*.15,.12);}
+    j:function(o,d,t,v){[2637,3136,3520].forEach(function(f,i){tone(o,d,t+i*.012,f,'sine',.001,v*.12,.25);});noise(o,d,t,'highpass',8000,.7,.005,v*.15,.12);},
+    b:function(o,d,t,v){noise(o,d,t,'bandpass',4600,.9,.014,v*.18,.09);},
+    r:function(o,d,t,v){tone(o,d,t,680,'triangle',.001,v*.28,.045,420);}
   };
 
   // 樂譜：一格一個八分音符；「.」休息、「-」延長前一個音、「C4+E4+G4」和弦、「|」只是方便看的小節線
   function rep(s,n){return Array(n+1).join(s+' | ');}
   var TR={
-    // 冒險大廳：音樂盒主題曲（C 大調）
-    lobby:{bpm:112,parts:[
-      {i:'box',v:.42,n:'G5 . E5 . G5 . C6 . | B5 . A5 G5 D5 . G5 . | A5 . C6 . E5 . A5 . | G5 . F5 E5 F5 . . . | E5 . G5 . C6 . D6 . | B5 . G5 . D5 . G5 . | A5 . C6 . B5 . D6 . | C6 . . . G5 . E5 .'},
-      {i:'bass',v:.42,n:'C3 - - - G2 - - - | G2 - - - D3 - - - | A2 - - - E3 - - - | F2 - - - C3 - - - | C3 - - - G2 - - - | G2 - - - D3 - - - | F2 - - - G2 - - - | C3 - - - G2 - C3 -'},
-      {i:'pluck',v:.2,n:'. . C4+E4+G4 . . . C4+E4+G4 . | . . B3+D4+G4 . . . B3+D4+G4 . | . . A3+C4+E4 . . . A3+C4+E4 . | . . A3+C4+F4 . . . A3+C4+F4 . | . . C4+E4+G4 . . . C4+E4+G4 . | . . B3+D4+G4 . . . B3+D4+G4 . | . . A3+C4+F4 . . . B3+D4+G4 . | . . C4+E4+G4 . . . C4+E4+G4 .'},
-      {d:1,v:.45,n:rep('k . x . k x x .',8)}
+    // 冒險大廳《暖風小徑》：吉卜力／動森田園風，木吉他＋鋼琴＋長笛（G 大調，16 小節）
+    lobby:{bpm:106,sw:.1,parts:[
+      // 主旋律（A 段暖鋼琴、B 段接長笛與鋼琴合唱）
+      {i:'piano',v:.34,n:
+        'D5 . G5 A5 B5 - A5 G5 | A5 - F#5 . D5 - . . | G5 . A5 B5 D6 - B5 A5 | G5 - E5 . D5 - . . | '+
+        'E5 . G5 A5 B5 - G5 . | D5 . G5 A5 B5 - A5 G5 | A5 - B5 . C6 - B5 A5 | A5 - - - . . . . | '+
+        'E5 . G5 B5 C6 - B5 A5 | B5 - A5 G5 D5 - . . | G5 . B5 D6 E6 - D6 B5 | A5 - G5 E5 D5 - . . | '+
+        'C5 . E5 G5 B5 - A5 G5 | D5 . G5 B5 D6 - B5 . | A5 . B5 C6 B5 - A5 F#5 | G5 - - - . . . .'},
+      {i:'flute',v:.22,n:
+        '. . . . . . . . | . . . . A5 - G5 F#5 | . . . . . . . . | . . . . B5 - A5 G5 | '+
+        '. . . . . . . . | . . . . . . . . | C6 - B5 A5 G5 - E5 . | F#5 - A5 - D6 - . . | '+
+        'E6 - - D6 C6 - B5 A5 | D6 - - B5 A5 - G5 . | B5 - D6 - E6 - D6 B5 | A5 - B5 - G5 - E5 . | '+
+        'E6 - D6 C6 B5 - A5 G5 | B5 - D6 - G6 - D6 . | C6 - B5 A5 A5 - F#5 . | G5 - - - . . . .'},
+      {i:'guitar',v:.24,strum:.02,n:
+        'G3 D4 B4 G4 D4 B4 G4 D4 | F#3 D4 A4 F#4 D4 A4 F#4 D4 | E3 B3 G4 E4 B3 G4 E4 B3 | B2 F#3 D4 B3 F#3 D4 B3 F#3 | '+
+        'C3 G3 E4 C4 G3 E4 C4 G3 | B2 G3 D4 B3 G3 D4 B3 G3 | A2 E3 C4 A3 E3 C4 A3 E3 | D3 A3 D4 F#4 A4 F#4 D4 A3 | '+
+        'C3 G3 E4 B4 G4 E4 C4 G3 | D3 A3 F#4 A4 F#4 D4 A3 D3 | B2 F#3 D4 A4 F#4 D4 B3 F#3 | E3 B3 G4 B4 G4 E4 B3 E3 | '+
+        'A2 E3 C4 G4 E4 C4 A3 E3 | B2 G3 D4 G4 D4 B3 G3 D3 | C3 G3 E4 G4 D3 A3 F#4 A4 | G3 D4 B4 D5 B4 G4 D4 .'},
+      {i:'bass',v:.34,n:
+        'G2 - - - D2 - - - | F#2 - - - D2 - - - | E2 - - - B2 - - - | B2 - - - F#2 - - - | '+
+        'C2 - - - G2 - - - | B2 - - - G2 - - - | A2 - - - E2 - - - | D2 - - - A2 - D2 - | '+
+        'C2 - - - G2 - - - | D2 - - - A2 - - - | B2 - - - F#2 - - - | E2 - - - B2 - - - | '+
+        'A2 - - - E2 - - - | B2 - - - G2 - - - | C2 - - - D2 - - - | G2 - - - D2 - G2 -'},
+      {d:1,v:.32,n:rep('. . b . r . b x',16)}
     ]},
     // 打地鼠：蹦蹦跳跳的木琴（F 大調）
     whack:{bpm:138,parts:[
@@ -121,12 +201,113 @@ var SND=(function(){
       {i:'box',v:.11,n:'. . A4+C5+F5 . . . A4+C5+F5 . | . . Bb4+D5+G5 . . . Bb4+D5+G5 . | . . A4+C5+F5 . . . A4+C5+F5 . | . . G4+C5+E5 . . . G4+C5+E5 . | . . A4+C5+F5 . . . A4+C5+F5 . | . . Bb4+D5+F5 . . . Bb4+D5+F5 . | . . A4+C5+F5 . . . G4+C5+E5 . | . . A4+C5+F5 . . . A4+C5+F5 .'},
       {d:1,v:.4,n:rep('k . h . s . h .',8)}
     ]},
-    // 小森林：慢慢的音樂盒＋暖暖的和弦（C 大調）
-    garden:{bpm:84,sw:.12,parts:[
-      {i:'box',v:.34,n:'E5 . G5 . C6 . . . | D6 . C6 . A5 . . . | G5 . A5 . C6 . E6 . | D6 . . . . . . . | C6 . A5 . G5 . E5 . | F5 . A5 . G5 . . . | E5 . D5 . C5 . D5 . | C5 . . . . . . .'},
-      {i:'pad',v:.14,n:'C4+E4+G4 - - - - - - - | F4+A4+C5 - - - - - - - | A3+C4+E4 - - - - - - - | G3+B3+D4 - - - - - - - | C4+E4+G4 - - - - - - - | F4+A4+C5 - - - - - - - | F4+A4+C5 - - - G3+B3+D4 - - - | C4+E4+G4 - - - - - - -'},
-      {i:'pluck',v:.18,n:'C3 G3 C4 G3 E4 G3 C4 G3 | F2 C3 F3 C3 A3 C3 F3 C3 | A2 E3 A3 E3 C4 E3 A3 E3 | G2 D3 G3 D3 B3 D3 G3 D3 | C3 G3 C4 G3 E4 G3 C4 G3 | F2 C3 F3 C3 A3 C3 F3 C3 | F2 C3 F3 C3 G2 D3 G3 D3 | C3 G3 C4 G3 E4 G3 C4 .'},
-      {d:1,v:.2,n:rep('. . x . . . x .',8)}
+    // 小森林・白天《陽光田園》：溫柔木吉他＋毛氈鋼琴＋牧歌長笛（F 大調，16 小節）
+    garden:{bpm:92,sw:.1,parts:[
+      {i:'piano',v:.33,n:
+        'A4 . C5 . F5 - E5 D5 | E5 - C5 . G4 - . . | A4 . C5 D5 F5 - G5 A5 | G5 - E5 . C5 - . . | '+
+        'D5 . F5 . Bb5 - A5 G5 | A5 - F5 . C5 - . . | D5 . C5 Bb4 A4 - G4 F4 | G4 - - - . . . . | '+
+        'D5 . F5 A5 Bb5 - A5 G5 | C6 - A5 . G5 - . . | A5 . G5 F5 E5 - D5 C5 | D5 - F5 . A5 - . . | '+
+        'Bb5 - A5 G5 A5 - F5 D5 | C5 . F5 A5 G5 - E5 . | F5 . G5 A5 G5 - E5 C5 | F5 - - - . . . .'},
+      {i:'flute',v:.21,n:
+        '. . . . . . . . | . . . . G5 - A5 G5 | F5 - - - . . . . | . . . . E5 - D5 C5 | '+
+        '. . . . . . . . | . . . . F5 - A5 . | G5 - F5 D5 C5 - D5 . | E5 - G5 - C6 - . . | '+
+        'Bb5 - - A5 G5 - F5 D5 | E5 - G5 - C6 - A5 . | A5 - C6 - E6 - D6 C6 | D6 - A5 - F5 - . . | '+
+        'D6 - C6 Bb5 A5 - F5 . | A5 - C6 - G5 - . . | F5 - A5 - G5 - E5 . | F5 - - - . . . .'},
+      {i:'guitar',v:.24,strum:.022,n:
+        'F3 C4 A4 F4 C4 A4 F4 C4 | E3 C4 G4 E4 C4 G4 E4 C4 | D3 A3 F4 D4 A3 F4 D4 A3 | A2 E3 C4 A3 E3 C4 A3 E3 | '+
+        'Bb2 F3 D4 Bb3 F3 D4 Bb3 F3 | A2 F3 C4 A3 F3 C4 A3 F3 | G2 D3 Bb3 G3 D3 Bb3 G3 D3 | C3 G3 C4 E4 G4 E4 C4 G3 | '+
+        'Bb2 F3 D4 A4 F4 D4 Bb3 F3 | C3 G3 E4 A4 G4 E4 C4 G3 | A2 E3 C4 G4 E4 C4 A3 E3 | D3 A3 F4 A4 F4 D4 A3 D3 | '+
+        'G2 D3 Bb3 F4 D4 Bb3 G3 D3 | C3 G3 E4 Bb4 G4 E4 C4 G3 | F3 C4 A4 C5 C3 G3 E4 G4 | F3 C4 A4 C5 A4 F4 C4 .'},
+      {i:'bass',v:.3,n:
+        'F2 - - - C2 - - - | E2 - - - C2 - - - | D2 - - - A2 - - - | A2 - - - E2 - - - | '+
+        'Bb2 - - - F2 - - - | A2 - - - F2 - - - | G2 - - - D2 - - - | C2 - - - G2 - C2 - | '+
+        'Bb2 - - - F2 - - - | C2 - - - G2 - - - | A2 - - - E2 - - - | D2 - - - A2 - - - | '+
+        'G2 - - - D2 - - - | C2 - - - G2 - - - | F2 - - - C2 - - - | F2 - - - C2 - F2 -'},
+      {d:1,v:.22,n:rep('. . x . . . b .',16)}
+    ]},
+    // 小森林・傍晚《夕陽吉他》：金橘夕陽感尼龍吉他＋柔情長笛＋暖弦（D 大調，16 小節）
+    garden_eve:{bpm:78,sw:.08,parts:[
+      {i:'flute',v:.24,n:
+        'F#5 - A5 - B5 - A5 F#5 | E5 - - - . . D5 E5 | F#5 - A5 - D6 - B5 A5 | F#5 - - - . . . . | '+
+        'G5 - B5 - A5 - F#5 D5 | E5 - F#5 - D5 - . . | E5 - G5 - F#5 - E5 D5 | E5 - - - . . . . | '+
+        'B5 - - A5 G5 - F#5 E5 | A5 - - F#5 D5 - . . | B5 - D6 - C#6 - A5 F#5 | B5 - - - . . . . | '+
+        'G5 - A5 B5 A5 - F#5 D5 | E5 - G5 - F#5 - D5 . | E5 - F#5 G5 F#5 - E5 C#5 | D5 - - - . . . .'},
+      {i:'piano',v:.24,n:
+        'D4+F#4+A4 - - - . . A5 . | C#4+E4+A4 - - - . . . . | B3+D4+F#4 - - - . . F#5 . | A3+C#4+F#4 - - - . . . . | '+
+        'G3+B3+D4 - - - . . B5 . | F#3+A3+D4 - - - . . . . | E3+G3+B3 - - - . . G5 . | A3+D4+E4 - - - A3+C#4+E4 - - - | '+
+        'G3+B3+D4 - - - . . D6 . | A3+C#4+E4 - - - . . . . | F#3+A3+C#4 - - - . . A5 . | B3+D4+F#4 - - - . . . . | '+
+        'E3+G3+B3 - - - . . B5 . | F#3+A3+D4 - - - . . . . | G3+B3+D4 - - - A3+C#4+E4 - - - | D4+F#4+A4 - - - . . . .'},
+      {i:'guitar',v:.28,strum:.026,n:
+        'D3 A3 F#4 A4 F#4 D4 A3 D3 | C#3 A3 E4 A4 E4 C#4 A3 C#3 | B2 F#3 D4 A4 F#4 D4 F#3 B2 | F#2 C#3 A3 E4 C#4 A3 C#3 F#2 | '+
+        'G2 D3 B3 F#4 D4 B3 D3 G2 | F#2 D3 A3 D4 A3 F#3 D3 F#2 | E2 B2 G3 D4 B3 G3 B2 E2 | A2 E3 A3 D4 A2 E3 C#4 E4 | '+
+        'G2 D3 B3 F#4 D4 B3 D3 G2 | A2 E3 C#4 F#4 E4 C#4 E3 A2 | F#2 C#3 A3 E4 C#4 A3 C#3 F#2 | B2 F#3 D4 A4 F#4 D4 F#3 B2 | '+
+        'E2 B2 G3 D4 B3 G3 B2 E2 | F#2 D3 A3 D4 A3 F#3 D3 F#2 | G2 D3 B3 D4 A2 E3 C#4 E4 | D3 A3 F#4 A4 F#4 D4 A3 .'},
+      {i:'pad',v:.11,n:
+        'D4+F#4+A4 - - - - - - - | C#4+E4+A4 - - - - - - - | B3+D4+F#4 - - - - - - - | A3+C#4+F#4 - - - - - - - | '+
+        'G3+B3+D4 - - - - - - - | F#3+A3+D4 - - - - - - - | E3+G3+B3 - - - - - - - | A3+D4+E4 - - - A3+C#4+E4 - - - | '+
+        'G3+B3+D4 - - - - - - - | A3+C#4+E4 - - - - - - - | F#3+A3+C#4 - - - - - - - | B3+D4+F#4 - - - - - - - | '+
+        'E3+G3+B3 - - - - - - - | F#3+A3+D4 - - - - - - - | G3+B3+D4 - - - A3+C#4+E4 - - - | D4+F#4+A4 - - - - - - -'},
+      {i:'bass',v:.28,n:
+        'D2 - - - - - - - | C#2 - - - - - - - | B2 - - - - - - - | F#2 - - - - - - - | '+
+        'G2 - - - - - - - | F#2 - - - - - - - | E2 - - - - - - - | A2 - - - E2 - - - | '+
+        'G2 - - - - - - - | A2 - - - - - - - | F#2 - - - - - - - | B2 - - - - - - - | '+
+        'E2 - - - - - - - | F#2 - - - - - - - | G2 - - - A2 - - - | D2 - - - - - - -'}
+    ]},
+    // 小森林・夜晚《星空搖籃曲》：三拍子毛氈鋼琴＋八音盒＋豎琴（Eb 大調，3/4 拍 16 小節＝96 格）
+    garden_night:{bpm:70,sw:0,parts:[
+      {i:'piano',v:.3,n:
+        'G4 . Bb4 . Eb5 - | D5 . Bb4 . F4 - | G4 . Bb4 . C5 - | Bb4 - - . . . | '+
+        'Ab4 . C5 . Eb5 - | G4 . Bb4 . Eb5 - | F4 . Ab4 . C5 - | Bb4 - - . . . | '+
+        'C5 . Eb5 . G5 - | F5 . D5 . Bb4 - | Bb4 . D5 . F5 - | Eb5 - - . . . | '+
+        'Ab4 . C5 . Eb5 - | G4 . Bb4 . D5 - | F4 . G4 . Ab4 F4 | Eb4 - - . . .'},
+      {i:'box',v:.22,n:
+        '. . . . G5 . | F5 - . . . . | . . . . Eb5 . | D5 - . G5 - . | '+
+        '. . . . Ab5 . | G5 - . . . . | . . . . F5 . | F5 - . Bb5 - . | '+
+        'Eb6 - . C6 - . | D6 - . Bb5 - . | D6 - . B5 . . | G5 - . Eb5 - . | '+
+        'C6 - . Ab5 - . | Bb5 - . G5 - . | Ab5 - . F5 - . | G5 - - . . .'},
+      {i:'harp',v:.2,strum:.024,n:
+        'Eb3 Bb3 G4 Eb4 Bb3 G3 | D3 Bb3 F4 D4 Bb3 F3 | C3 G3 Eb4 C4 G3 Eb3 | G2 D3 Bb3 G3 D3 Bb2 | '+
+        'Ab2 Eb3 C4 Ab3 Eb3 C3 | G2 Eb3 Bb3 G3 Eb3 Bb2 | F2 C3 Ab3 F3 C3 Ab2 | Bb2 F3 D4 Bb3 F3 D3 | '+
+        'Ab2 Eb3 C4 G4 Eb4 C4 | Bb2 F3 D4 G4 F4 D4 | G2 D3 Bb3 F4 D4 Bb3 | C3 G3 Eb4 G4 Eb4 C4 | '+
+        'F2 C3 Ab3 Eb4 C4 Ab3 | Bb2 F3 D4 Ab4 F4 D4 | F2 C3 Ab3 Bb2 F3 D4 | Eb3 Bb3 G4 Bb4 G4 .'},
+      {i:'pad',v:.12,n:
+        'Eb4+G4+Bb4 - - - - - | D4+F4+Bb4 - - - - - | C4+Eb4+G4 - - - - - | D4+G4+Bb4 - - - - - | '+
+        'C4+Eb4+Ab4 - - - - - | Eb4+G4+Bb4 - - - - - | C4+F4+Ab4 - - - - - | D4+F4+Bb4 - - - - - | '+
+        'C4+Eb4+Ab4 - - - - - | D4+F4+Bb4 - - - - - | D4+G4+Bb4 - - - - - | C4+Eb4+G4 - - - - - | '+
+        'C4+F4+Ab4 - - - - - | D4+F4+Bb4 - - - - - | C4+F4+Ab4 - - D4+F4+Bb4 - - | Eb4+G4+Bb4 - - - - -'},
+      {i:'bass',v:.24,n:
+        'Eb2 - - - - - | D2 - - - - - | C2 - - - - - | G2 - - - - - | '+
+        'Ab2 - - - - - | G2 - - - - - | F2 - - - - - | Bb2 - - - - - | '+
+        'Ab2 - - - - - | Bb2 - - - - - | G2 - - - - - | C2 - - - - - | '+
+        'F2 - - - - - | Bb2 - - - - - | F2 - - Bb2 - - | Eb2 - - - - -'}
+    ]},
+    // 小森林・雨雪天《雨滴鋼琴》：毛氈鋼琴＋暖電鋼琴＋晶瑩雨滴八音盒（C 大調，16 小節）
+    garden_rain:{bpm:74,sw:.06,parts:[
+      {i:'piano',v:.32,n:
+        'E5 . G5 . B5 - A5 G5 | G5 - E5 . D5 - . . | C5 . E5 G5 A5 - G5 E5 | D5 - - - . . . . | '+
+        'C5 . E5 . A5 - G5 E5 | G5 - E5 . B4 - . . | A4 . C5 E5 G5 - E5 D5 | D5 - - - . . . . | '+
+        'A5 . G5 E5 F5 - E5 C5 | G5 - E5 . D5 - . . | G5 . F5 E5 E5 - D5 C5 | A5 - - - . . . . | '+
+        'F5 . A5 . G5 - E5 C5 | D5 . F5 A5 G5 - D5 . | E5 . D5 C5 D5 - B4 . | C5 - - - . . . .'},
+      {i:'epiano',v:.18,strum:.028,n:
+        'C4+E4+G4+B4 - - - . . . . | B3+E4+G4 - - - . . . . | A3+C4+E4+F4 - - - . . . . | B3+D4+G4 - - - . . . . | '+
+        'A3+C4+E4+G4 - - - . . . . | B3+E4+G4 - - - . . . . | A3+C4+E4+F4 - - - . . . . | B3+D4+G4 - - - . . . . | '+
+        'A3+C4+E4+F4 - - - . . . . | B3+D4+G4 - - - . . . . | B3+E4+G4 - - - . . . . | A3+C4+E4+G4 - - - . . . . | '+
+        'A3+C4+D4+F4 - - - . . . . | B3+D4+F4+G4 - - - . . . . | A3+C4+E4+F4 - - - B3+D4+G4 - - - | C4+D4+E4+G4 - - - . . . .'},
+      {i:'box',v:.17,n:
+        '. G5 . C6 . E6 . . | . B5 . G5 . E5 . . | . A5 . C6 . E6 . . | . G5 . B5 . D6 . . | '+
+        '. E6 . C6 . A5 . . | . B5 . G5 . E5 . . | . A5 . C6 . F6 . . | . G5 . D6 . B5 . . | '+
+        '. C6 . F6 . E6 . . | . B5 . G5 . D6 . . | . B5 . E6 . G5 . . | . C6 . E6 . A5 . . | '+
+        '. A5 . D6 . C6 . . | . G5 . B5 . D6 . . | . C6 . A5 . B5 . . | . G5 . C6 . E6 . .'},
+      {i:'pad',v:.1,n:
+        'C4+E4+G4 - - - - - - - | B3+E4+G4 - - - - - - - | C4+F4+A4 - - - - - - - | B3+D4+G4 - - - - - - - | '+
+        'A3+C4+E4 - - - - - - - | B3+E4+G4 - - - - - - - | C4+F4+A4 - - - - - - - | B3+D4+G4 - - - - - - - | '+
+        'C4+F4+A4 - - - - - - - | B3+D4+G4 - - - - - - - | B3+E4+G4 - - - - - - - | A3+C4+E4 - - - - - - - | '+
+        'D4+F4+A4 - - - - - - - | B3+D4+G4 - - - - - - - | C4+F4+A4 - - - B3+D4+G4 - - - | C4+E4+G4 - - - - - - -'},
+      {i:'bass',v:.26,n:
+        'C2 - - - G2 - - - | E2 - - - B2 - - - | F2 - - - C2 - - - | G2 - - - D2 - - - | '+
+        'A2 - - - E2 - - - | E2 - - - B2 - - - | F2 - - - C2 - - - | G2 - - - D2 - - - | '+
+        'F2 - - - C2 - - - | G2 - - - D2 - - - | E2 - - - B2 - - - | A2 - - - E2 - - - | '+
+        'D2 - - - A2 - - - | G2 - - - D2 - - - | F2 - - - G2 - - - | C2 - - - G2 - C2 -'}
     ]}
   };
   function parse(tr){
@@ -142,25 +323,32 @@ var SND=(function(){
     });
   }
   function playStep(o,tr,step,t,sd){
+    var dest=o.bus||o.music,feel=(step%2)?0.88:1;
     tr.parts.forEach(function(p){var e=p.seq[step%p.seq.length];if(!e)return;
       if(p.d)e.n.forEach(function(k){DR[k]&&DR[k](o,o.music,t,p.v);});
-      else e.n.forEach(function(f){INST[p.i](o,o.music,t,f,e.len*sd,p.v);});
+      else{
+        var st=p.strum||0,vol=p.v*(p.i==='guitar'||p.i==='harp'?feel:1);
+        e.n.forEach(function(f,idx){if(f>0)INST[p.i](o,dest,t+idx*st,f,e.len*sd,vol);});
+      }
     });
   }
   function pump(){
     if(!cur||!ctx)return;
-    var tr=cur.tr,sd=60/tr.bpm/2,until=ctx.currentTime+.15;
+    var tr=cur.tr,sd=60/tr.bpm/2,until=ctx.currentTime+.16;
     while(cur.next<until){playStep(out,tr,cur.step,cur.next+(cur.step%2?sd*(tr.sw||0):0),sd);cur.next+=sd;cur.step=(cur.step+1)%tr.len;}
   }
+  var fadeT=0;
   function startTrack(name){
+    clearTimeout(fadeT);fadeT=0;
     stopTrack(true);var tr=TR[name];if(!tr||!ctx)return;parse(tr);
-    var t=ctx.currentTime;cur={tr:tr,step:0,next:t+.08};
-    out.music.gain.cancelScheduledValues(t);out.music.gain.setValueAtTime(0,t);out.music.gain.linearRampToValueAtTime(MUSIC,t+.5);
+    var t=ctx.currentTime;cur={name:name,tr:tr,step:0,next:t+.08};
+    out.music.gain.cancelScheduledValues(t);out.music.gain.setValueAtTime(0,t);out.music.gain.linearRampToValueAtTime(MUSIC,t+.75);
     clearInterval(timer);timer=setInterval(pump,25);pump();
   }
   function stopTrack(now){
+    clearTimeout(fadeT);fadeT=0;
     clearInterval(timer);timer=0;cur=null;
-    if(ctx&&!now){var t=ctx.currentTime;out.music.gain.cancelScheduledValues(t);out.music.gain.setValueAtTime(out.music.gain.value,t);out.music.gain.linearRampToValueAtTime(0,t+.4);}
+    if(ctx&&!now){var t=ctx.currentTime;out.music.gain.cancelScheduledValues(t);out.music.gain.setValueAtTime(out.music.gain.value,t);out.music.gain.linearRampToValueAtTime(0,t+.45);}
   }
 
   // 音效
@@ -275,7 +463,15 @@ var SND=(function(){
   }
 
   return {
-    music:function(name){want=name||null;if(!name)return stopTrack();if(!ctx||!on())return;if(ctx.state==='running')startTrack(name);else ctx.resume();},
+    music:function(name){
+      var same=want===name;want=name||null;
+      if(!name)return stopTrack();
+      if(!ctx||!on())return;
+      if(cur&&cur.name===name&&same)return;
+      if(ctx.state!=='running')return ctx.resume();
+      if(cur&&cur.name!==name){stopTrack();fadeT=setTimeout(function(){if(want===name&&on())startTrack(name);},480);}
+      else startTrack(name);
+    },
     stop:function(){want=null;stopTrack();},
     amb:function(o){for(var k in AMB)AMB[k]=o&&o[k]>0?Math.min(1,o[k]):0;if(ctx&&ambAny())ambStart();},ambLevels:function(){var o={};for(var k in AMB)o[k]=AMB[k];return o;},
     sfx:function(name,arg){if(!ctx||!on()||ctx.state!=='running'||!SFX[name])return;SFX[name](out,out.fx,ctx.currentTime+.005,arg);},
