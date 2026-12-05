@@ -15,7 +15,7 @@
 var Garden3D=(function(){
   var SRC='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
   var T=null,R,scene,cam,box,hooks,clock,GM,mats={},geos={},cloudMat,dropMat,waterMat,heartTex,hitMat;
-  var plots=[],trees={},pets=[],people=[],visitors=[],fx=[],flecks=[],ducks=[],lake=null,stars,flies=[],clouds,sun,hemi,skyAt=0,night=0,nextVisit=0,spots=[],flow=[],bridges=[],lands={},pondP=null,mv=null,lastSt=null,showPlantNames=false,tgoal=null,rgoal=0,agoal=null,egoal=null;
+  var plots=[],trees={},pets=[],people=[],visitors=[],fx=[],flecks=[],ducks=[],lake=null,stars,flies=[],clouds,bgSpinners=[],thSmoke=[],sun,hemi,skyAt=0,night=0,nextVisit=0,spots=[],flow=[],bridges=[],lands={},pondP=null,mv=null,lastSt=null,showPlantNames=false,tgoal=null,rgoal=0,agoal=null,egoal=null;
   var tScale=1,az=.45,el=.62,rad=0,fitR=-1,tgt,ptrs={},pinch0=0,rad0=0,down=null,idleAt=Date.now(),running=false,vis=true,now=0;
   // 小島半徑、散步的那一圈、泉水池（溪的源頭）在哪個方向、溪水往小湖流出去的方向
   var ISL=8.6,RING=[4.65,7.1],MT=-2.2,WF=-.15;
@@ -1332,58 +1332,338 @@ var Garden3D=(function(){
   function along(t){var n=flow.length-1,f=Math.max(0,Math.min(n-1e-6,t*n)),i=Math.floor(f),k=f-i,a=flow[i],b=flow[i+1];return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};}
   /* ── 樹屋：在小島左前方，陽台朝向預設鏡頭；陽台上有兩人座長椅（學和綾可以一起坐），梯子在靠島中間那邊 ── */
   var holdAI=false,TH_A=2.35,TH_R=6.3,TH_ROT=Math.PI-2.35,treeHome=null,TSW={x:-2.25,z:-.4,py:3.43,L:2.93}; // TH_ROT：讓梯子那邊朝島中間、陽台朝前面
-  function prism(r,len,h,col,x,y,z){var m=mesh(cyl(r,r,len,3),col,x,y,z);m.rotation.set(-Math.PI/2,0,Math.PI/2);m.scale.set(1,1,h);return m;}
+  function gableGeo(w,h,d){
+    var hw=w/2,hd=d/2,pos=[
+      // 兩側三角形山牆（x = -hw, +hw）
+      -hw,0,-hd, -hw,0,hd, -hw,h,0,
+       hw,0,hd,  hw,0,-hd,  hw,h,0,
+      // 兩側屋頂坡面＋底面（封閉無縫）
+      -hw,0,hd,  hw,0,hd,  hw,h,0,  -hw,0,hd,  hw,h,0, -hw,h,0,
+       hw,0,-hd,-hw,0,-hd,-hw,h,0,   hw,0,-hd,-hw,h,0,  hw,h,0,
+      -hw,0,-hd, hw,0,-hd, hw,0,hd, -hw,0,-hd, hw,0,hd,-hw,0,hd
+    ];
+    var g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));return fixNormals(g);
+  }
   function addTreehouse(){
     var c=polar(TH_R,TH_A),g=new T.Group(),Y=2.38,CZ=-.82,BZ=.42;g.position.set(c.x,0,c.z);g.rotation.y=TH_ROT;scene.add(g);
+    var V=function(x,y,z){return new T.Vector3(x,y,z);};
     function box(w,h,d,col,x,y,z){var m=mesh(new T.BoxGeometry(w,h,d),col,x,y,z);g.add(m);return m;}
-    // 大樹幹、樹根、撐住平台的斜枝
-    g.add(mesh(cyl(.42,.66,6.6,14),'#8E6A55',0,3.3,-.75));
-    for(var i=0;i<5;i++){var a=i*1.26+.3,rt=mesh(cone(.2,1,6),'#8E6A55',Math.cos(a)*.62,.2,-.75+Math.sin(a)*.62);rt.rotation.set(Math.sin(a)*1.15,0,-Math.cos(a)*1.15);g.add(rt);}
-    [-1,1].forEach(function(s2){var br=mesh(cyl(.08,.13,2.1,7),'#8E6A55',s2*.95,1.45,-.35);br.rotation.z=s2*.78;g.add(br);});
-    // 平台＋木板
-    box(3.9,.18,2.9,'#A97853',0,Y-.09,0);
-    for(var k=0;k<10;k++)box(3.86,.025,.27,k%2?'#D6AD81':'#C99A6F',0,Y+.005,-1.3+k*.29);
-    // 小木屋：牆、木紋、門、窗、花台、愛心牌、屋頂
-    box(2.4,1.5,1.15,'#E9CBA3',0,Y+.75,CZ);
-    for(var l=0;l<5;l++)box(2.42,.02,1.17,'#D8B48C',0,Y+.22+l*.28,CZ);
-    box(.58,.94,.05,'#88644F',.62,Y+.47,CZ+.59);box(.48,.84,.05,'#A97959',.62,Y+.47,CZ+.61);g.add(mesh(ball(.04,2),'#EBC77F',.79,Y+.47,CZ+.65));
-    box(.64,.56,.05,'#FFF1CF',-.5,Y+.88,CZ+.59);box(.52,.44,.06,'#8FC6D1',-.5,Y+.88,CZ+.6);box(.03,.45,.07,'#F8E8CB',-.5,Y+.88,CZ+.61);box(.52,.03,.07,'#F8E8CB',-.5,Y+.88,CZ+.61);
-    box(.72,.14,.18,'#B9845E',-.5,Y+.53,CZ+.68);[-.74,-.6,-.46,-.32].forEach(function(x,i){g.add(mesh(ball(.065,1),['#F2A497','#F6D27A','#F8C8D4','#B9A6DE'][i],x,Y+.64,CZ+.7));});
-    box(.34,.26,.04,'#FFFCF6',.62,Y+1.12,CZ+.6);g.add(mesh(ball(.055,1),'#F2A497',.59,Y+1.13,CZ+.63));g.add(mesh(ball(.055,1),'#F2A497',.65,Y+1.13,CZ+.63));var tip=mesh(cone(.07,.08,4),'#F2A497',.62,Y+1.07,CZ+.63);tip.rotation.z=Math.PI;g.add(tip);
-    g.add(prism(.8,2.7,.78,'#A9694F',0,Y+1.5+.2,CZ));box(2.74,.1,.1,'#8C5440',0,Y+2.14,CZ);
-    g.add(mesh(cyl(.08,.1,.42,8),'#A97959',.75,Y+2.0,CZ-.2));
-    // 陽台：兩人座長椅＋兩個坐墊（粉紅是綾、綠色是學）
-    box(1.8,.08,.44,'#B9845E',0,Y+.3,BZ);box(1.8,.44,.07,'#B9845E',0,Y+.56,BZ-.22);box(1.86,.06,.09,'#956C50',0,Y+.8,BZ-.22);
-    [-.8,.8].forEach(function(x){box(.08,.3,.08,'#956C50',x,Y+.15,BZ+.15);box(.08,.3,.08,'#956C50',x,Y+.15,BZ-.15);});
-    box(.62,.07,.38,'#CDE6BF',-.42,Y+.375,BZ);box(.62,.07,.38,'#F8C8D4',.42,Y+.375,BZ);
-    // 欄杆：前面、左邊，右邊留梯子的口
-    function post(x,z){box(.08,.62,.08,'#956C50',x,Y+.31,z);}
-    for(var px=-1.86;px<=1.87;px+=.62)post(px,1.39);
-    box(3.82,.06,.08,'#B9845E',0,Y+.6,1.39);box(3.82,.05,.06,'#B9845E',0,Y+.32,1.39);
-    for(var pz=-1.3;pz<=1.4;pz+=.54)post(-1.89,pz);box(.08,.06,2.8,'#B9845E',-1.89,Y+.6,.05);
-    for(var pz2=-1.3;pz2<=.1;pz2+=.5)post(1.89,pz2);box(.08,.06,1.5,'#B9845E',1.89,Y+.6,-.6);
-    // 串燈：沿著前面欄杆垂下來，晚上也亮亮的
-    for(var li=0;li<11;li++){var lx=-1.8+li*.36,sag=Math.sin(li/10*Math.PI)*.12;var bulb=new T.Mesh(ball(.05,1),new T.MeshBasicMaterial({color:['#FFE7A2','#F8C8D4','#CDE6BF','#A8D3E6'][li%4]}));bulb.position.set(lx,Y+.92-sag,1.39);g.add(bulb);}
-    var wire=mesh(new T.TorusGeometry(1.9,.008,4,24,Math.PI),'#594C43',0,Y+.94,1.39);wire.rotation.z=Math.PI;wire.scale.y=.07;g.add(wire);
-    var lan=new T.Mesh(ball(.11,2),new T.MeshBasicMaterial({color:'#F5CE79'}));lan.position.set(1.08,Y+1.3,CZ+.68);g.add(lan);box(.05,.12,.05,'#594C43',1.08,Y+1.45,CZ+.66);
-    // 梯子：右邊（靠島中間），斜斜的
+    function blossomAt(x,y,z,sc,col,rx,ry,rz){
+      var b=mesh(blossom5G(),col,x,y,z);b.scale.setScalar(sc);b.rotation.set(rx||0,ry||0,rz||0);b.castShadow=false;g.add(b);
+      var ct=mesh(ball(sc*.034,0),'#FFE07A',x,y+sc*.012,z);ct.castShadow=false;g.add(ct);return b;
+    }
+    var BARK1='#845F4A',BARK2='#71503E',BARK3='#966F58';
+    var winGlow=glowMat('#9ED2DE','#FFD77A'),lanGlow=glowMat('#F6E8C8','#FFD266');
+    var bulbCols=['#FFE7A2','#F8C8D4','#CDE6BF','#A8D3E6'],bulbNite=['#FFE38A','#FFB8C8','#C8EA9E','#9FDDF5'];
+    var bulbMats=bulbCols.map(function(col,i){return glowMat(col,bulbNite[i]);});
+
+    // 1. 雕塑感老樹幹（微彎漸細＋樹節＋樹洞＋攀爬藤蔓＋六條抓地樹根＋苔石小菇）
+    var tPts=[V(0,0,-.75),V(-.07,1.1,-.78),V(.04,2.35,-.84),V(-.05,3.75,-.98),V(.02,5.05,-1.04),V(-.04,6.15,-.95)];
+    var tRad=[.74,.58,.50,.45,.39,.26];
+    for(var ti=0;ti<tPts.length-1;ti++)rodT(g,tPts[ti],tPts[ti+1],tRad[ti],tRad[ti+1],ti%2?BARK2:BARK1,12);
+    // 樹幹基部凸脊與小樹洞（在正左下方，避開梯子與鞦韆）
+    for(var rb=0;rb<6;rb++){
+      var ra=rb*Math.PI/3+.28,rm=rodT(g,V(Math.cos(ra)*.42,.05,-.75+Math.sin(ra)*.42),V(Math.cos(ra)*.32,1.55,-.77+Math.sin(ra)*.32),.19,.09,rb%2?BARK2:BARK1,6);
+      if(rm)rm.castShadow=true;
+    }
+    var holRim=mesh(cyl(.19,.21,.12,10),BARK2,-.26,.92,-.26);holRim.rotation.x=Math.PI/2+.12;holRim.rotation.z=.32;g.add(holRim);
+    var holIn=mesh(cyl(.13,.13,.14,10),'#422E24',-.27,.92,-.24);holIn.rotation.x=Math.PI/2+.12;holIn.rotation.z=.32;g.add(holIn);
+    // 六條抓地老樹根（分段彎曲貼地，避開梯子落點 x≈2.5, z≈.85）
+    [.22,1.18,2.08,3.02,4.05,5.18].forEach(function(a,i){
+      var rOut=1.22+rnd(i*7+3)*.42,cx=Math.cos(a),sz=Math.sin(a);
+      var p0=V(cx*.42,.82,-.75+sz*.42),p1=V(cx*rOut*.6,.3,-.75+sz*rOut*.6),p2=V(cx*rOut,.02,-.75+sz*rOut);
+      rodT(g,p0,p1,.23,.14,i%2?BARK2:BARK1,7);rodT(g,p1,p2,.14,.055,BARK1,6);
+    });
+    // 樹根旁的青苔石、草叢、小紅菇
+    [[-1.02,.08,-.25,.22,'#C8C1B8'],[-.62,.06,.16,.16,'#B7B0A7'],[.95,.07,-1.35,.2,'#C8C1B8'],[.42,.05,-.02,.13,'#93B37E'],[-.92,.06,-1.25,.18,'#B7B0A7']].forEach(function(st){
+      var m=mesh(new T.DodecahedronGeometry(st[3]),st[4],st[0],st[1],st[2]);m.scale.set(1.25,.58,1.05);g.add(m);
+    });
+    [[-.88,.02,.05,1],[-.76,.02,.12,.72],[.64,.02,-.12,.8]].forEach(function(ms){
+      var sc=ms[3];g.add(mesh(cyl(.022*sc,.03*sc,.13*sc,6),'#F6ECDA',ms[0],.065*sc,ms[2]));
+      var cap=mesh(ball(.075*sc,1),'#E06D5E',ms[0],.14*sc,ms[2]);cap.scale.set(1.1,.68,1.1);g.add(cap);
+      g.add(mesh(ball(.016*sc,0),'#FFFCF6',ms[0]+.03*sc,.17*sc,ms[2]+.02*sc));
+      g.add(mesh(ball(.014*sc,0),'#FFFCF6',ms[0]-.035*sc,.155*sc,ms[2]-.015*sc));
+    });
+    // 繞著樹幹攀爬的小常春藤
+    for(var iv=0;iv<8;iv++){
+      var it=iv/7,ia=1.05+it*2.4,iy=.35+it*1.75,ir=.62-it*.11;
+      var il=mesh(leafG('heart'),iv%2?'#77AA74':'#86B67C',Math.cos(ia)*ir,iy,-.75+Math.sin(ia)*ir);
+      il.scale.setScalar(.22);il.rotation.set(.5,ia+Math.PI/2,.25);il.castShadow=false;g.add(il);
+    }
+    // 撐住平台的粗彎斜枝＋向上伸進樹冠的分枝
+    [[-1,1.08],[1,1.08]].forEach(function(q){
+      var s2=q[0];
+      rodT(g,V(s2*.25,1.05,-.75),V(s2*.92,1.65,-.38),.16,.11,BARK1,7);
+      rodT(g,V(s2*.92,1.65,-.38),V(s2*1.48,Y-.18,.08),.11,.085,BARK1,6);
+      rodT(g,V(s2*.28,1.25,-.85),V(s2*1.32,Y-.18,-.92),.13,.085,BARK2,6);
+    });
+    rodT(g,V(0,1.2,-.52),V(0,Y-.18,.58),.14,.095,BARK2,7);
+    // 上方伸入大樹冠的主枝幹
+    [[V(-.12,4.7,-1.02),V(-1.35,5.65,-.55),.16,.09],[V(.12,4.8,-1.02),V(1.42,5.75,-.75),.16,.09],[V(0,5.05,-1.0),V(.15,5.75,.05),.13,.07],[V(-.05,5.25,-1.04),V(-.65,6.25,-1.45),.13,.075]].forEach(function(br){
+      rodT(g,br[0],br[1],br[2],br[3],BARK2,7);
+    });
+
+    // 2. 精細木平台＋圍邊大樑＋木板縫
+    box(3.96,.18,2.96,'#8D6245',0,Y-.11,0);
+    box(3.84,.08,2.84,'#A97853',0,Y-.04,0);
+    for(var k=0;k<11;k++)box(3.88,.03,.24,k%3===0?'#D8B185':k%3===1?'#CCA074':'#C39468',0,Y+.008,-1.32+k*.264);
+
+    // 3. 繪本風半木結構小木屋（溫潤奶油牆、深橡木柱框、瓦片雙坡屋頂、圓窗閣樓老虎窗、石砌煙囪）
+    var WH=1.56,yWall=Y+WH,yRidge=Y+2.14;
+    box(2.4,WH,1.15,'#F1D7B2',0,Y+WH/2,CZ);
+    // 下緣護牆板＋水平木壁板條
+    box(2.44,.22,1.19,'#B68964',0,Y+.11,CZ);
+    for(var l=0;l<5;l++)box(2.43,.022,1.17,'#DFBC92',0,Y+.32+l*.25,CZ);
+    // 四角橡木主柱＋上下橫樑（半木骨架）
+    [-1.2,1.2].forEach(function(cx){[-.575,.575].forEach(function(dz){box(.11,WH+.04,.11,'#8C6146',cx,Y+WH/2,CZ+dz);});});
+    box(2.5,.09,1.23,'#8C6146',0,yWall-.02,CZ);
+    box(.08,WH,.08,'#9C6F51',.08,Y+WH/2,CZ+.575);
+    // 兩側山牆三角（無縫銜接雙坡屋頂）
+    var gb=mesh(gableGeo(2.4,yRidge-yWall,1.15),'#F1D7B2',0,yWall,CZ);g.add(gb);
+    // 兩側山牆半木裝飾樑
+    [-1.21,1.21].forEach(function(gx){
+      box(.05,.06,1.16,'#8C6146',gx,yWall+.02,CZ);
+      box(.05,yRidge-yWall-.06,.07,'#8C6146',gx,yWall+(yRidge-yWall)/2,CZ);
+    });
+    // 雙坡懸挑屋頂＋三階立體瓦片層＋脊樑與端飾
+    var eDz=.82,slope=(yRidge-yWall)/.575,yEave=yRidge-slope*eDz,sLen=Math.hypot(eDz,yRidge-yEave),sAng=Math.atan2(yRidge-yEave,eDz);
+    var rw=2.84,shCols=['#BD7759','#AC664A','#9B583E'];
+    [-1,1].forEach(function(sd){
+      // 屋簷底板＋主坡面
+      var slab=box(rw,.085,sLen,'#7A4D3A',0,(yRidge+yEave)/2-.01,CZ+sd*eDz/2);slab.rotation.x=sd*sAng;
+      var topS=box(rw+.04,.065,sLen+.02,'#AE684B',0,(yRidge+yEave)/2+.042,CZ+sd*eDz/2);topS.rotation.x=sd*sAng;
+      // 三層立體交疊瓦片帶
+      for(var sh=0;sh<3;sh++){
+        var f0=(sh+.5)/3,zy=yRidge-(yRidge-yEave)*f0+.068,zz=CZ+sd*eDz*f0;
+        var row=box(rw+.06,.042,sLen/3+.05,shCols[sh],0,zy,zz);row.rotation.x=sd*(sAng-.05);
+      }
+      // 山牆兩端深木封簷板
+      [-rw/2+.02,rw/2-.02].forEach(function(vx){
+        var vb=box(.065,.11,sLen+.05,'#6F4534',vx,(yRidge+yEave)/2+.02,CZ+sd*eDz/2);vb.rotation.x=sd*sAng;
+      });
+    });
+    box(rw+.12,.11,.13,'#784936',0,yRidge+.07,CZ);
+    [-rw/2-.05,rw/2+.05].forEach(function(fx){g.add(mesh(ball(.085,1),'#EBC77F',fx,yRidge+.08,CZ));});
+
+    // 可愛的正面閣樓小老虎窗（圓形發光小窗＋小人字屋頂）
+    var dmZ=CZ+.42,dmY=Y+1.66;
+    box(.62,.36,.46,'#F1D7B2',0,dmY+.08,dmZ);
+    var dGb=mesh(gableGeo(.62,.24,.46),'#F1D7B2',0,dmY+.26,dmZ);g.add(dGb);
+    [-1,1].forEach(function(sd){
+      var dr=box(.42,.05,.62,'#9E5B40',sd*.18,dmY+.38,dmZ+.04);dr.rotation.z=-sd*.72;
+    });
+    var pFrame=mesh(new T.TorusGeometry(.115,.024,6,14),'#FFF3D6',0,dmY+.11,dmZ+.235);g.add(pFrame);
+    var pGlass=new T.Mesh(cyl(.105,.105,.02,12),winGlow);pGlass.rotation.x=Math.PI/2;pGlass.position.set(0,dmY+.11,dmZ+.23);g.add(pGlass);
+    box(.21,.018,.03,'#FFF3D6',0,dmY+.11,dmZ+.245);box(.018,.21,.03,'#FFF3D6',0,dmY+.11,dmZ+.245);
+
+    // 石砌煙囪＋帽蓋＋裊裊輕煙（移至右側前坡，從正面清晰可見且不被樹冠遮住）
+    var chX=1.02,chZ=CZ+.14;
+    box(.3,.88,.3,'#B9AFA5',chX,Y+1.94,chZ);
+    [[-.07,2.0,.14,'#A59B91'],[.08,2.1,.14,'#C8BEB4'],[-.06,2.24,.14,'#C8BEB4'],[.07,1.86,.14,'#A59B91']].forEach(function(st){box(.12,.09,.04,st[3],chX+st[0],Y+st[1],chZ+st[2]);});
+    box(.38,.08,.38,'#9C9288',chX,Y+2.4,chZ);
+    box(.22,.06,.22,'#5E544C',chX,Y+2.46,chZ);
+    [-.1,.1].forEach(function(dx){box(.025,.14,.025,'#544840',chX+dx,Y+2.54,chZ);});
+    box(.36,.04,.34,'#6A5A4E',chX,Y+2.61,chZ);
+    for(var sm=0;sm<3;sm++){
+      var spMat=new T.MeshBasicMaterial({color:'#FFFDF8',transparent:true,opacity:.45,depthWrite:false});
+      var sp=new T.Mesh(ball(.09,1),spMat);sp.position.set(chX,Y+2.72+sm*.24,chZ);sp.userData={dyn:true,bx:chX,by:Y+2.7,bz:chZ,ph:sm/3};g.add(sp);thSmoke.push(sp);
+    }
+
+    // 拱頂木門（帶小圓窺窗、鍛鐵合頁、黃銅門把、小木門檻）
+    var dx=.62,dz=CZ+.585;
+    box(.62,.92,.06,'#7E5842',dx,Y+.46,dz);
+    var dArch=mesh(cyl(.31,.31,.06,12),'#7E5842',dx,Y+.92,dz);dArch.rotation.x=Math.PI/2;g.add(dArch);
+    box(.50,.84,.06,'#AE7B58',dx,Y+.45,dz+.02);
+    var dArchIn=mesh(cyl(.25,.25,.06,12),'#AE7B58',dx,Y+.87,dz+.02);dArchIn.rotation.x=Math.PI/2;g.add(dArchIn);
+    [-.14,0,.14].forEach(function(px){box(.015,.88,.07,'#8E6245',dx+px,Y+.48,dz+.022);});
+    var dWin=new T.Mesh(cyl(.085,.085,.03,10),winGlow);dWin.rotation.x=Math.PI/2;dWin.position.set(dx,Y+.76,dz+.045);g.add(dWin);
+    g.add(mesh(new T.TorusGeometry(.09,.016,5,12),'#7E5842',dx,Y+.76,dz+.055));
+    [.32,.66].forEach(function(hy){box(.16,.035,.03,'#52463E',dx-.17,Y+hy,dz+.052);});
+    g.add(mesh(ball(.042,2),'#F0CA78',dx+.17,Y+.48,dz+.065));
+    box(.66,.06,.16,'#9C7052',dx,Y+.03,dz+.08);
+
+    // 正面繪本花窗（夜晚發光＋左右百葉木窗扇＋立體五瓣花花台＋垂葉）
+    var wx=-.5,wy=Y+.89,wz=CZ+.585;
+    box(.68,.58,.06,'#FFF3D6',wx,wy,wz);
+    var wPane=new T.Mesh(new T.BoxGeometry(.54,.46,.05),winGlow);wPane.position.set(wx,wy,wz+.02);g.add(wPane);
+    box(.035,.48,.07,'#FFF3D6',wx,wy,wz+.03);box(.56,.035,.07,'#FFF3D6',wx,wy,wz+.03);
+    box(.76,.065,.1,'#EBD7B4',wx,wy+.32,wz+.02);
+    // 左右灰綠百葉窗扇（微敞開）
+    [-1,1].forEach(function(sd){
+      var sh=box(.21,.52,.04,'#84AF9A',wx+sd*.44,wy,wz+.04);sh.rotation.y=-sd*.26;
+      for(var sl=0;sl<4;sl++){var lb=box(.17,.025,.048,'#6E9884',wx+sd*.44,wy-.15+sl*.1,wz+.046);lb.rotation.y=-sd*.26;}
+    });
+    // 立體窗台花箱＋五瓣立體小花＋垂落綠葉
+    box(.78,.15,.2,'#B9845E',wx,Y+.53,wz+.11);box(.82,.04,.22,'#966847',wx,Y+.61,wz+.11);
+    box(.72,.05,.15,'#7A5641',wx,Y+.6,wz+.11);
+    [-.74,-.6,-.48,-.36,-.25].forEach(function(fx,i){
+      var flCol=['#F2A497','#F6D27A','#F8C8D4','#B9A6DE','#FFFCF6'][i];
+      blossomAt(fx,Y+.67+(i%2)*.03,wz+.13+(i%2)*.03,.64,flCol,.35,i*1.1,0);
+      var lf=mesh(leafG('arch'),i%2?'#73A864':'#89BC76',fx,Y+.62,wz+.19);lf.scale.setScalar(.18);lf.rotation.set(.95,(i-2)*.22,0);lf.castShadow=false;g.add(lf);
+    });
+    // 左側屋簷下吊掛小花籃（與右側提燈呼應）
+    var bx0=-1.18,by0=Y+1.16,bz0=CZ+.72;
+    g.add(mesh(cyl(.008,.008,.2,4),'#594C43',bx0,by0+.16,bz0));
+    g.add(mesh(cyl(.12,.08,.11,8),'#C6795A',bx0,by0,bz0));
+    blossomAt(bx0-.05,by0+.08,bz0+.04,.55,'#F8C8D4',.4,0,0);
+    blossomAt(bx0+.05,by0+.09,bz0+.03,.5,'#F6D27A',.35,1.4,0);
+    blossomAt(bx0,by0+.07,bz0-.04,.48,'#FFFFFF',.3,2.5,0);
+
+    // 左右側牆小圓拱發光窗（轉鏡頭從側面看也很精緻）
+    [-1,1].forEach(function(sd){
+      var sx=sd*1.21;
+      box(.06,.48,.46,'#FFF3D6',sx,Y+.88,CZ);
+      var sp=new T.Mesh(new T.BoxGeometry(.05,.36,.34),winGlow);sp.position.set(sx+sd*.015,Y+.88,CZ);g.add(sp);
+      box(.07,.38,.03,'#FFF3D6',sx+sd*.02,Y+.88,CZ);box(.07,.03,.36,'#FFF3D6',sx+sd*.02,Y+.88,CZ);
+      box(.12,.06,.52,'#B9845E',sx+sd*.04,Y+.62,CZ);
+      blossomAt(sx+sd*.07,Y+.68,CZ-.1,.45,'#F8C8D4',0,sd*Math.PI/2,.4);
+      blossomAt(sx+sd*.07,Y+.68,CZ+.1,.45,'#F6D27A',0,sd*Math.PI/2,.4);
+    });
+
+    // 門上愛心歡迎木牌
+    box(.4,.28,.045,'#B9845E',dx,Y+1.16,dz+.015);
+    box(.34,.22,.05,'#FFFCF6',dx,Y+1.16,dz+.022);
+    g.add(mesh(ball(.052,2),'#F29288',dx-.032,Y+1.18,dz+.05));
+    g.add(mesh(ball(.052,2),'#F29288',dx+.032,Y+1.18,dz+.05));
+    var tip=mesh(cone(.072,.085,6),'#F29288',dx,Y+1.12,dz+.05);tip.rotation.z=Math.PI;g.add(tip);
+
+    // 門旁鍛鐵吊掛溫暖提燈（夜晚點亮＋柔和光暈）
+    var lx=1.12,ly=Y+1.22,lz=CZ+.72;
+    box(.045,.18,.045,'#4D423A',lx,ly+.22,CZ+.6);
+    box(.035,.035,.22,'#4D423A',lx,ly+.26,CZ+.68);
+    g.add(mesh(cyl(.008,.008,.12,4),'#4D423A',lx,ly+.18,lz));
+    g.add(mesh(cone(.11,.08,6),'#4D423A',lx,ly+.11,lz));
+    var lanCore=new T.Mesh(cyl(.075,.06,.15,6),lanGlow);lanCore.position.set(lx,ly,lz);g.add(lanCore);
+    g.add(mesh(cyl(.065,.085,.035,6),'#4D423A',lx,ly-.09,lz));
+
+    // 4. 陽台兩人座長椅（保留 seats 座標：學綠、綾粉＋弧形扶手＋靠背條＋小抱枕）
+    box(1.82,.08,.44,'#B9845E',0,Y+.3,BZ);
+    [-.86,.86].forEach(function(ax){
+      box(.08,.3,.08,'#8E6247',ax,Y+.15,BZ+.16);box(.08,.78,.08,'#8E6247',ax,Y+.39,BZ-.19);
+      box(.09,.06,.44,'#9C6F51',ax,Y+.5,BZ);
+      g.add(mesh(cyl(.035,.035,.2,6),'#8E6247',ax,Y+.4,BZ+.17));
+    });
+    for(var sb=0;sb<3;sb++)box(1.76,.09,.055,'#C99A6F',0,Y+.46+sb*.135,BZ-.21);
+    box(1.88,.07,.1,'#956C50',0,Y+.81,BZ-.21);
+    // 兩個圓潤坐墊＋小靠墊（左：學的薄荷綠，右：綾的櫻花粉）
+    [[-.42,'#CDE6BF','#A8CF97'],[.42,'#F8C8D4','#EBA6B8']].forEach(function(cs){
+      var c0=mesh(new T.BoxGeometry(.64,.075,.38),cs[1],cs[0],Y+.375,BZ+.01);g.add(c0);
+      var p0=mesh(ball(.13,1),cs[2],cs[0]+(cs[0]<0?-.24:.24),Y+.48,BZ-.09);p0.scale.set(1.05,.9,.55);p0.rotation.z=cs[0]<0?.18:-.18;g.add(p0);
+    });
+
+    // 陽台左前角小茶几＋盆栽＋鳥屋（遠離人物走動與長椅動線）
+    var tx=-1.52,tz=.92;
+    g.add(mesh(cyl(.22,.22,.04,12),'#C99A6F',tx,Y+.38,tz));
+    g.add(mesh(cyl(.045,.065,.36,6),'#8E6247',tx,Y+.19,tz));
+    g.add(mesh(cyl(.13,.15,.035,8),'#8E6247',tx,Y+.02,tz));
+    g.add(mesh(cyl(.065,.05,.09,10),'#FFFCF6',tx+.04,Y+.445,tz-.02));
+    g.add(mesh(cyl(.055,.055,.01,10),'#B57A50',tx+.04,Y+.488,tz-.02));
+    // 小陶盆開滿三朵小花
+    var px0=-1.52,pz0=.36;
+    g.add(mesh(cyl(.12,.09,.17,10),'#C9785A',px0,Y+.09,pz0));
+    g.add(mesh(cyl(.135,.125,.04,10),'#B5684C',px0,Y+.175,pz0));
+    blossomAt(px0,Y+.26,pz0,.55,'#F8C8D4',.15,0,0);
+    blossomAt(px0-.06,Y+.24,pz0+.05,.45,'#F6D27A',.35,1.2,0);
+    blossomAt(px0+.06,Y+.23,pz0-.04,.45,'#FFFFFF',.35,2.4,0);
+
+    // 5. 精緻木欄杆（轉角柱＋橡實頂飾＋細木柵欄，右邊保留梯子出口）
+    function post(x,z,fin){
+      box(.085,.64,.085,'#8E6247',x,Y+.32,z);
+      if(fin){box(.115,.04,.115,'#A97853',x,Y+.65,z);g.add(mesh(ball(.052,1),'#D9B282',x,Y+.71,z));}
+    }
+    for(var px=-1.86;px<=1.87;px+=.62)post(px,1.39,Math.abs(px)>1.5||Math.abs(px)<.1);
+    for(var bx=-1.68;bx<=1.7;bx+=.21){if(Math.abs(((bx+1.86)/.62)-Math.round((bx+1.86)/.62))<.16)continue;box(.035,.5,.035,'#C4966C',bx,Y+.31,1.39);}
+    box(3.86,.065,.1,'#B9845E',0,Y+.62,1.39);box(3.82,.045,.065,'#9C6F51',0,Y+.1,1.39);
+    for(var pz=-1.32;pz<=1.4;pz+=.54)post(-1.89,pz,pz<-1.1||pz>1.1);
+    for(var bz=-1.15;bz<=1.2;bz+=.22)box(.035,.5,.035,'#C4966C',-1.89,Y+.31,bz);
+    box(.1,.065,2.86,'#B9845E',-1.89,Y+.62,.04);box(.065,.045,2.78,'#9C6F51',-1.89,Y+.1,.04);
+    for(var pz2=-1.32;pz2<=.12;pz2+=.48)post(1.89,pz2,pz2<-1.1||pz2>0);
+    for(var bz2=-1.15;bz2<=0;bz2+=.22)box(.035,.5,.035,'#C4966C',1.89,Y+.31,bz2);
+    box(.1,.065,1.54,'#B9845E',1.89,Y+.62,-.58);box(.065,.045,1.46,'#9C6F51',1.89,Y+.1,-.58);
+    // 左前欄杆柱上的迷你小鳥屋
+    box(.2,.22,.18,'#F5DFBD',-1.89,Y+.84,.28);
+    var bhR=mesh(gableGeo(.26,.14,.24),'#B86F52',-1.89,Y+.95,.28);bhR.rotation.y=Math.PI/2;g.add(bhR);
+    var bhH=mesh(cyl(.042,.042,.02,8),'#4A362C',-1.79,Y+.85,.28);bhH.rotation.z=Math.PI/2;g.add(bhH);
+
+    // 6. 串燈（沿著前欄杆垂掛，微彎電線＋發光彩球）
+    var wirePts=[];
+    for(var li=0;li<=10;li++){
+      var f=li/10,lx00=-1.84+f*3.68,sag=Math.sin(f*Math.PI)*.14;
+      wirePts.push(V(lx00,Y+.92-sag,1.39));
+      var bulb=new T.Mesh(ball(.052,1),bulbMats[li%4]);bulb.position.set(lx00,Y+.87-sag,1.39);g.add(bulb);
+      g.add(mesh(cyl(.016,.02,.03,5),'#594C43',lx00,Y+.92-sag,1.39));
+    }
+    for(var wi=0;wi<wirePts.length-1;wi++)rodT(g,wirePts[wi],wirePts[wi+1],.008,.008,'#594C43',4);
+    [-1.86,1.86].forEach(function(px){rodT(g,V(px,Y+.62,1.39),V(px,Y+.95,1.39),.022,.018,'#7D573E',5);});
+
+    // 7. 精緻木梯（右邊靠島中間，精準保留 lx0/lx1/LZ 與人物爬梯座標）
     var lx0=2.5,lx1=1.92,LZ=.85,len=Math.hypot(lx1-lx0,Y),tilt=Math.atan2(lx1-lx0,Y);
-    [-.22,.22].forEach(function(dz){var rail=box(.07,len+.1,.07,'#987052',(lx0+lx1)/2,Y/2,LZ+dz);rail.rotation.z=-tilt;});
-    for(var j=0;j<8;j++){var f=(j+.6)/8.6;box(.07,.06,.48,'#DAB58A',lx0+(lx1-lx0)*f,Y*f,LZ);}
-    // 盪鞦韆：左邊樹枝垂下來，學和綾可以來盪（兩個人的話一個坐、一個在後面推）
-    var bough=mesh(cyl(.07,.1,2.5,7),'#8E6A55',-1.5,3.55,-.4);bough.rotation.z=Math.PI/2+.15;g.add(bough);
+    [-.23,.23].forEach(function(dz){
+      var rail=mesh(cyl(.036,.042,len+.32,7),'#8E6247',(lx0+lx1)/2-.03,Y/2+.12,LZ+dz);rail.rotation.z=-tilt;g.add(rail);
+      g.add(mesh(ball(.042,1),'#C99A6F',lx1-.07,Y+.28,LZ+dz));
+    });
+    for(var j=0;j<8;j++){var f=(j+.6)/8.6;box(.095,.055,.52,'#DAB58A',lx0+(lx1-lx0)*f,Y*f,LZ);}
+
+    // 8. 左邊樹枝＋花藤鞦韆（精準保留 TSW 座標、sw.userData.dyn=true 與 swHit）
+    rodT(g,V(-.1,3.3,-.9),V(-1.35,3.55,-.55),.16,.11,BARK1,7);
+    rodT(g,V(-1.35,3.55,-.55),V(-2.68,3.44,-.4),.11,.065,BARK1,7);
+    // 鞦韆樹枝末端一小叢綠葉
+    [[-2.58,3.56,-.32,.34,'#86B67C'],[-2.74,3.46,-.44,.28,'#9AC58C']].forEach(function(lf){var m=mesh(ball(lf[3],1),lf[4],lf[0],lf[1],lf[2]);m.scale.set(1.2,.8,1.1);g.add(m);});
     var sw=new T.Group();sw.position.set(TSW.x,TSW.py,TSW.z);sw.userData.dyn=true;g.add(sw);
-    [-.2,.2].forEach(function(dx){sw.add(mesh(cyl(.014,.014,TSW.L,4),'#C9A884',dx,-TSW.L/2,0));});
-    sw.add(mesh(new T.BoxGeometry(.56,.06,.3),'#B9845E',0,-TSW.L,0));sw.add(mesh(ball(.045,1),'#F8C8D4',.19,-TSW.L+.045,.07));sw.add(mesh(ball(.035,1),'#FFFFFF',.13,-TSW.L+.04,.09));
+    [-.21,.21].forEach(function(dx){
+      sw.add(mesh(cyl(.016,.016,TSW.L,5),'#C9A884',dx,-TSW.L/2,0));
+      // 繩子上的小藤葉點綴
+      for(var vl=0;vl<4;vl++){
+        var vy=-.55-vl*.62,va=vl*2.1+(dx>0?1:0),lv=mesh(leafG('heart'),vl%2?'#86B67C':'#9AC58C',dx+Math.cos(va)*.025,vy,Math.sin(va)*.025);
+        lv.scale.setScalar(.13);lv.rotation.set(.7,va,.2);lv.castShadow=false;sw.add(lv);
+      }
+    });
+    sw.add(mesh(new T.BoxGeometry(.58,.065,.32),'#B9845E',0,-TSW.L,0));
+    sw.add(mesh(new T.BoxGeometry(.52,.022,.26),'#D4AA7E',0,-TSW.L+.035,0));
+    var swF1=mesh(blossom5G(),'#F8C8D4',.2,-TSW.L+.055,.08);swF1.scale.setScalar(.55);swF1.castShadow=false;sw.add(swF1);
+    var swF2=mesh(blossom5G(),'#FFFFFF',.13,-TSW.L+.05,.1);swF2.scale.setScalar(.42);swF2.castShadow=false;sw.add(swF2);
     bake(sw);
     var swHit=new T.Mesh(cyl(.6,.6,3.2,12),hitMat);swHit.position.set(TSW.x,1.6,TSW.z);swHit.rotation.y=.13;swHit.visible=false;swHit.userData={act:'tswing',hr:.85};g.add(swHit);
     ACTS.tswing={occ:[null,null],x:[TSW.x,TSW.x],phi:0,vel:0,amp:0,t:0,g:sw};ACTS.hits.all=[swHit];
-    // 大樹冠蓋在屋頂上
-    [[0,6.25,-.85,1.6,'#86B67C'],[-1.3,5.85,-.5,1.15,'#9AC58C'],[1.35,5.95,-.7,1.2,'#77AA74'],[.15,5.8,.05,1.05,'#9AC58C'],[-.35,6.7,-1.35,1.05,'#86B67C'],[.9,6.75,-1.15,.9,'#9AC58C']].forEach(function(q){var m=mesh(ball(q[3],2),q[4],q[0],q[1],q[2]);m.scale.set(1.15,.82,1.05);g.add(m);});
-    [[-1.45,5.5,0],[1.5,5.6,-.2],[.6,5.4,.65],[-.6,5.45,.6]].forEach(function(q,i){g.add(mesh(ball(.09,1),['#F8C8D4','#FFFFFF','#F6D27A','#F8C8D4'][i],q[0],q[1],q[2]));});
-    // 人物用的位置（世界座標）
+
+    // 9. 豐盛多層次大樹冠（採用季節會自動變色的 #77AA74 / #86B67C / #9AC58C＋立體五瓣小花簇＋垂落藤蔓）
+    [
+      // 底層陰影蓬鬆葉團
+      [-1.55,5.45,-.45,1.15,'#77AA74'],[1.62,5.55,-.65,1.15,'#77AA74'],[-.2,5.6,-1.85,1.25,'#77AA74'],[1.15,5.5,-1.6,1.05,'#77AA74'],[-1.3,5.55,-1.45,1.05,'#77AA74'],
+      // 中層主冠
+      [0,6.25,-.95,1.65,'#86B67C'],[-1.35,6.05,-.58,1.22,'#86B67C'],[1.38,6.15,-.75,1.24,'#86B67C'],[.18,5.88,.08,1.08,'#86B67C'],[-.95,5.9,.1,1.0,'#86B67C'],
+      // 頂層迎光蓬鬆高冠
+      [-.32,7.05,-1.18,1.18,'#9AC58C'],[.85,7.0,-1.08,1.05,'#9AC58C'],[.15,7.4,-.92,.92,'#9AC58C'],[-1.12,6.65,-.82,.96,'#9AC58C'],[1.18,6.7,-.58,.92,'#9AC58C'],[.52,6.45,.18,.88,'#9AC58C']
+    ].forEach(function(q){
+      var m=mesh(ball(q[3],2),q[4],q[0],q[1],q[2]);m.scale.set(1.18,.78,1.08);g.add(m);
+    });
+    // 樹冠外緣綻放的立體五瓣小花簇與垂落常春藤串
+    [
+      [-1.92,5.62,.58,'#F8C8D4',1.08],[-1.15,5.58,1.02,'#FFFFFF',1.02],[-.35,5.46,1.18,'#F8C8D4',1.08],
+      [.55,5.52,1.14,'#F6D27A',1.0],[1.42,5.58,.78,'#F8C8D4',1.05],[2.05,5.72,.28,'#FFFFFF',.98],
+      [-1.58,6.45,.52,'#F6D27A',.98],[-.48,6.48,1.06,'#FFFFFF',1.0],[.72,6.52,.98,'#F8C8D4',1.02],
+      [1.62,6.45,.42,'#F6D27A',.96],[-.82,7.22,.02,'#F8C8D4',.95],[.38,7.35,.06,'#FFFFFF',.92]
+    ].forEach(function(q,i){
+      blossomAt(q[0],q[1],q[2],q[4],q[3],1.05,i*.7,0);
+    });
+    [[-1.92,5.2,-.15],[1.98,5.28,-.35],[-1.22,5.15,.58],[1.26,5.22,.48]].forEach(function(vn,vi){
+      for(var vk=0;vk<4;vk++){
+        var vl=mesh(leafG('heart'),vk%2?'#86B67C':'#9AC58C',vn[0]+Math.sin(vk*1.2)*.05,vn[1]-vk*.24,vn[2]+Math.cos(vk*1.2)*.05);
+        vl.scale.setScalar(.22-vk*.025);vl.rotation.set(1.35,vi+vk*1.1,0);vl.castShadow=false;g.add(vl);
+      }
+    });
+
+    // 人物用的位置（世界座標）＋夜晚溫暖光暈
     g.updateMatrixWorld(true);
     function w(x,y,z){return g.localToWorld(new T.Vector3(x,y,z));}
+    [
+      [w(wx,wy,wz+.12),1.35,'#FFE29C'],
+      [w(0,dmY+.11,dmZ+.3),0.85,'#FFE5A4'],
+      [w(lx,ly,lz),1.25,'#FFD97D'],
+      [w(-1.12,Y+.82,1.44),.7,'#FFEAB0'],
+      [w(0,Y+.76,1.44),.75,'#FFEAB0'],
+      [w(1.12,Y+.82,1.44),.7,'#FFEAB0']
+    ].forEach(function(hl){halo(hl[0].x,hl[0].y,hl[0].z,hl[1],hl[2]);});
     bake(g);
     treeHome={g:g,Y:Y,occ:[null,null],entry:w(2.75,0,LZ),top:w(1.62,Y,LZ),seats:[w(-.42,Y+.1,BZ+.04),w(.42,Y+.1,BZ+.04)],c:c,trunk:w(0,0,-.75)};
   }
@@ -1438,9 +1718,44 @@ var Garden3D=(function(){
   function bridgeY(x,z){for(var i=0;i<bridges.length;i++){var B=bridges[i],dx=x-B.x,dz=z-B.z,u=Math.abs(dx*B.ux+dz*B.uz)/B.s,w=Math.abs(-dx*B.uz+dz*B.ux);if(w>.5||u>.8)continue;var top=function(t){return .19+.09*Math.cos(Math.min(1,t/.51)*1.3);};return u<=.51?top(u):top(.51)*(.8-u)/.29;}return 0;}
   function addBridge(t,sc){
     var bp=along(t),bq=along(Math.min(1,t+.02)),dir=Math.atan2(bq.z-bp.z,bq.x-bp.x),g=new T.Group();
-    for(var pk=-3;pk<=3;pk++){var plank=mesh(new T.BoxGeometry(.16,.06,.9),pk%2?'#C9A884':'#B98B6B',pk*.17,.16+.09*Math.cos(pk/3*1.3),0);g.add(plank);}
-    [-.42,.42].forEach(function(z){for(var q=-3;q<=3;q+=2){g.add(mesh(cyl(.025,.025,.3,5),'#8C6A55',q*.17,.32+.09*Math.cos(q/3*1.3),z));}var rail=mesh(cyl(.02,.02,1.1,5),'#8C6A55',0,.46,z);rail.rotation.z=Math.PI/2;g.add(rail);});
+    var V=function(x,y,z){return new T.Vector3(x,y,z);};
+    var archY=function(x){return .16+.09*Math.cos(Math.min(1,Math.abs(x)/.51)*1.3);};
+    // 9 片微拱木橋板（保留原本橋面高度曲線）
+    for(var pk=-4;pk<=4;pk++){
+      var px=pk*.132,py=archY(px),nxt=archY(px+.04),sl=Math.atan2(nxt-py,.04);
+      var plank=mesh(new T.BoxGeometry(.125,.058,.92),pk%2?'#D1AA82':'#BD916B',px,py,0);
+      plank.rotation.z=sl*.65;g.add(plank);
+    }
+    // 兩側拱形橋身大樑＋彎曲扶手＋立柱＋橡實頂飾＋橋頭溫暖小提燈
+    var bGlow=glowMat('#F4E5C6','#FFD56E');
+    [-.43,.43].forEach(function(z){
+      for(var s=-3;s<3;s++){
+        var x0=s*.185,x1=(s+1)*.185;
+        rodT(g,V(x0,archY(x0)-.035,z),V(x1,archY(x1)-.035,z),.038,.038,'#8A6248',6);
+        rodT(g,V(x0,archY(x0)+.31,z),V(x1,archY(x1)+.31,z),.022,.022,'#9A7054',6);
+        rodT(g,V(x0,archY(x0)+.16,z),V(x1,archY(x1)+.16,z),.014,.014,'#B58967',5);
+      }
+      for(var q=-3;q<=3;q+=2){
+        var qx=q*.185,qy=archY(qx),end=Math.abs(q)===3;
+        g.add(mesh(cyl(end?.032:.024,end?.038:.026,end?.36:.31,6),'#866047',qx,qy+(end?.17:.15),z));
+        if(end){
+          g.add(mesh(new T.BoxGeometry(.09,.028,.09),'#A67958',qx,qy+.35,z));
+          g.add(mesh(ball(.034,1),'#D9B282',qx,qy+.39,z));
+        }
+      }
+    });
+    // 對角兩端橋頭迷你提燈（夜晚亮起暖光）
+    [[-.555,.43],[.555,-.43]].forEach(function(lp){
+      var ly=archY(lp[0])+.44;
+      g.add(mesh(cyl(.045,.038,.085,6),bGlow,lp[0],ly,lp[1]));
+      g.add(mesh(cone(.065,.045,6),'#594C43',lp[0],ly+.06,lp[1]));
+    });
     g.position.set(bp.x,0,bp.z);g.rotation.y=-dir-Math.PI/2;g.scale.set(sc,1,1);g.userData.still=true;scene.add(g);
+    g.updateMatrixWorld(true);
+    [[-.555,.43],[.555,-.43]].forEach(function(lp){
+      var wp=g.localToWorld(V(lp[0],archY(lp[0])+.44,lp[1]));
+      halo(wp.x,wp.y,wp.z,.68,'#FFE29C');
+    });
     return {x:bp.x,z:bp.z,ux:-Math.sin(dir),uz:Math.cos(dir),s:sc};
   }
   /* ── 新土地：草地、一圈沙土小路、接回花園的小路、幾朵小花；路口有木牌（點了鏡頭飛過去）。還沒開放的只有木牌和小柵欄 ── */
@@ -1508,7 +1823,7 @@ var Garden3D=(function(){
       var rg=new T.Mesh(new T.RingGeometry(L.R+.05,L.R+.7,56),M('#E3CFA0'));rg.rotation.x=-Math.PI/2;rg.position.y=-.013;rg.receiveShadow=true;g.add(rg);
       var r0=ISL+.45,r1=L.r-L.R+.25,cg=new T.Group();cg.position.set(-L.c.x,0,-L.c.z);cg.rotation.y=-L.a;g.add(cg);
       var cn=new T.Mesh(new T.PlaneGeometry(r1-r0,1.3),M('#E3CFA0'));cn.rotation.x=-Math.PI/2;cn.position.set((r0+r1)/2,-.011,0);cn.receiveShadow=true;cg.add(cn);
-      for(var f=0;f<12;f++){var fa=rnd(j*40+f)*6.28,fr=.6+rnd(j*40+f+20)*(L.R-1),fx0=Math.cos(fa)*fr,fz0=Math.sin(fa)*fr,u=fx0*ca+fz0*sa;if(Math.abs(u)<.9&&Math.hypot(fx0,fz0)<2.8)continue;var fo=mesh(ball(.07,0),['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE'][f%4],fx0,.04,fz0);fo.castShadow=false;g.add(fo);}
+      for(var f=0;f<12;f++){var fa=rnd(j*40+f)*6.28,fr=.6+rnd(j*40+f+20)*(L.R-1),fx0=Math.cos(fa)*fr,fz0=Math.sin(fa)*fr,u=fx0*ca+fz0*sa;if(Math.abs(u)<.9&&Math.hypot(fx0,fz0)<2.8)continue;var fo=mesh(blossom5G(),['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE'][f%4],fx0,.045,fz0);fo.scale.setScalar(.55+rnd(j*13+f)*.22);fo.rotation.y=fa;fo.castShadow=false;g.add(fo);}
       for(var k=0;k<3;k++){var sa2=L.a+Math.PI+.9+k*1.6,st=mesh(new T.DodecahedronGeometry(.14+rnd(j*9+k)*.1),'#C9C2BB',Math.cos(sa2)*(L.R+.9),.02,Math.sin(sa2)*(L.R+.9));st.scale.y=.6;g.add(st);}
       // 森林在這塊地上可以放的位置：靠外圈一圈（避開接回花園的路口、土）
       L.spots=[];for(var q=0;q<20;q++){var qa=q/20*Math.PI*2+.08,sp=polar(L.R-.8,qa),wx=L.c.x+sp.x,wz=L.c.z+sp.z;if(Math.abs(angDiff(qa,L.a+Math.PI))<.45)continue;if(PLOT.slice(L.p0,L.p0+3).some(function(pp){return Math.hypot(pp[0]-wx,pp[1]-wz)<1.25;}))continue;L.spots.push({x:wx,z:wz});}
@@ -1531,46 +1846,229 @@ var Garden3D=(function(){
     hitMat=new T.MeshBasicMaterial();heartTex=heartTexture();
     hemi=new T.HemisphereLight('#FFFFFF','#8DBF7A',1.1);scene.add(hemi);
     sun=new T.DirectionalLight('#FFF4D6',1.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);var sc=sun.shadow.camera;sc.left=sc.bottom=-13;sc.right=sc.top=13;sc.near=1;sc.far=60;sun.shadow.bias=-.0015;scene.add(sun);scene.add(sun.target);
-    // 地面：一直到地平線的草原；花園空地顏色亮一點，外圍一圈沙土小路
-    var ground=new T.Mesh(new T.CircleGeometry(170,72),M('#97C383'));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
+    // 地面：一直到地平線的草原＋柔和草色光斑；花園空地顏色亮一點，外圍一圈沙土小路
+    var ground=new T.Mesh(new T.CircleGeometry(175,72),M('#97C383'));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
+    for(var mp0=0;mp0<16;mp0++){
+      var pa=mp0/16*Math.PI*2+rnd(mp0+610)*.3,pr=15+rnd(mp0+620)*26,pp=polar(pr,pa),ps=4.5+rnd(mp0+630)*6.5;
+      var pm=new T.Mesh(new T.CircleGeometry(ps,24),M(['#A1CB8B','#93C07E','#8CB878'][mp0%3]));
+      pm.rotation.x=-Math.PI/2;pm.position.set(pp.x,-.024+mp0*.0002,pp.z);pm.scale.set(1.35,1,1);pm.rotation.z=pa;pm.receiveShadow=true;scene.add(pm);
+    }
     var yard=new T.Mesh(new T.CircleGeometry(ISL,64),M(GRASS));yard.rotation.x=-Math.PI/2;yard.position.y=-.005;yard.receiveShadow=true;scene.add(yard);
     var path=new T.Mesh(new T.RingGeometry(ISL+.1,ISL+.85,72),M('#E3CFA0'));path.rotation.x=-Math.PI/2;path.position.y=-.012;path.receiveShadow=true;scene.add(path);
-    // 溪流：山腳的小池塘出發，沿著花園外圈流，最後穿過小路流進旁邊的小湖
+    // 小路邊點綴幾塊圓潤石板
+    for(var st0=0;st0<18;st0++){
+      var sa0=st0/18*Math.PI*2+.15,sr0=ISL+.48+(st0%2?-.14:.14),sp0=polar(sr0,sa0);
+      if(Math.abs(angDiff(sa0,WF))<.15)continue;
+      var stM=mesh(cyl(.18+rnd(st0+650)*.08,.2+rnd(st0+650)*.08,.02,8),st0%2?'#D6CEC4':'#C9C0B5',sp0.x,-.001,sp0.z);
+      stM.scale.set(1.2,1,.82);stM.rotation.y=sa0;stM.castShadow=false;scene.add(stM);
+    }
+    // 溪流：山腳的苔石泉水池出發，沿著花園外圈流，最後穿過小路流進旁邊的小湖
     var pond=polar(6.15,MT+.02);pondP=pond;
     flow=[{x:pond.x,z:pond.z}];for(var a=MT+.16;a<=WF-.38;a+=.07){var p2=polar(6.25+Math.sin(a*4)*.16,a);flow.push(p2);}
     FLOW_OUT.forEach(function(q){flow.push(polar(q[0],q[1]));});
     waterMat=new T.MeshToonMaterial({color:WATER,gradientMap:GM,transparent:true,opacity:.92});
     scene.add(ribbon(flow,function(t){return .78+t*.25;},.012,M('#8CBF78')));
     scene.add(ribbon(flow,function(t){return .55+t*.2;},.03,waterMat));
-    var pd=mesh(cyl(.62,.62,.05,20),waterMat,pond.x,.03,pond.z);pd.castShadow=false;scene.add(pd);
-    for(var s0=0;s0<9;s0++){var sa=s0*.7,st=mesh(new T.DodecahedronGeometry(.12+rnd(s0+30)*.08),'#D9D2CA',pond.x+Math.cos(sa)*.7,.03,pond.z+Math.sin(sa)*.7);st.scale.y=.55;scene.add(st);}
+    var pd=mesh(cyl(.64,.64,.05,22),waterMat,pond.x,.03,pond.z);pd.castShadow=false;scene.add(pd);
+    // 泉水池周圍的苔石假山、小水花與水邊嫩草
+    var pondG=new T.Group();pondG.userData.still=true;scene.add(pondG);
+    for(var s0=0;s0<11;s0++){
+      var sa=s0/11*Math.PI*2,r0=.66+rnd(s0+30)*.14,sz=.12+rnd(s0+35)*.1;
+      var st=mesh(new T.DodecahedronGeometry(sz),['#D9D2CA','#C5BEB5','#B5AEA5'][s0%3],pond.x+Math.cos(sa)*r0,.04,pond.z+Math.sin(sa)*r0);
+      st.scale.set(1.15,.58,1);st.rotation.y=sa;pondG.add(st);
+    }
+    // 泉源外側兩層苔石湧泉小疊石＋白色水花
+    var outA=MT+.02,ox=pond.x+Math.cos(outA)*.58,oz=pond.z+Math.sin(outA)*.58;
+    var rk1=mesh(new T.DodecahedronGeometry(.34),'#BEB7AE',ox,.16,oz);rk1.scale.set(1.25,.85,1.1);pondG.add(rk1);
+    var rk2=mesh(new T.DodecahedronGeometry(.24),'#93B37E',ox+Math.cos(outA+.5)*.22,.28,oz+Math.sin(outA+.5)*.22);rk2.scale.set(1.1,.75,1);pondG.add(rk2);
+    var rk3=mesh(new T.DodecahedronGeometry(.2),'#D2CBC2',ox+Math.cos(outA-.6)*.28,.12,oz+Math.sin(outA-.6)*.28);rk3.scale.set(1.2,.65,1);pondG.add(rk3);
+    for(var spk=0;spk<4;spk++){var fm0=mesh(ball(.055-spk*.008,1),'#FFFFFF',pond.x+Math.cos(outA)*(.38-spk*.05),.08+spk*.015,pond.z+Math.sin(outA)*(.38-spk*.05)+(spk%2?.06:-.05));fm0.scale.y=.5;fm0.castShadow=false;pondG.add(fm0);}
+    for(var pr=0;pr<5;pr++){
+      var pra=outA+.55+pr*.26,prx=pond.x+Math.cos(pra)*.76,prz=pond.z+Math.sin(pra)*.76;
+      var rb=mesh(leafG('blade'),pr%2?'#77AA74':'#86B67C',prx,.02,prz);rb.scale.set(.32,.48,.32);rb.rotation.set(-1.1,pra,0);rb.castShadow=false;pondG.add(rb);
+    }
     for(var fl=0;fl<16;fl++){var fk=mesh(ball(.035,0),'#FFFFFF');fk.scale.set(2.2,.4,1);fk.castShadow=false;fk.userData.t=fl/16;fk.userData.dyn=true;scene.add(fk);flecks.push(fk);}
     // 小木橋：花園裡那座是學和綾、寵物過溪走的；外圈沙土小路被溪切斷的地方也有一座
     bridges.push(addBridge(.36,1));var nf=flow.length-1;bridges.push(addBridge((nf-1+.46)/nf,1.25));
-    // 小湖：溪水流進來；沙岸、荷葉（有的開花）、蘆葦、兩隻小鴨子
+    // 小湖：溪水流進來；淺水邊、沙岸、立體缺口荷葉＋多瓣粉紅荷花、蘆葦香蒲、迷你木頭小碼頭、兩隻小鴨子
     var LK=polar(12.5,WF+.05),LR=3.4;lake={x:LK.x,z:LK.z,r:LR};
     var lw=new T.Mesh(new T.CircleGeometry(LR,48),waterMat);lw.rotation.x=-Math.PI/2;lw.position.set(LK.x,.02,LK.z);scene.add(lw);
-    var sand=new T.Mesh(new T.RingGeometry(LR-.05,LR+.75,48),M('#E8D5A8'));sand.rotation.x=-Math.PI/2;sand.position.set(LK.x,.008,LK.z);sand.receiveShadow=true;scene.add(sand);
-    for(var lp=0;lp<7;lp++){var la=lp*.9+.4,lr=1+rnd(lp+150)*1.9,pad=mesh(cyl(.32,.32,.02,12),'#7FB36E',LK.x+Math.cos(la)*lr,.035,LK.z+Math.sin(la)*lr);pad.castShadow=false;scene.add(pad);if(lp%3===0)scene.add(mesh(ball(.09,1),'#F8C8D4',pad.position.x,.09,pad.position.z));}
-    for(var rd=0;rd<14;rd++){var ra=rd*.45+2.2,rp2=polar(LR+.15,ra),rx=LK.x+rp2.x,rz=LK.z+rp2.z,rh=.7+rnd(rd+170)*.5;scene.add(mesh(cyl(.02,.025,rh,4),'#6FA35E',rx,rh/2,rz));if(rd%2)scene.add(mesh(cyl(.045,.045,.18,6),'#8C6A55',rx,rh+.02,rz));}
-    for(var dk=0;dk<2;dk++){var duck=new T.Group(),bd=mesh(ball(.2,1),'#FFFFFF');bd.scale.set(1.25,.75,.95);duck.add(bd);duck.add(mesh(ball(.12,1),'#FFFFFF',.2,.17,0));var bk=mesh(cone(.045,.12,6),'#F2A15B',.33,.16,0);bk.rotation.z=-Math.PI/2;duck.add(bk);[-.05,.05].forEach(function(z){duck.add(mesh(ball(.018,0),'#3E3A39',.27,.21,z));});var tl=mesh(cone(.07,.14,5),'#FFFFFF',-.25,.08,0);tl.rotation.z=Math.PI/2+.5;duck.add(tl);duck.userData={a:dk*Math.PI,r:1.6+dk*.6,s:dk?-.12:.15};scene.add(bake(duck));ducks.push(duck);}
-    // 草地上的小花、溪邊的石頭
-    for(var j=0;j<44;j++){var b=j*2.39996,rr2=4.4+rnd(j+40)*3.9,fp=polar(rr2,b);if(Math.hypot(fp.x-pond.x,fp.z-pond.z)<.95||inArea(fp.x,fp.z,.1))continue;var near=flow.some(function(q){return Math.hypot(q.x-fp.x,q.z-fp.z)<.55;});if(near)continue;var fo=mesh(ball(.07,0),['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE'][j%4],fp.x,.04,fp.z);fo.castShadow=false;scene.add(fo);}
-    for(var k=0;k<10;k++){var q=along(.08+k*.085),side=k%2?1:-1,nb=along(.08+k*.085+.01),tx=nb.x-q.x,tz=nb.z-q.z,l=Math.hypot(tx,tz)||1,rs=mesh(new T.DodecahedronGeometry(.1+rnd(k+60)*.1),'#C9C2BB',q.x-tz/l*.42*side,.03,q.z+tx/l*.42*side);rs.scale.y=.6;scene.add(rs);}
-    // 遠方的山：一圈，站在地面上，越遠越淡（霧）；遊樂區外面那個方向留一個缺口，傍晚看得到夕陽、晚上看得到月亮
-    for(var mm=0;mm<20;mm++){var ma=mm/20*Math.PI*2+rnd(mm)*.25;if(Math.abs(angDiff(ma,AREA_A))<.5)continue;var mr=62+rnd(mm+5)*18,mh=14+rnd(mm+9)*18,mw=12+rnd(mm+3)*9,mp=polar(mr,ma),mo=mesh(cone(mw,mh,6),['#A9C3B4','#9DB3C6','#B7C9A8','#AFC0CF'][mm%4],mp.x,mh/2-1,mp.z);mo.castShadow=mo.receiveShadow=false;mo.rotation.y=mm;scene.add(mo);if(mh>24){var cp=mesh(cone(mw*.34,mh*.3,6),'#F4F6F8',mp.x,mh*.85-.95,mp.z);cp.castShadow=false;cp.rotation.y=mm;scene.add(cp);}}
-    // 草原上起伏的小山丘
-    for(var hl=0;hl<14;hl++){var ha=hl/14*Math.PI*2+rnd(hl+200)*.3,hr=30+rnd(hl+210)*20,hs=7+rnd(hl+220)*8,hp=polar(hr,ha),hm=mesh(ball(1,2),['#93C07E','#A1CB8B','#8CB878'][hl%3],hp.x,-hs*.1,hp.z);hm.scale.set(hs*1.4,hs*.32,hs);hm.rotation.y=ha;hm.castShadow=hm.receiveShadow=false;scene.add(hm);}
-    // 草原上的樹：圓樹和松樹（同一種形狀一次畫完）
-    var nT=56,dmy=new T.Object3D(),col=new T.Color(),wm=M('#FFFFFF'),trI=new T.InstancedMesh(cyl(.14,.22,1,6),M('#8E6A55'),nT),crI=new T.InstancedMesh(ball(1,1),wm,nT*2),cnI=new T.InstancedMesh(cone(1,1,7),wm,nT*3),nt=0,nc=0,nk=0;
+    var lwRim=new T.Mesh(new T.RingGeometry(LR-.32,LR+.02,48),new T.MeshToonMaterial({color:'#9AD5EE',gradientMap:GM,transparent:true,opacity:.65}));lwRim.rotation.x=-Math.PI/2;lwRim.position.set(LK.x,.024,LK.z);scene.add(lwRim);
+    var sand=new T.Mesh(new T.RingGeometry(LR-.05,LR+.78,48),M('#E8D5A8'));sand.rotation.x=-Math.PI/2;sand.position.set(LK.x,.008,LK.z);sand.receiveShadow=true;scene.add(sand);
+    var lakeG=new T.Group();lakeG.userData.still=true;scene.add(lakeG);
+    // 立體缺口荷葉＋立體多瓣荷花
+    for(var lp=0;lp<9;lp++){
+      var la=lp*.72+.35,lr=.85+rnd(lp+150)*2.05,px=LK.x+Math.cos(la)*lr,pz=LK.z+Math.sin(la)*lr,ps=.28+rnd(lp+160)*.14;
+      var pad=mesh(leafG('pad'),lp%2?'#75AC67':'#86BC75',px,.04,pz);pad.scale.set(ps,ps,ps);pad.rotation.y=la+lp;pad.castShadow=false;lakeG.add(pad);
+      if(lp%3===0){
+        var lot=new T.Group();lot.position.set(px,.055,pz);
+        for(var pt=0;pt<6;pt++){var pa2=pt*Math.PI/3,p0=mesh(petalG('cup'),pt%2?'#F8C8D4':'#F6B4C6',Math.sin(pa2)*.04,0,Math.cos(pa2)*.04);p0.scale.set(.15,.18,.15);p0.rotation.set(0,pa2,0);p0.rotateX(.95);p0.castShadow=false;lot.add(p0);}
+        for(var pt2=0;pt2<5;pt2++){var pa3=pt2*Math.PI*2/5+.3,p1=mesh(petalG('cup'),'#FDE3EA',Math.sin(pa3)*.022,.02,Math.cos(pa3)*.022);p1.scale.set(.11,.14,.11);p1.rotation.set(0,pa3,0);p1.rotateX(.55);p1.castShadow=false;lot.add(p1);}
+        var stc=mesh(ball(.045,1),'#F6D27A',0,.06,0);stc.castShadow=false;lot.add(stc);
+        lakeG.add(lot);
+      }
+    }
+    // 湖邊層次蘆葦、香蒲、水邊黃鳶尾與卵石（避開小碼頭與溪水入口）
+    var pierA=WF+Math.PI-.35;
+    for(var rd=0;rd<18;rd++){
+      var ra=rd*.34+1.85;
+      if(Math.abs(angDiff(ra,pierA))<.42||Math.abs(angDiff(ra,WF+Math.PI))<.3)continue;
+      var rp2=polar(LR+.16+rnd(rd+165)*.22,ra),rx=LK.x+rp2.x,rz=LK.z+rp2.z,rh=.68+rnd(rd+170)*.52;
+      var stalk=mesh(cyl(.016,.024,rh,4),rd%3?'#689C58':'#7BB169',rx,rh/2,rz);stalk.rotation.z=(rnd(rd+175)-.5)*.16;stalk.castShadow=false;lakeG.add(stalk);
+      if(rd%2){var ct=mesh(cyl(.04,.04,.19,6),'#845E45',rx+(rnd(rd+175)-.5)*.08,rh+.01,rz);ct.castShadow=false;lakeG.add(ct);}
+      if(rd%4===0){var bl=mesh(leafG('blade'),'#7CB06A',rx,.04,rz);bl.scale.set(.38,.62,.38);bl.rotation.set(-1.05,ra+.4,0);bl.castShadow=false;lakeG.add(bl);}
+      if(rd%5===1){var wf=mesh(blossom5G(),'#F6D27A',rx+.06,rh*.55,rz+.04);wf.scale.setScalar(.55);wf.castShadow=false;lakeG.add(wf);}
+    }
+    for(var ls=0;ls<8;ls++){
+      var lsa=ls*.8+.2,lsp=polar(LR+.45+rnd(ls+185)*.25,lsa),lsr=mesh(new T.DodecahedronGeometry(.11+rnd(ls+190)*.09),ls%2?'#D5CEC6':'#BEB6AC',LK.x+lsp.x,.02,LK.z+lsp.z);
+      lsr.scale.set(1.2,.52,1);lsr.castShadow=false;lakeG.add(lsr);
+    }
+    // 湖畔迷你木頭小碼頭（朝向花園一側，不擋小鴨子游水）
+    var pp0=polar(LR-.1,pierA),pierG=new T.Group();
+    pierG.position.set(LK.x+pp0.x,0,LK.z+pp0.z);pierG.rotation.y=-pierA;
+    for(var ppk=0;ppk<5;ppk++)pierG.add(mesh(new T.BoxGeometry(.16,.045,.82),ppk%2?'#C99F76':'#B88D66',-.36+ppk*.18,.15,0));
+    [-.36,.34].forEach(function(px2){[-.36,.36].forEach(function(pz2){pierG.add(mesh(cyl(.035,.04,.38,6),'#8A6248',px2,.16,pz2));pierG.add(mesh(ball(.038,0),'#C99F76',px2,.36,pz2));});});
+    lakeG.add(pierG);
+    for(var dk=0;dk<2;dk++){var duck=new T.Group(),bd=mesh(ball(.2,1),'#FFFFFF');bd.scale.set(1.25,.75,.95);duck.add(bd);[-1,1].forEach(function(sd){var wg=mesh(ball(.13,1),'#F3F0EA',-.02,.04,sd*.14);wg.scale.set(1.3,.6,.45);duck.add(wg);});duck.add(mesh(ball(.12,1),'#FFFFFF',.2,.17,0));var bk=mesh(cone(.045,.12,6),'#F2A15B',.33,.16,0);bk.rotation.z=-Math.PI/2;duck.add(bk);[-.05,.05].forEach(function(z){duck.add(mesh(ball(.018,0),'#3E3A39',.27,.21,z));});var tl=mesh(cone(.07,.14,5),'#FFFFFF',-.25,.08,0);tl.rotation.z=Math.PI/2+.5;duck.add(tl);duck.userData={a:dk*Math.PI,r:1.6+dk*.6,s:dk?-.12:.15};scene.add(bake(duck));ducks.push(duck);}
+    // 草地上的立體五瓣小花簇、溪邊卵石與嫩草叢
+    var flG=new T.Group();flG.userData.still=true;scene.add(flG);
+    for(var j=0;j<50;j++){
+      var b=j*2.39996,rr2=4.3+rnd(j+40)*4.0,fp=polar(rr2,b);
+      if(Math.hypot(fp.x-pond.x,fp.z-pond.z)<1.0||inArea(fp.x,fp.z,.1))continue;
+      var near=flow.some(function(q){return Math.hypot(q.x-fp.x,q.z-fp.z)<.55;});if(near)continue;
+      var fCol=['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE','#F4B6A4'][j%5],fSc=.52+rnd(j+55)*.26;
+      var fo=mesh(blossom5G(),fCol,fp.x,.045,fp.z);fo.scale.setScalar(fSc);fo.rotation.y=b;fo.castShadow=false;flG.add(fo);
+      var fc=mesh(ball(fSc*.03,0),'#FFE07A',fp.x,.055,fp.z);fc.castShadow=false;flG.add(fc);
+      if(j%2===0){var lv=mesh(leafG('arch'),'#7FB36E',fp.x,.015,fp.z);lv.scale.setScalar(.18);lv.rotation.set(.3,b+1.2,0);lv.castShadow=false;flG.add(lv);}
+    }
+    for(var k=0;k<14;k++){
+      var t0=.06+k*.065,q=along(t0),side=k%2?1:-1,nb=along(t0+.01),tx=nb.x-q.x,tz=nb.z-q.z,l=Math.hypot(tx,tz)||1;
+      var sx2=q.x-tz/l*.44*side,sz2=q.z+tx/l*.44*side;
+      var rs=mesh(new T.DodecahedronGeometry(.09+rnd(k+60)*.1),k%3?'#C9C2BB':'#BEB6AC',sx2,.03,sz2);rs.scale.set(1.15,.56,1);rs.castShadow=false;flG.add(rs);
+      if(k%2){var gr=mesh(leafG('blade'),'#77AA74',sx2-tz/l*.14*side,.02,sz2+tx/l*.14*side);gr.scale.set(.24,.36,.24);gr.rotation.set(-1.15,k*1.3,0);gr.castShadow=false;flG.add(gr);}
+    }
+    // 遠方的多層次繪本山脈（緩丘＋柔霧山腳＋高聳雪頂連峰；遊樂區方向 AREA_A 留出夕陽與月亮的河谷缺口）
+    var mtG=new T.Group();mtG.userData.still=true;scene.add(mtG);
+    // 外圈雄偉雪峰連綿山脈（從主鏡頭清晰眺望雪頂與雙峰剪影）
+    for(var mm=0;mm<24;mm++){
+      var ma=mm/24*Math.PI*2+rnd(mm+710)*.16;
+      if(Math.abs(angDiff(ma,AREA_A))<.46)continue;
+      var mr=70+rnd(mm+5)*18,mh=24+rnd(mm+9)*19,mw=13+rnd(mm+3)*9,mp=polar(mr,ma);
+      var mCol=['#8EA7BE','#9BB1C4','#869FB7','#9EB5B2'][mm%4];
+      var mo=mesh(cone(mw,mh,7),mCol,mp.x,mh/2-1.2,mp.z);mo.castShadow=mo.receiveShadow=false;mo.rotation.y=mm*1.1;mtG.add(mo);
+      // 側翼副峰讓山勢連綿不孤立
+      var shA=ma+(mm%2?.075:-.075),shp=polar(mr-4,shA),shH=mh*(.55+rnd(mm+730)*.16),shW=mw*.76;
+      var shm=mesh(cone(shW,shH,6),['#9DB5AE','#96AEC0','#A6B9B0'][mm%3],shp.x,shH/2-1.2,shp.z);shm.castShadow=shm.receiveShadow=false;shm.rotation.y=mm+.6;mtG.add(shm);
+      if(mh>25){
+        var cp=mesh(cone(mw*.34,mh*.32,7),'#F6F9FC',mp.x,mh*.84-1.1,mp.z);cp.castShadow=cp.receiveShadow=false;cp.rotation.y=mm*1.1;mtG.add(cp);
+      }
+    }
+    // 內圈柔和青嵐山腳（高度適中，溫柔托出後方雪山而非遮擋）
+    for(var fm=0;fm<18;fm++){
+      var fa2=fm/18*Math.PI*2+.14+rnd(fm+750)*.18;
+      if(Math.abs(angDiff(fa2,AREA_A))<.44)continue;
+      var fr2=54+rnd(fm+760)*12,fh=4.2+rnd(fm+770)*3.8,fw=12+rnd(fm+780)*7,fp2=polar(fr2,fa2);
+      var fmo=mesh(ball(1,2),['#8AB584','#95BE8D','#9BBBA8'][fm%3],fp2.x,-fh*.14,fp2.z);
+      fmo.scale.set(fw*1.45,fh*.72,fw*.95);fmo.rotation.y=fa2;fmo.castShadow=fmo.receiveShadow=false;mtG.add(fmo);
+    }
+    // 鄉村小景座標（避開小山丘，確保木屋和風車穩穩站在草坡上不被埋住）
+    var lmSpots=[polar(35,-2.26),polar(33,-1.72),polar(36,.32),polar(38,1.48)];
+    // 草原上起伏的柔和草丘（保留原有三色讓季節換色自然連動）
+    for(var hl=0;hl<18;hl++){
+      var ha=hl/18*Math.PI*2+rnd(hl+200)*.24;
+      if(Math.abs(angDiff(ha,AREA_A))<.32)continue;
+      var hr=28+rnd(hl+210)*20,hs=7.2+rnd(hl+220)*7.5,hp=polar(hr,ha);
+      if(lmSpots.some(function(lp3){return Math.hypot(lp3.x-hp.x,lp3.z-hp.z)<hs*.95;}))continue;
+      var hm=mesh(ball(1,2),['#93C07E','#A1CB8B','#8CB878'][hl%3],hp.x,-hs*.12,hp.z);
+      hm.scale.set(hs*1.45,hs*.22,hs*1.02);hm.rotation.y=ha;hm.castShadow=hm.receiveShadow=false;mtG.add(hm);
+    }
+    // 草原上的樹：更茂密的三團圓樹與四層松樹（InstancedMesh 一次繪製，crTreeIdx 對應季節換色）
+    var nT=84,dmy=new T.Object3D(),col=new T.Color(),wm=M('#FFFFFF'),trI=new T.InstancedMesh(cyl(.14,.24,1,6),M('#8E6A55'),nT),crI=new T.InstancedMesh(ball(1,1),wm,nT*3),cnI=new T.InstancedMesh(cone(1,1,7),wm,nT*4),nt=0,nc=0,nk=0,rtIdx=0;
+    crTreeIdx=[];
     function inst(m,i,x,y,z,sx,sy,sz,c){dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.rotation.set(0,rnd(i+77)*6,0);dmy.updateMatrix();m.setMatrixAt(i,dmy.matrix);if(c)m.setColorAt(i,col.set(c));}
-    for(var ti=0;ti<nT*3&&nt<nT;ti++){var tr=13.5+rnd(ti+300)*22,ta=rnd(ti+310)*Math.PI*2,tp=polar(tr,ta);if(Math.hypot(tp.x-lake.x,tp.z-lake.z)<lake.r+2.2||onLand(tp.x,tp.z,2))continue;
-      var pine=rnd(ti+320)<.4,th=pine?.9:1.2+rnd(ti+330)*.7,ts=.9+rnd(ti+340)*.6;inst(trI,nt++,tp.x,th*ts/2,tp.z,ts,th*ts,ts);
-      if(pine){[[1.25,1.3,.5],[.98,1.1,1.25],[.7,.9,1.9]].forEach(function(c2,k){inst(cnI,nk++,tp.x,(th+c2[2])*ts,tp.z,c2[0]*ts,c2[1]*ts,c2[0]*ts,['#6FA37E','#7FB08A','#6A9C78'][k]);});}
-      else{var cc=['#86B67C','#9AC58C','#77AA74','#A6CC8F'][ti%4];inst(crI,nc++,tp.x,(th+.75)*ts,tp.z,1.15*ts,.95*ts,1.15*ts,cc);inst(crI,nc++,tp.x+.45*ts,(th+.35)*ts,tp.z+.2*ts,.75*ts,.65*ts,.75*ts,cc);}}
+    for(var ti=0;ti<nT*4&&nt<nT;ti++){
+      var tr=13.8+rnd(ti+300)*32,ta=rnd(ti+310)*Math.PI*2,tp=polar(tr,ta);
+      if(Math.hypot(tp.x-lake.x,tp.z-lake.z)<lake.r+2.2||onLand(tp.x,tp.z,2.1))continue;
+      if(lmSpots.some(function(lp3){return Math.hypot(lp3.x-tp.x,lp3.z-tp.z)<4.8;}))continue;
+      if(tr>26&&Math.abs(angDiff(ta,AREA_A))<.24)continue;
+      var pine=rnd(ti+320)<.42,th=pine?.95:1.25+rnd(ti+330)*.75,ts=.88+rnd(ti+340)*.68;
+      inst(trI,nt++,tp.x,th*ts/2,tp.z,ts,th*ts,ts);
+      if(pine){
+        [[1.32,1.28,.48],[1.06,1.15,1.12],[.8,1.0,1.72],[.54,.84,2.24]].forEach(function(c2,k){
+          inst(cnI,nk++,tp.x,(th+c2[2])*ts,tp.z,c2[0]*ts,c2[1]*ts,c2[0]*ts,['#5F926E','#6CA17A','#78AE86','#87BB93'][k]);
+        });
+      }else{
+        var baseC=['#86B67C','#9AC58C','#77AA74','#A6CC8F'][ti%4];
+        var hiC=mix3(baseC,'#D8EAC4',.22),loC=shade3(baseC,.9);
+        var a0=rnd(ti+350)*6.28,dx1=Math.cos(a0)*.48*ts,dz1=Math.sin(a0)*.48*ts;
+        inst(crI,nc++,tp.x,(th+.82)*ts,tp.z,1.18*ts,.96*ts,1.18*ts,baseC);crTreeIdx.push(rtIdx);
+        inst(crI,nc++,tp.x+dx1,(th+.42)*ts,tp.z+dz1,.82*ts,.68*ts,.82*ts,loC);crTreeIdx.push(rtIdx);
+        inst(crI,nc++,tp.x-dx1*.65,(th+1.16)*ts,tp.z-dz1*.65,.76*ts,.62*ts,.76*ts,hiC);crTreeIdx.push(rtIdx);
+        rtIdx++;
+      }
+    }
     trI.count=nt;crI.count=nc;cnI.count=nk;crI0=crI;crN=nc;crBase=[];for(var ci=0;ci<nc;ci++){var cb=new T.Color();crI.getColorAt(ci,cb);crBase.push(cb);}[trI,crI,cnI].forEach(function(m){m.castShadow=m.receiveShadow=false;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.instanceMatrix.needsUpdate=true;scene.add(m);});
-    // 小路外面的小灌木
-    for(var bu=0;bu<22;bu++){var ba=bu*.29+rnd(bu+400)*.2,bp=polar(ISL+1.4+rnd(bu+410)*2.5,ba);if(Math.hypot(bp.x-lake.x,bp.z-lake.z)<lake.r+1||onLand(bp.x,bp.z,.9))continue;var bs=mesh(ball(.35+rnd(bu+420)*.25,1),['#86B67C','#9AC58C'][bu%2],bp.x,.15,bp.z);bs.scale.y=.75;scene.add(bs);if(bu%4===0)scene.add(mesh(ball(.07,0),'#F8C8D4',bp.x+.15,.42,bp.z));}
+    // 小路外面的蓬鬆開花小灌木叢＋苔石
+    var buG=new T.Group();buG.userData.still=true;scene.add(buG);
+    for(var bu=0;bu<28;bu++){
+      var ba=bu*.225+rnd(bu+400)*.18,bp=polar(ISL+1.35+rnd(bu+410)*2.8,ba);
+      if(Math.hypot(bp.x-lake.x,bp.z-lake.z)<lake.r+1.1||onLand(bp.x,bp.z,1.0))continue;
+      var bs0=.32+rnd(bu+420)*.22,cA=['#86B67C','#9AC58C','#77AA74'][bu%3],cB=['#9AC58C','#86B67C','#86B67C'][bu%3];
+      var b1=mesh(ball(bs0,1),cA,bp.x,bs0*.55,bp.z);b1.scale.set(1.15,.78,1.1);b1.castShadow=false;buG.add(b1);
+      var b2=mesh(ball(bs0*.76,1),cB,bp.x+Math.cos(ba+1.2)*bs0*.75,bs0*.42,bp.z+Math.sin(ba+1.2)*bs0*.75);b2.scale.set(1.1,.75,1.05);b2.castShadow=false;buG.add(b2);
+      var b3=mesh(ball(bs0*.65,1),'#77AA74',bp.x-Math.cos(ba+.4)*bs0*.65,bs0*.38,bp.z-Math.sin(ba+.4)*bs0*.65);b3.scale.set(1.1,.72,1.1);b3.castShadow=false;buG.add(b3);
+      if(bu%3===0){
+        for(var bf=0;bf<2;bf++){var fb=mesh(blossom5G(),['#F8C8D4','#F6D27A','#FFFFFF'][(bu+bf)%3],bp.x+(bf?.16:-.12),bs0*1.12,bp.z+(bf?-.08:.12));fb.scale.setScalar(.55);fb.castShadow=false;buG.add(fb);}
+      }
+      if(bu%5===2){var rk=mesh(new T.DodecahedronGeometry(.18+rnd(bu+440)*.1),'#C8C1B8',bp.x-Math.sin(ba)*.45,.06,bp.z+Math.cos(ba)*.45);rk.scale.set(1.25,.58,1.05);rk.castShadow=false;buG.add(rk);}
+    }
+    // 遠方山坡上的繪本鄉村小景（正面朝向花園：童話紅瓦小屋、緩緩轉動的小風車、田園木柵與金黃草捲）
+    var bgG=new T.Group();bgG.userData.still=true;scene.add(bgG);
+    var bgWinGlow=glowMat('#A2C8D8','#FFD87A');
+    function addDistantCottage(ang,dist,sc0,roofCol){
+      var cp=polar(dist,ang),cg=new T.Group();cg.position.set(cp.x,0,cp.z);cg.rotation.y=Math.atan2(-Math.cos(ang),-Math.sin(ang));cg.scale.setScalar(sc0);
+      var wall=mesh(new T.BoxGeometry(2.4,1.6,1.8),'#F3E3CA',0,.8,0);wall.castShadow=wall.receiveShadow=false;cg.add(wall);
+      var base=mesh(new T.BoxGeometry(2.5,.32,1.9),'#BEB5AA',0,.16,0);base.castShadow=base.receiveShadow=false;cg.add(base);
+      var rf=mesh(gableGeo(2.8,1.25,2.25),roofCol,0,1.6,0);rf.castShadow=rf.receiveShadow=false;cg.add(rf);
+      var ch=mesh(new T.BoxGeometry(.34,.95,.34),'#B5ACA2',.75,2.35,-.35);ch.castShadow=ch.receiveShadow=false;cg.add(ch);
+      [-.58,.58].forEach(function(wx2){
+        var wf2=mesh(new T.BoxGeometry(.5,.52,.05),'#FFF4DC',wx2,.94,.91);wf2.castShadow=false;cg.add(wf2);
+        var w0=new T.Mesh(new T.BoxGeometry(.4,.42,.06),bgWinGlow);w0.position.set(wx2,.94,.92);cg.add(w0);
+      });
+      var dr=mesh(new T.BoxGeometry(.44,.82,.06),'#95684C',0,.41,.92);dr.castShadow=dr.receiveShadow=false;cg.add(dr);
+      bgG.add(cg);
+    }
+    addDistantCottage(-2.26,35,1.18,'#BD7358');
+    addDistantCottage(.32,36,1.12,'#C4825A');
+    addDistantCottage(1.48,38,1.08,'#A76B58');
+    // 遠坡上的童話小風車（面向花園，塔身靜態合併，風車葉片緩慢轉動）
+    var wmAng=-1.72,wmP=polar(33,wmAng),wmRot=Math.atan2(-Math.cos(wmAng),-Math.sin(wmAng)),wmG=new T.Group();
+    wmG.position.set(wmP.x,0,wmP.z);wmG.rotation.y=wmRot;
+    var wmBody=mesh(cyl(.95,1.55,4.2,10),'#EFE2CC',0,2.1,0);wmBody.castShadow=wmBody.receiveShadow=false;wmG.add(wmBody);
+    var wmBase=mesh(cyl(1.58,1.72,.85,10),'#B8AFA5',0,.42,0);wmBase.castShadow=wmBase.receiveShadow=false;wmG.add(wmBase);
+    var wmCap=mesh(cone(1.22,1.45,10),'#B86B4E',0,4.85,0);wmCap.castShadow=wmCap.receiveShadow=false;wmG.add(wmCap);
+    var wmWin=new T.Mesh(new T.BoxGeometry(.44,.54,.08),bgWinGlow);wmWin.position.set(0,2.25,1.25);wmG.add(wmWin);
+    var wmDr=mesh(new T.BoxGeometry(.55,.95,.08),'#8D6246',0,.5,1.62);wmDr.castShadow=wmDr.receiveShadow=false;wmG.add(wmDr);
+    bgG.add(wmG);
+    var wmBlades=new T.Group();
+    wmBlades.position.set(wmP.x+Math.sin(wmRot)*1.12,3.85,wmP.z+Math.cos(wmRot)*1.12);
+    wmBlades.rotation.y=wmRot;wmBlades.userData.dyn=true;
+    wmBlades.add(mesh(ball(.24,1),'#8D6246',0,0,0));
+    for(var wb=0;wb<4;wb++){
+      var wg=new T.Group();wg.rotation.z=wb*Math.PI/2+.3;
+      var spar=mesh(new T.BoxGeometry(.12,2.55,.08),'#8D6246',0,1.3,0);spar.castShadow=spar.receiveShadow=false;wg.add(spar);
+      var sail=mesh(new T.BoxGeometry(.58,1.95,.04),'#FAF1DC',.26,1.55,.03);sail.castShadow=sail.receiveShadow=false;wg.add(sail);
+      wmBlades.add(wg);
+    }
+    scene.add(bake(wmBlades));bgSpinners.push(wmBlades);
+    // 遠處幾段田園木柵欄與金黃草捲
+    [[-1.96,26],[-.48,27],[1.05,29]].forEach(function(fn){
+      var fp3=polar(fn[1],fn[0]),fg=new T.Group();fg.position.set(fp3.x,0,fp3.z);fg.rotation.y=Math.atan2(-Math.cos(fn[0]),-Math.sin(fn[0]));
+      for(var p=0;p<4;p++){var po=mesh(cyl(.06,.07,.75,5),'#9A7053',-1.5+p*1.0,.37,0);po.castShadow=po.receiveShadow=false;fg.add(po);}
+      [.26,.54].forEach(function(ry){var rl=mesh(new T.BoxGeometry(3.2,.07,.05),'#B88B67',0,ry,0);rl.castShadow=rl.receiveShadow=false;fg.add(rl);});
+      var hay=mesh(cyl(.48,.48,.85,10),'#E5C272',2.2,.44,-.35);hay.rotation.z=Math.PI/2;hay.castShadow=hay.receiveShadow=false;fg.add(hay);
+      bgG.add(fg);
+    });
     // 森林可以放的位置：兩圈，避開泉水池、溪水出口、樹屋，還有新土地的路口（學和綾從那裡走出去）
     [[7.15,22,0],[7.95,26,.12]].forEach(function(rg){for(var i=0;i<rg[1];i++){var fa=i/rg[1]*Math.PI*2+rg[2]+.05;var sp0=polar(rg[0],fa);if(Math.hypot(sp0.x-pond.x,sp0.z-pond.z)<1.5||inArea(sp0.x,sp0.z,.45)||Math.abs(angDiff(fa,WF))<.2||Math.abs(angDiff(fa,TH_A))<.5||LAND_IDS.some(function(id){return Math.abs(angDiff(fa,LAND_GEO[id].a))<.2;}))continue;spots.push({r:rg[0],a:fa});}});
     addLands();addCenterSign();
@@ -1584,14 +2082,27 @@ var Garden3D=(function(){
       base.visible=lab.visible=false;
       plots.push({i:i,x:p[0],z:p[1],base:base,holder:pg,coll:coll,lab:lab,key:'',id:null,stage:-1,top:.3,pop:1,sc:1,spk:[],on:false,grow:1,pest:null,soil:soil.material,wet:0,wetT:0});
     });
-    // 雲：高高的、遠遠的，繞著天空慢慢飄（拉遠鏡頭也碰不到）
+    // 雲：高高的、蓬鬆飽滿的七團繪本積雲，繞著天空慢慢飄（拉遠鏡頭也碰不到）
     cloudMat=new T.MeshToonMaterial({color:'#FFFFFF',gradientMap:GM,transparent:true,opacity:.95});
-    clouds=new T.Group();for(var c=0;c<10;c++){var cg=new T.Group(),ca=c*.63+rnd(c)*.5,cr=52+rnd(c+20)*20;[[0,0,0,.9],[.8,-.15,.1,.65],[-.8,-.1,0,.7],[.2,.3,-.2,.6]].forEach(function(q2){var m=new T.Mesh(ball(q2[3],1),cloudMat);m.position.set(q2[0],q2[1],q2[2]);cg.add(m);});cg.position.set(Math.cos(ca)*cr,20+rnd(c+5)*9,Math.sin(ca)*cr);cg.scale.setScalar(3.2+rnd(c+1)*2.3);clouds.add(bake(cg));}scene.add(clouds);
+    clouds=new T.Group();
+    for(var c=0;c<14;c++){
+      var cg=new T.Group(),ca=c/14*Math.PI*2+rnd(c)*.38,cr=56+rnd(c+20)*26;
+      [[0,.08,0,.95],[.85,-.1,.08,.72],[-.88,-.08,.05,.76],[.25,.42,-.12,.68],[-.35,.32,.14,.62],[1.42,-.2,-.05,.52],[-1.44,-.18,-.06,.54]].forEach(function(q2){
+        var m=new T.Mesh(ball(q2[3],2),cloudMat);m.position.set(q2[0],q2[1],q2[2]);m.scale.set(1.12,.78,1.02);cg.add(m);
+      });
+      cg.position.set(Math.cos(ca)*cr,16.5+rnd(c+5)*9.5,Math.sin(ca)*cr);cg.rotation.y=-ca;cg.scale.setScalar(2.8+rnd(c+1)*2.4);clouds.add(bake(cg));
+    }
+    scene.add(clouds);
     dropMat=new T.MeshBasicMaterial({color:'#7FC4E4'});
-    // 星星、螢火蟲（晚上才看得到）
-    var sp=[];for(var k3=0;k3<360;k3++){var u=rnd(k3+100)*Math.PI*2,v=.08+rnd(k3+700)*.9,R0=90;sp.push(Math.cos(u)*Math.cos(v)*R0,Math.sin(v)*R0-6,Math.sin(u)*Math.cos(v)*R0);}
-    var sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
-    stars=new T.Points(sg,new T.PointsMaterial({color:'#FFF4D6',size:.6,transparent:true,opacity:0,depthWrite:false,fog:false}));scene.add(stars);
+    // 星星（暖金、純白、淺藍微色差星空）、螢火蟲（晚上才看得到）
+    var sp=[],sc2=[],stCols=[new T.Color('#FFF4D6'),new T.Color('#FFFFFF'),new T.Color('#DDEEFF'),new T.Color('#FFE4B5')];
+    for(var k3=0;k3<460;k3++){
+      var u=rnd(k3+100)*Math.PI*2,v=.07+rnd(k3+700)*.9,R0=92;
+      sp.push(Math.cos(u)*Math.cos(v)*R0,Math.sin(v)*R0-6,Math.sin(u)*Math.cos(v)*R0);
+      var cc0=stCols[k3%4];sc2.push(cc0.r,cc0.g,cc0.b);
+    }
+    var sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setAttribute('color',new T.Float32BufferAttribute(sc2,3));
+    stars=new T.Points(sg,new T.PointsMaterial({vertexColors:true,size:.72,transparent:true,opacity:0,depthWrite:false,fog:false}));scene.add(stars);
     for(var f=0;f<28;f++){var fm=new T.Mesh(ball(.05,0),new T.MeshBasicMaterial({color:'#FFF2A0',transparent:true,opacity:0}));fm.userData={a:rnd(f)*6.28,r:1.5+rnd(f+3)*5,y:.5+rnd(f+6)*1.4,s:.3+rnd(f+8)*.5};scene.add(fm);fm.userData.dyn=true;flies.push(fm);}
     sky();
   }
@@ -2800,7 +3311,7 @@ var Garden3D=(function(){
   }
 
   /* ── 季節、天氣：garden.html 用日期算好（兩支手機一樣）傳進來；地面、樹的顏色跟著換，雨、雪、花瓣、落葉從天上飄下來 ── */
-  var wx={w:'',s:''},precip=null,drift=null,tintBase={},crI0=null,crBase=null,crN=0,dotT=null,petalT=null;
+  var wx={w:'',s:''},precip=null,drift=null,tintBase={},crI0=null,crBase=null,crTreeIdx=[],crN=0,dotT=null,petalT=null;
   var SEASON={spring:{g:'#ABD68E',gk:.45,c:'#A6D391',ck:.25,tr:'#F6C6D4',trk:.6,every:3,drift:['#F8C8D4','#FBE0E8','#F4B6C8']},
     summer:{g:'#86BF72',gk:.35,c:'#76AF69',ck:.25},
     autumn:{g:'#BFBE78',gk:.55,c:'#D9A35A',ck:.42,tr:['#E59A52','#D9654F','#F2C14E','#C9873F'],trk:.75,drift:['#E59A52','#D9654F','#F2C14E','#C98A4B']},
@@ -2809,10 +3320,10 @@ var Garden3D=(function(){
   function texDot(petal){var c=document.createElement('canvas');c.width=c.height=32;var x=c.getContext('2d');x.fillStyle='#FFFFFF';x.beginPath();if(petal)x.ellipse(16,16,13,7,.6,0,Math.PI*2);else x.arc(16,16,13,0,Math.PI*2);x.fill();var t=new T.CanvasTexture(c);return t;}
   function setWeather(w,s){
     if(!T||(wx.w===w&&wx.s===s))return;wx.w=w;wx.s=s;var S=SEASON[s]||{},sn=w==='snow',col=new T.Color();
-    tintMat('#97C383',S.g,S.gk,sn,.6);tintMat(GRASS,S.g,S.gk*.7,sn,.5);tintMat('#E3CFA0',null,0,sn,.35);
-    ['#93C07E','#A1CB8B','#8CB878'].forEach(function(c){tintMat(c,S.g,S.gk,sn,.5);});
+    tintMat('#97C383',S.g,S.gk,sn,.6);tintMat(GRASS,S.g,S.gk*.7,sn,.5);tintMat('#E3CFA0',null,0,sn,.35);tintMat('#E8D5A8',null,0,sn,.32);
+    ['#93C07E','#A1CB8B','#8CB878','#8AB584','#95BE8D'].forEach(function(c){tintMat(c,S.g,S.gk,sn,.5);});
     ['#86B67C','#9AC58C','#77AA74'].forEach(function(c){tintMat(c,S.c,S.ck,sn,.3);});
-    if(crI0){for(var i=0;i<crN;i++){var t=Math.floor(i/2);col.copy(crBase[i]);if(S.tr&&(!S.every||t%S.every===0))col.lerp(new T.Color(Array.isArray(S.tr)?S.tr[t%S.tr.length]:S.tr),S.trk);if(sn)col.lerp(new T.Color('#F2F6F7'),.45);crI0.setColorAt(i,col);}crI0.instanceColor.needsUpdate=true;}
+    if(crI0){for(var i=0;i<crN;i++){var t=crTreeIdx[i]!=null?crTreeIdx[i]:Math.floor(i/3);col.copy(crBase[i]);if(S.tr&&(!S.every||t%S.every===0))col.lerp(new T.Color(Array.isArray(S.tr)?S.tr[t%S.tr.length]:S.tr),S.trk);if(sn)col.lerp(new T.Color('#F2F6F7'),.45);crI0.setColorAt(i,col);}crI0.instanceColor.needsUpdate=true;}
     makePrecip(w);makeDrift(w==='rain'||sn?null:S.drift);
     if(ACTS.fireCanopy)ACTS.fireCanopy.visible=w==='rain';
     if(ACTS.slideG){var wt=w==='rain'||sn;ACTS.slideG.visible=!wt;ACTS.gazebo.visible=wt;people.forEach(function(p){var k=(p.A&&p.A.k)||(p.goAct&&p.goAct.k);if((wt&&k==='slide')||(!wt&&k==='cafe'))endAct(p);});}
@@ -3811,6 +4322,8 @@ var Garden3D=(function(){
     if(mv){var pu=1+Math.sin(now*5)*.08;mv.mark.scale.set(pu,pu,pu);if(mv.kind==='plot'){var sp0=mv.src;mv.mark.position.set(sp0.x,.2,sp0.z);}}
     if(Date.now()-skyAt>20000){skyAt=Date.now();sky();}
     clouds.rotation.y+=dt*.012;
+    bgSpinners.forEach(function(s){s.rotation.z-=dt*(wx.w==='rain'||wx.w==='snow'?1.7:.72);});
+    thSmoke.forEach(function(sp){var u=sp.userData,f=(now*.24+u.ph)%1;sp.position.set(u.bx+Math.sin(f*4.5+u.ph*6)*.08+f*.18,u.by+f*.85,u.bz-f*.12);sp.scale.setScalar(.65+f*1.15);sp.material.opacity=Math.sin(f*Math.PI)*.42;});
     movePets(dt);movePeople(dt);moveVisitors(dt);tickActs(dt);tickWeather(dt);tickDecor(dt);tickParty(dt);tickHol(dt);tickBubbles(dt);tickRides(dt);tickTreeFx(dt);tickHalos(dt);tickHL(dt);
     // 溪水往下流、湖上的小鴨子游來游去
     flecks.forEach(function(f){f.userData.t=(f.userData.t+dt*.045)%1;var p=along(f.userData.t),p2=along(Math.min(.999,f.userData.t+.01));f.position.set(p.x,.05,p.z);f.rotation.y=-Math.atan2(p2.z-p.z,p2.x-p.x);});
