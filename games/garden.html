@@ -63,7 +63,7 @@ body{min-height:100%;background:#F4F8EC;}
 .ach button{flex:none;padding:6px 10px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFE08A;font-family:inherit;font-size:13px;color:var(--t);box-shadow:0 2px 0 var(--ink);}.ach em{flex:none;font-style:normal;font-size:12px;color:var(--t3);}
 .gnote button i{font-style:normal;margin-left:4px;padding:0 6px;border:1.5px solid var(--ink);border-radius:999px;background:#F2A497;font-size:11px;}
 .gnote{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
-.g3.shoot .g3-tools,.g3.shoot .g3-full-control,.g3.shoot .g3-drops,.g3.shoot .g3-tip,.g3.shoot .g3-mail{display:none;}
+.g3.shoot .g3-tools,.g3.shoot .g3-full-control,.g3.shoot .g3-drops,.g3.shoot .g3-tip,.g3.shoot .g3-mail,.g3.shoot .g3-todo{display:none;}
 body.shooting .fbar,body.shooting .toasts{display:none;}
 .pbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:20px;}.pbar[hidden]{display:none;}
 .pbar button{min-width:64px;height:40px;padding:0 12px;white-space:nowrap;border:var(--lw2) solid var(--ink);border-radius:999px;background:rgba(255,252,246,.92);font-family:inherit;font-size:14px;color:var(--t);box-shadow:0 2px 0 var(--ink);}
@@ -202,7 +202,7 @@ body.shooting .fbar,body.shooting .toasts{display:none;}
 .lvl .lv-new{padding:3px 7px;border-radius:999px;background:#FFF0C8;color:#805D28;font-size:11px;white-space:nowrap;}
 .lv-summary{text-align:left;max-height:40vh;overflow:auto;}.lv-summary details{margin:10px 0;padding:10px;border-radius:12px;background:#F6F1E7;}.lv-summary summary{cursor:pointer;color:#755D41;}.lv-summary p{text-align:left;margin-top:6px;font-size:12px;}
 /* 擺裝飾時保留主要畫面，只留下精簡控制列。 */
-body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-decor .g3-drops,body.placing-decor .g3-mail,body.placing-decor .g3-tip{display:none;}
+body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-decor .g3-drops,body.placing-decor .g3-mail,body.placing-decor .g3-todo,body.placing-decor .g3-tip{display:none;}
 .mvbar.decor-mode{width:min(calc(100vw - 20px),420px);padding:9px 10px;border-radius:17px;text-align:left;}
 .mvbar.decor-mode .mv-head{display:flex;align-items:center;gap:8px;min-width:0;}
 .mvbar.decor-mode .mv-head img{width:40px;height:40px;object-fit:contain;border-radius:10px;background:#EEF4E8;flex:none;}
@@ -351,6 +351,13 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 .mail p{margin:4px 0 0;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}
 .g3-drops{position:absolute;left:10px;top:10px;padding:4px 12px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);font-size:14px;pointer-events:none;}
 .g3.full .g3-drops{top:calc(env(safe-area-inset-top) + 12px);}
+.g3-todo{position:absolute;left:10px;top:10px;z-index:3;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 92px);padding:5px 12px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFF4CE;font:inherit;font-size:13px;color:#6E5118;white-space:nowrap;box-shadow:0 2px 0 var(--ink);cursor:pointer;}
+.g3-todo[hidden]{display:none;}
+.g3-todo.pest{background:#FCE4DE;color:#8A3D32;}
+.g3-todo.thirsty{background:#E3F3FC;color:#26546D;}
+.g3-todo:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink);}
+.g3.full .g3-todo{top:calc(env(safe-area-inset-top) + 52px);}
+.g3.full .g3-todo.below-mail{top:calc(env(safe-area-inset-top) + 98px);}
 .g3-soil{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:3;}
 .g3-soil[hidden]{display:none;}
 .g3:not(.full) .g3-soil{flex-wrap:wrap;right:72px;}
@@ -358,6 +365,8 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 .area-row{display:flex;align-items:center;gap:8px;}.area-row span{font-size:20px;}
 .area-row input{flex:1;min-width:0;padding:8px 12px;border:var(--lw2) solid var(--ink);border-radius:12px;background:var(--paper);font:inherit;font-size:16px;color:var(--t);}
 .g3-soil button{padding:6px 12px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFFCF6;font:inherit;font-size:13px;color:var(--t);box-shadow:0 2px 0 var(--ink);cursor:pointer;}
+.g3-soil button.water-all{background:#E3F3FC;color:#26546D;}
+.g3-soil button.dim{opacity:.55;box-shadow:none;}
 .g3-soil button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink);}
 .g3.full .g3-soil{bottom:calc(env(safe-area-inset-bottom) + 16px);}
 .g3.shoot .g3-soil,body.placing-decor .g3-soil{display:none;}
@@ -574,7 +583,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
   <div class="garden-status"><div class="wx" id="wx" hidden></div><div class="here" id="here"></div></div>
   <button class="mail-bar" id="mailBar" hidden></button>
   <section class="qcard" id="qcard"></section>
-  <section class="g3" id="g3"><div class="g3-load">🌱 花園長出來中…</div><div class="g3-drops" id="g3drops"></div><div class="g3-live" id="g3live" hidden></div><button class="g3-mail" id="g3mail" aria-label="有新信" hidden>💌</button><div class="g3-full-control">
+  <section class="g3" id="g3"><div class="g3-load">🌱 花園長出來中…</div><div class="g3-drops" id="g3drops"></div><div class="g3-live" id="g3live" hidden></div><button class="g3-mail" id="g3mail" aria-label="有新信" hidden>💌</button><button class="g3-todo" id="g3todo" hidden></button><div class="g3-full-control">
     <button class="g3-tool" id="g3full" aria-label="全螢幕"><svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/><path d="m4 9 5-5m6 0 5 5m0 6-5 5M9 20l-5-5"/></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 6l12 12M18 6 6 18"/></svg><span>全螢幕</span></button>
   </div><div class="g3-tools">
     <button class="g3-tool" id="g3toolsToggle" aria-label="收合工具列" aria-expanded="true" aria-controls="g3toolList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/><path d="M5 19h14"/></svg><span>收合</span></button>
@@ -586,7 +595,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
     <button class="g3-tool" id="g3photo" aria-label="拍照"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.4-2h7.2L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle class="accent" cx="12" cy="13" r="3.2"/><path d="M18 10.5h.1"/></svg><span>拍照</span></button>
     <button class="g3-tool" id="g3follow" aria-label="跟著看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-5 9.5-5 9.5 5 9.5 5-3.4 5-9.5 5-9.5-5-9.5-5Z"/><circle class="accent" cx="12" cy="12" r="2.7"/><circle cx="12" cy="12" r=".6" fill="#665347" stroke="none"/></svg><span>跟著看</span></button>
     </div>
-  </div><div class="g3-soil" id="g3soil" hidden><button data-soil="soil">🪏 翻土</button><button data-soil="fill">⛏️ 填土</button><button data-areas>🏷️ 區域名字</button></div><div class="g3-soil g3-view" id="g3view" hidden></div><div class="g3-tip" id="g3tip">拖曳轉一圈・兩指拉近・點土種樹・點植物澆水</div></section>
+  </div><div class="g3-soil" id="g3soil" hidden><button class="water-all" data-water-all>💧 全部各澆 1 滴</button><button data-soil="soil">🪏 翻土</button><button data-soil="fill">⛏️ 填土</button><button data-areas>🏷️ 區域名字</button></div><div class="g3-soil g3-view" id="g3view" hidden></div><div class="g3-tip" id="g3tip">拖曳轉一圈・兩指拉近・點土種樹・點植物澆水</div></section>
   <div class="mvbar" id="mvbar" hidden></div>
   <div class="fbar" id="fbar" hidden></div>
   <div class="pbar" id="pbar" hidden></div><div class="ptip" id="ptip" hidden>拖曳選角度・兩指拉近</div>
@@ -600,7 +609,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="vs.js?v=mail-20261108"></script>
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
-<script src="garden3d.js?v=view-20261202"></script>
+<script src="garden3d.js?v=polish-20261206"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -2080,10 +2089,41 @@ function paint(){
   if(!started)return;
   $('drops').textContent=$('g3drops').textContent='💧 '+left();
   if(!$('drops').onclick){$('drops').style.cursor='pointer';$('drops').onclick=function(){SND.sfx('tap');dropTip();};}
-  settleGone();paintSoilBar();paintLvl();paintHere();paintWx();paintQ();paintPlots();paintForest();
+  settleGone();paintSoilBar();paintLvl();paintHere();paintWx();paintQ();paintPlots();paintForest();paintTodo();
   if(sheet&&!typing())sheet.paint();if(moving)paintMove();if(rotating)paintRot();achCheck();
   // 給大廳看的：森林幾棵、今天各澆了幾滴
   try{localStorage.setItem('gardenSum',JSON.stringify({day:today(),forest:forest().length,w:{syue:usedBy('syue',today()),ling:usedBy('ling',today())}}));}catch(e){}
+}
+// 3D 花園左上角輕巧提醒膠囊：優先顯示可種進森林、其次害蟲、其次口渴的植物；點了直接飛過去看
+var todoIdx=0,todoKind='';
+function paintTodo(){
+  var btn=$('g3todo');if(!btn)return;
+  var ps=garden().filter(Boolean),ready=[],pests=[],th=[];
+  ps.forEach(function(p){
+    var g=grow(p);
+    if(g.stage===4)ready.push(p);
+    else if(pestOf(p))pests.push(p);
+    else if(thirsty(p))th.push(p);
+  });
+  var kind=ready.length?'ready':pests.length?'pest':th.length?'thirsty':'';
+  var list=kind==='ready'?ready:kind==='pest'?pests:th;
+  btn.hidden=!kind;
+  btn.classList.toggle('below-mail',!$('g3mail').hidden);
+  btn.classList.toggle('pest',kind==='pest');
+  btn.classList.toggle('thirsty',kind==='thirsty');
+  if(!kind)return;
+  if(kind!==todoKind){todoKind=kind;todoIdx=0;}
+  btn.textContent=kind==='ready'?'✨ '+list.length+' 株長大了 ›':kind==='pest'?'🐛 '+list.length+' 株有害蟲 ›':'💧 '+list.length+' 株口渴了 ›';
+  btn.onclick=function(){
+    SND.sfx('tap');
+    var target=list[todoIdx%list.length];todoIdx++;
+    if(!target)return;
+    if(following)stopFollow();
+    if(g3&&Garden3D.focusPlant){
+      Garden3D.focusPlant(target.id);
+      toast(kind==='ready'?'✨ 「'+label(target)+'」長大了！點它種進森林吧':kind==='pest'?'🐛 「'+label(target)+'」長蟲了，點蟲子抓走牠':'💧 「'+label(target)+'」口渴了，點它澆水吧');
+    }else openPlant(target.id);
+  };
 }
 // 花園等級：經驗條；升級的時候跳出卡片（這支手機記得上次看到幾級）
 var lvPending=null;
@@ -2490,7 +2530,8 @@ function start3d(){
   function toolsCollapsed(closed){var btn=$('g3toolsToggle');$('g3toolList').hidden=closed;$('g3').classList.toggle('tools-closed',closed);btn.setAttribute('aria-expanded',String(!closed));btn.setAttribute('aria-label',closed?'展開工具列':'收合工具列');btn.querySelector('span').textContent=closed?'展開':'收合';btn.querySelector('svg').style.transform=closed?'rotate(180deg)':'';}
   try{toolsCollapsed(localStorage.getItem('gardenToolsCollapsed')==='1');}catch(e){toolsCollapsed(false);}
   $('g3toolsToggle').onclick=function(){var closed=!$('g3toolList').hidden;toolsCollapsed(closed);try{localStorage.setItem('gardenToolsCollapsed',closed?'1':'0');}catch(e){}SND.sfx('tap');};
-  $('g3names').onclick=function(){var on=this.getAttribute('aria-pressed')!=='true';setNames(on);if(on){setViewMode(false);toast('點植物即可澆水；下面的「翻土」「填土」可以改土的位置');}SND.sfx('tap');};
+  $('g3names').onclick=function(){var on=this.getAttribute('aria-pressed')!=='true';setNames(on);if(on){setViewMode(false);toast('💧 澆水模式：點植物直接澆 1 滴（長按開選單）；下方可一鍵全澆或翻土');}SND.sfx('tap');};
+  $('g3soil').querySelector('[data-water-all]').onclick=function(){waterAll();};
   $('g3soil').querySelectorAll('[data-soil]').forEach(function(b){b.onclick=function(){startSoil(b.getAttribute('data-soil'));};});
   $('g3soil').querySelector('[data-areas]').onclick=function(){SND.sfx('tap');openAreas();};
   $('g3full').onclick=function(){if(shooting){endPhoto();return;}if(rotating){SND.sfx('tap');endRotate();return;}if(following&&following.full){SND.sfx('tap');stopFollow();return;}setFull(!box.classList.contains('full'));SND.sfx('tap');};
@@ -2500,7 +2541,7 @@ function start3d(){
   $('g3decor').onclick=function(){SND.sfx('tap');openDecor();};
   $('g3bag').onclick=function(){SND.sfx('tap');if(bagPick){setBagPick(false);toast('🎒 收好了');return;}openBag();};
   $('g3photo').onclick=function(){startPhoto();};
-  Garden3D.init(box,{progress:function(s){ldStep(s);},plot:function(i){SND.sfx('tap');openSeeds(i);},plant:function(id){if(bagPick){toast('還在長的植物不能收，長大種進森林以後才可以 🌱');return;}SND.sfx('tap');openPlant(id);},tree:function(id){if(bagPick){bagIn(id);return;}SND.sfx('tap');openMemory(id);},pest:function(id){catchPest(id);},bird:function(){return birdGift();},gift:function(){return xmasGift();},bike:function(k){openBikes(k);},rideEnd:function(){toast('🏍️ 兜風回來了');},
+  Garden3D.init(box,{progress:function(s){ldStep(s);},plot:function(i){SND.sfx('tap');openSeeds(i);},plant:function(id){if(bagPick){toast('還在長的植物不能收，長大種進森林以後才可以 🌱');return;}if($('g3names').getAttribute('aria-pressed')==='true'){var pl=D.plants[id];if(pl&&!pl.done){if(pestOf(pl)){catchPest(id);return;}if(grow(pl).stage<4){water(id);return;}}}SND.sfx('tap');openPlant(id);},tree:function(id){if(bagPick){bagIn(id);return;}SND.sfx('tap');openMemory(id);},pest:function(id){catchPest(id);},bird:function(){return birdGift();},gift:function(){return xmasGift();},bike:function(k){openBikes(k);},rideEnd:function(){toast('🏍️ 兜風回來了');},
     land:function(id,open){SND.sfx('tap');if(open&&viewOn()){viewAt=id==='center'?'':id;paintViewBar();}if(id==='center'){toast('🌳 '+areaName('center'));return;}var l=LANDS.filter(function(x){return x.id===id;})[0];if(!l)return;toast(open?'🏡 '+areaName(id):'🔒 花園升到 Lv.'+l.lv+' 會開放新土地「'+areaName(l.id)+'」');},
     decor:function(id){openDecorItem(id);},live:function(c){liveCmdSend(c);},combo:function(l){onCombos(l);},hold:function(h,pt){onHold(h,pt);},
     phase:function(ph){toast({day:'☀️ 天亮了！遊樂區有溜滑梯和盪鞦韆',eve:'🌇 傍晚了，長椅搬出來了，一起看夕陽吧',night:'🔥 晚上了，營火升起來，可以烤棉花糖了'}[ph]||'');},
@@ -2529,6 +2570,41 @@ function water(id){
   SND.sfx('water');paint();splash(id,me);
   var g1=grow(p),grew=g1.stage>g0.stage,head=grew?(g1.stage===4?label(p)+(SP[p.sp].kind==='flower'?'開花了！':'長大了！'):label(p)+stageName(p,g1)+'！'):label(p)+'長大了一點';
   toast('💧 '+head+' 成長 '+Math.min(g1.pts,g1.need)+' / '+g1.need);if(grew)setTimeout(function(){SND.sfx('grow');},300);
+}
+// 一鍵全澆：優先澆今天還沒澆過與口渴的植物，每株各澆 1 滴（直到水滴用完）
+function waterAllList(){
+  var day=today();
+  return garden().filter(function(p){return p&&!p.done&&grow(p).stage<4&&!pestOf(p);}).sort(function(a,b){
+    var wa=+(((a.w||{})[me]||{})[day])||0,wb=+(((b.w||{})[me]||{})[day])||0;
+    if((wa>0)!==(wb>0))return wa>0?1:-1;
+    var ta=thirsty(a)?0:1,tb=thirsty(b)?0:1;
+    if(ta!==tb)return ta-tb;
+    return (a.slot||0)-(b.slot||0);
+  });
+}
+function waterAll(){
+  var rem=left();
+  if(rem<=0){toast(((D.qa[today()]||{})[me]==null?'今天的水用完了，回答今日問題可以多拿 '+ANSWER+' 滴':'今天的水用完了，明天再來澆吧'));SND.sfx('swish');return;}
+  var list=waterAllList();
+  if(!list.length){
+    var all=garden().filter(Boolean);
+    var hasPest=all.some(function(p){return grow(p).stage<4&&pestOf(p);});
+    var hasReady=all.some(function(p){return grow(p).stage===4;});
+    toast(hasPest?'🐛 有植物長蟲了，先抓走害蟲才能澆水喔':hasReady?'✨ 花園裡的植物都長大了，點它們種進森林吧！':'🌱 目前沒有需要澆水的植物');
+    SND.sfx('swish');return;
+  }
+  var day=today(),targets=list.slice(0,rem),grewN=0,readyN=0;
+  targets.forEach(function(p){
+    var g0=grow(p),w=p.w||(p.w={}),mw=w[me]||(w[me]={});
+    mw[day]=(+mw[day]||0)+1;pendW[p.id]=mw[day];
+    var g1=grow(p);if(g1.stage>g0.stage){grewN++;if(g1.stage===4)readyN++;}
+  });
+  clearTimeout(wT);wT=setTimeout(flush,350);
+  SND.sfx('water');paint();
+  targets.forEach(function(p,i){setTimeout(function(){splash(p.id,me);},i*85);});
+  if(grewN)setTimeout(function(){SND.sfx('grow');},360);
+  var extra=readyN?'，有 '+readyN+' 株長大了 ✨':grewN?'，有 '+grewN+' 株長大了一階 🌱':'';
+  toast('💧 幫 '+targets.length+' 株植物各澆了 1 滴'+extra+'（剩 '+left()+' 滴）');
 }
 // 抓走害蟲：記在 pests.<植物_日期>，另一半那邊也會不見
 function catchPest(id){
@@ -2687,9 +2763,11 @@ function paintMove(){
   var ok=bar.querySelector('[data-ok]');if(ok)ok.onclick=moveTreeTo;
   bar.querySelectorAll('[data-land]').forEach(function(b){b.onclick=function(){SND.sfx('tap');Garden3D.focusLand(b.getAttribute('data-land'));};});
 }
-// 「澆澆水」打開的時候，下面多「翻土」「填土」
+// 「澆澆水」打開的時候，下面多「全部各澆 1 滴」「翻土」「填土」
 function setNames(on){var b=$('g3names');if(!b||(b.getAttribute('aria-pressed')==='true')===on)return;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'隱藏植物名稱和澆水狀態':'顯示植物名稱和澆水狀態');b.querySelector('.g3-tool-state').hidden=!on;b.classList.toggle('on',on);if(g3)Garden3D.plantLabels(on);paintSoilBar();}
 function paintSoilBar(){var b=$('g3soil');if(!b)return;var on=$('g3names').getAttribute('aria-pressed')==='true'&&!moving;b.hidden=!on;if(on)$('g3tip').style.opacity=0;
+  var wa=b.querySelector('[data-water-all]');
+  if(wa){var cnt=waterAllList().length,rem=left(),can=Math.min(cnt,rem);wa.textContent='💧 全部各澆 1 滴'+(can?' ('+can+')':'');wa.classList.toggle('dim',!can);}
   var n=freeSoil().length;b.querySelector('[data-soil="soil"]').textContent='🪏 翻土'+(n?' '+n:'');paintViewBar();}
 // 「視角」打開的時候，下面一排區域：中間的花園＋開放的土地（下一塊還沒開放的灰灰的）；點了鏡頭飛過去
 var viewAt='';
@@ -3056,7 +3134,7 @@ function askWho(){
 function help(){
   var L=level(),nt=L<TOPLV?unlockText(L+1):'',first=false;try{first=!localStorage.getItem('gardenHelp');}catch(e){}
   card('<h2>🎮 遊戲操作</h2><div class="g-rules">'+
-    '<h4>🖐️ 怎麼操作</h4><ul><li>拖曳轉一圈、兩指拉近拉遠；用「全螢幕」放大；按「視角」回到中間的花園，下面可以選要看哪個區域</li><li>點土種樹、點植物澆水；需要時按「澆澆水」顯示植物名稱、成長進度和今天的澆水狀態，再按一次隱藏</li><li>植物和森林的樹都可以「移植」，把花園排成你們喜歡的樣子</li><li>按「澆澆水」以後左下角的「🏷️ 區域名字」，可以幫中間的花園和每塊新土地取名字（會寫在木牌上）</li><li>按「澆澆水」以後，下面有「⛏️ 填土」和「🪏 翻土」：空的土可以填平，再翻到花園裡想要的地方（土的數量還是照等級）</li><li>右側工具列可以收合，按「展開」再打開；工具列裡有視角、澆澆水、裝飾、背包、拍照、跟著看</li><li>樹屋旁停著學的紅色街車和綾的小電動車：點它們可以叫兩個人一起去兜風（下雨、下雪不騎）</li><li>3D 花園右邊的「跟著看」：選學、綾或一隻寵物，鏡頭就一直跟著他（拖曳繞著看、兩指拉近）</li><li>裝飾、植物、森林的樹都可以轉方向：點它，按「🔄 轉方向」，在花園裡邊看邊按 ↺ ↻</li></ul>'+
+    '<h4>🖐️ 怎麼操作</h4><ul><li>拖曳轉一圈、兩指拉近拉遠；用「全螢幕」放大；按「視角」回到中間的花園，下面可以選要看哪個區域</li><li>點土種樹、點植物開卡片；打開「澆澆水」會顯示植物名稱與進度，點植物直接澆 1 滴（或抓蟲），下面還能按「💧 全部各澆 1 滴」一次幫全部植物澆水！</li><li>3D 花園左上角有植物長大（✨）、害蟲（🐛）或口渴（💧）提醒膠囊，點一下鏡頭會直接飛過去看</li><li>植物和森林的樹都可以「移植」，把花園排成你們喜歡的樣子</li><li>按「澆澆水」以後左下角的「🏷️ 區域名字」，可以幫中間的花園和每塊新土地取名字（會寫在木牌上）</li><li>按「澆澆水」以後，下面有「⛏️ 填土」和「🪏 翻土」：空的土可以填平，再翻到花園裡想要的地方（土的數量還是照等級）</li><li>右側工具列可以收合，按「展開」再打開；工具列裡有視角、澆澆水、裝飾、背包、拍照、跟著看</li><li>樹屋旁停著學的紅色街車和綾的小電動車：點它們可以叫兩個人一起去兜風（下雨、下雪不騎）</li><li>3D 花園右邊的「跟著看」：選學、綾或一隻寵物，鏡頭就一直跟著他（拖曳繞著看、兩指拉近）</li><li>裝飾、植物、森林的樹都可以轉方向：點它，按「🔄 轉方向」，在花園裡邊看邊按 ↺ ↻</li></ul>'+
     '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>下雨、下雪那天，所有植物都會自己長一點</li></ul>'+
     '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋特別）、帽子（可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
     '<h4>🛝 遊樂區（點它們叫學和綾過去）</h4><ul><li>白天溜滑梯、盪鞦韆；下雨、下雪天溜滑梯換成涼亭，喝咖啡吃甜點</li><li>傍晚長椅看夕陽，晚上營火烤棉花糖；下雨的晚上會搭起天幕</li><li>樹屋旁的鞦韆隨時都能盪，兩個人的話一個坐、一個在後面推</li></ul>'+
