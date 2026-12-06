@@ -610,7 +610,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
      days＝{date 交往那天, wed 結婚那天（YYYY-MM-DD）, syue, ling 生日（MM-DD）}
      qa.<日期>＝{syue:答案, ling:答案}（二選一存第幾個，問答題存文字）；here.<誰>＝最後在花園的時間
    水滴和長多大都是從這些「算」出來的（每個人只寫自己的那幾格），兩個人同時操作也不會互相蓋掉。 */
-var BASE=3,ANSWER=2,MATCH=1,TOGETHER=2,BIRD=2,PEST_P=.22,PEST_MAX=3;
+var BASE=3,DROP_LV=[3,6,9,13,18,24,30],ANSWER=2,MATCH=1,TOGETHER=2,BIRD=2,PEST_P=.22,PEST_MAX=3;
 /* ── 裝飾品：升級解鎖，擺在 3D 花園裡（點草地選位置，跟移植一樣）；點裝飾可以移動、收起來。信箱可以寫信給對方 ── */
 var DECOR={mailbox:{name:'小信箱',e:'📮',lv:1,max:1,tip:'寫信給對方，對方一打開花園就看得到'},lantern:{name:'小路燈',e:'🏮',lv:2,max:4,tip:'晚上會亮起來'},arch:{name:'花拱門',e:'🌸',lv:3,max:2,tip:'開滿小花的拱門'},windmill:{name:'小風車',e:'🎡',lv:4,max:2,tip:'會轉，下雨天轉得更快'},scarecrow:{name:'稻草人',e:'🧑‍🌾',lv:5,max:1,tip:'擺了之後害蟲比較少來'},birdhouse:{name:'鳥屋',e:'🐦',lv:6,max:2,tip:'小鳥比較常來，還會停在上面'},picnic:{name:'野餐墊',e:'🧺',lv:7,max:1,tip:'學和綾會來坐著野餐（放在中間的花園）'},
   fence:{name:'小柵欄',e:'🪵',lv:2,max:8,tip:'一段一段接起來，可以轉方向'},flowerbed:{name:'小花圃',e:'🌷',lv:3,max:3,tip:'一小片五顏六色的花'},bench:{name:'長椅',e:'🪑',lv:4,max:2,tip:'學和綾會來坐著休息（放在中間的花園）'},
@@ -1304,8 +1304,10 @@ function achOpen(V){return ACH.filter(function(a){return V[a.v]>=a.n&&!achMine(a
 function opts(Q){return Q.a[0]==='PETS'?['cat','pg','dg'].map(G.petName):Q.a;}
 function ansText(Q,a){return Q.t==='pick'?(opts(Q)[+a]||''):String(a);}
 function matched(day){var Q=qOf(day),q=D.qa[day]||{};return Q.t==='pick'&&q.syue!=null&&q.ling!=null&&+q.syue===+q.ling;}
-// 今天可以澆幾滴：每天 3 滴，回答今日問題 +2，二選一兩個人選一樣再 +1，小鳥送的（每天最多 2 滴）
-function allow(u,day){var q=D.qa[day]||{};return BASE+(q[u]!=null?ANSWER:0)+(matched(day)?MATCH:0)+gifts(u,day)+(special(day).length?SPECIAL:0)+achDrops(u,day);}
+// 今天可以澆幾滴：基礎水滴隨花園等級成長（Lv.1 為 3 滴，Lv.3/6/9/13/18/24/30 各 +1 滴，最高 10 滴），再加今日問答 +2、二選一默契 +1、小鳥送水（最多 2 滴）等
+function baseDrops(L){var n=BASE,lv=L==null?level():L;DROP_LV.forEach(function(v){if(lv>=v)n++;});return n;}
+function nextDropLv(L){var lv=L==null?level():L;for(var i=0;i<DROP_LV.length;i++)if(DROP_LV[i]>lv)return DROP_LV[i];return 0;}
+function allow(u,day){var q=D.qa[day]||{};return baseDrops()+(q[u]!=null?ANSWER:0)+(matched(day)?MATCH:0)+gifts(u,day)+(special(day).length?SPECIAL:0)+achDrops(u,day);}
 function gifts(u,day){return Math.min(BIRD,+((D.bonus[u]||{})[day])||0)+Math.min(1,+((D.gift[u]||{})[day])||0);}
 function usedBy(u,day){var n=0;all().forEach(function(p){n+=+(((p.w||{})[u]||{})[day])||0;});return n;}
 function left(){return Math.max(0,allow(me,today())-usedBy(me,today()));}
@@ -2066,9 +2068,18 @@ function art(sp,stage,season){
 }
 
 /* ── 畫面 ── */
+function dropTip(){
+  var L=level(),d=today(),q=D.qa[d]||{},b=baseDrops(L),nx=nextDropLv(L),parts=['Lv.'+L+' 基礎 '+b];
+  if(q[me]!=null)parts.push('問答 +'+ANSWER);if(matched(d))parts.push('默契 +'+MATCH);
+  var gf=gifts(me,d);if(gf)parts.push('禮物 +'+gf);
+  if(special(d).length)parts.push('紀念日 +'+SPECIAL);
+  var ac=achDrops(me,d);if(ac)parts.push('成就 +'+ac);
+  toast('💧 今天共 '+allow(me,d)+' 滴（'+parts.join('、')+'）'+(nx?'・升到 Lv.'+nx+' 基礎再 +1 滴':'・已達最高每日基礎水滴'),null,4800);
+}
 function paint(){
   if(!started)return;
   $('drops').textContent=$('g3drops').textContent='💧 '+left();
+  if(!$('drops').onclick){$('drops').style.cursor='pointer';$('drops').onclick=function(){SND.sfx('tap');dropTip();};}
   settleGone();paintSoilBar();paintLvl();paintHere();paintWx();paintQ();paintPlots();paintForest();
   if(sheet&&!typing())sheet.paint();if(moving)paintMove();if(rotating)paintRot();achCheck();
   // 給大廳看的：森林幾棵、今天各澆了幾滴
@@ -2084,16 +2095,16 @@ function paintLvl(){
   $('lvl').innerHTML='<b>🌳 花園 Lv.'+L+'</b><span class="xpb"><i style="width:'+Math.round(f*100)+'%"></i></span>'+(lvPending?'<span class="lv-new">新解鎖</span>':'')+'<small>'+(L>=MAXLV?'滿級':x+' / '+hi)+' ›</small>';
   $('lvl').onclick=function(){SND.sfx('tap');if(lvPending){var a=lvPending;lvPending=null;try{localStorage.removeItem('gardenLvPending');}catch(e){}levelUp(a[0],a[1]);paintLvl();}else openLevels();};
 }
-function unlockText(L){var a=[],n=newAt(L),nl=landAt(L),dc=Object.keys(DECOR).filter(function(k){return DECOR[k].lv===L;}).map(function(k){return DECOR[k].e+' '+DECOR[k].name;});if(nl)a.push('開放新土地「'+areaName(nl.id)+'」'+(nl.noplot?'（移植用的花園，森林多好多地方種）':'（多 3 塊土、森林多好多地方種）'));else if(plotsAt(L)>plotsAt(L-1))a.push(L>4?'中間的花園多 '+(plotsAt(L)-plotsAt(L-1))+' 塊土（一共 '+plotsAt(L)+' 塊）':'土變成 '+plotsAt(L)+' 塊');if(n.length)a.push('解鎖 '+n.join('、'));if(dc.length&&L>1)a.push('裝飾 '+dc.join('、'));return a.join('・');}
+function unlockText(L){var a=[],n=newAt(L),nl=landAt(L),dc=Object.keys(DECOR).filter(function(k){return DECOR[k].lv===L;}).map(function(k){return DECOR[k].e+' '+DECOR[k].name;});if(L>1&&baseDrops(L)>baseDrops(L-1))a.push('💧 每日基礎水滴 +1（每天 '+baseDrops(L)+' 滴）');if(nl)a.push('開放新土地「'+areaName(nl.id)+'」'+(nl.noplot?'（移植用的花園，森林多好多地方種）':'（多 3 塊土、森林多好多地方種）'));else if(plotsAt(L)>plotsAt(L-1))a.push(L>4?'中間的花園多 '+(plotsAt(L)-plotsAt(L-1))+' 塊土（一共 '+plotsAt(L)+' 塊）':'土變成 '+plotsAt(L)+' 塊');if(n.length)a.push('解鎖 '+n.join('、'));if(dc.length&&L>1)a.push('裝飾 '+dc.join('、'));return a.join('・');}
 function levelUp(a,b){
   var lines=[];for(var L=a+1;L<=b;L++){var t=unlockText(L);if(t)lines.push('<p><b>Lv.'+L+'</b>　'+esc(t)+'</p>');}
   card('<h2>🎉 花園升到 Lv.'+b+'！</h2><p>一起種出的花園又長大了。</p><div class="lv-summary">'+(lines.length?'<details><summary>查看新解鎖的內容</summary>'+lines.join('')+'</details>':'')+'</div><div class="g-btns"><button class="g-btn" data-close>太好了</button></div>');
   sheet.ov.querySelector('[data-close]').onclick=closeSheet;
 }
 function openLevels(){
-  var L=level(),rows='';
-  for(var i=1;i<=TOPLV;i++)rows+='<div class="lv-row'+(i===L?' on':i<L?' done':'')+'"><b>Lv.'+i+'</b><span>'+(i===1?'六塊土・'+newAt(1).join('、')+'・裝飾 📮 小信箱':unlockText(i))+'</span></div>';
-  card('<h2>🌳 花園等級</h2><p class="g-small" style="margin-top:0">澆一滴 +1、回答一題 +3、抓走害蟲 +2<br>種進森林：花 +10、樹 +20（兩個人一起算）</p><div class="lv-list">'+rows+'</div>'+'<div class="g-btns"><button class="g-btn ghost" data-close>關閉</button></div>');
+  var L=level(),nx=nextDropLv(L),rows='';
+  for(var i=1;i<=TOPLV;i++)rows+='<div class="lv-row'+(i===L?' on':i<L?' done':'')+'"><b>Lv.'+i+'</b><span>'+(i===1?'六塊土・💧 每天 '+BASE+' 滴基礎水滴・'+newAt(1).join('、')+'・裝飾 📮 小信箱':unlockText(i))+'</span></div>';
+  card('<h2>🌳 花園等級</h2><p class="g-small" style="margin-top:0">目前每日基礎水滴：<b>'+baseDrops(L)+' 滴 💧</b>'+(nx?'（升到 Lv.'+nx+' 變 '+(baseDrops(L)+1)+' 滴）':'（已滿級）')+'<br>澆一滴 +1、回答一題 +3、抓走害蟲 +2<br>種進森林：花 +10、樹 +20（兩個人一起算）</p><div class="lv-list">'+rows+'</div>'+'<div class="g-btns"><button class="g-btn ghost" data-close>關閉</button></div>');
   sheet.ov.querySelector('[data-close]').onclick=closeSheet;
 }
 function weatherIcon(w){var icon=w==='sunny'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/>':w==='cloudy'?'<path d="M6 18h12a4 4 0 0 0 .1-8 6.5 6.5 0 0 0-12.5-1A4.5 4.5 0 0 0 6 18Z"/>':w==='rain'?'<path d="M6 14h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 0A4 4 0 0 0 6 14Z"/><path d="m8 17-1 3m5-3-1 3m5-3-1 3"/>':'<path d="M6 14h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 0A4 4 0 0 0 6 14Z"/><path d="M8 19h.01m4-2h.01m4 2h.01"/>';return '<svg class="wx-icon" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';}
@@ -3046,7 +3057,7 @@ function help(){
   var L=level(),nt=L<TOPLV?unlockText(L+1):'',first=false;try{first=!localStorage.getItem('gardenHelp');}catch(e){}
   card('<h2>🎮 遊戲操作</h2><div class="g-rules">'+
     '<h4>🖐️ 怎麼操作</h4><ul><li>拖曳轉一圈、兩指拉近拉遠；用「全螢幕」放大；按「視角」回到中間的花園，下面可以選要看哪個區域</li><li>點土種樹、點植物澆水；需要時按「澆澆水」顯示植物名稱、成長進度和今天的澆水狀態，再按一次隱藏</li><li>植物和森林的樹都可以「移植」，把花園排成你們喜歡的樣子</li><li>按「澆澆水」以後左下角的「🏷️ 區域名字」，可以幫中間的花園和每塊新土地取名字（會寫在木牌上）</li><li>按「澆澆水」以後，下面有「⛏️ 填土」和「🪏 翻土」：空的土可以填平，再翻到花園裡想要的地方（土的數量還是照等級）</li><li>右側工具列可以收合，按「展開」再打開；工具列裡有視角、澆澆水、裝飾、背包、拍照、跟著看</li><li>樹屋旁停著學的紅色街車和綾的小電動車：點它們可以叫兩個人一起去兜風（下雨、下雪不騎）</li><li>3D 花園右邊的「跟著看」：選學、綾或一隻寵物，鏡頭就一直跟著他（拖曳繞著看、兩指拉近）</li><li>裝飾、植物、森林的樹都可以轉方向：點它，按「🔄 轉方向」，在花園裡邊看邊按 ↺ ↻</li></ul>'+
-    '<h4>💧 水滴</h4><ul><li>每個人每天 '+BASE+' 滴水；回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴</li><li>同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>下雨、下雪那天，所有植物都會自己長一點</li></ul>'+
+    '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>下雨、下雪那天，所有植物都會自己長一點</li></ul>'+
     '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋特別）、帽子（可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
     '<h4>🛝 遊樂區（點它們叫學和綾過去）</h4><ul><li>白天溜滑梯、盪鞦韆；下雨、下雪天溜滑梯換成涼亭，喝咖啡吃甜點</li><li>傍晚長椅看夕陽，晚上營火烤棉花糖；下雨的晚上會搭起天幕</li><li>樹屋旁的鞦韆隨時都能盪，兩個人的話一個坐、一個在後面推</li></ul>'+
     '<h4>🔥 連續紀錄・🏅 成就・📸 拍照</h4><ul><li>兩個人同一天都有澆水或回答問題，連續紀錄就多一天（最上面的 🔥）</li><li>下面的 🏅 成就：達成後每個人各領一次獎勵水滴，有的還會解鎖限定裝飾</li><li>3D 花園右邊的「拍照」：按鈕和名字會收起來，選好角度按快門，可以存到手機或放進兩個人的相簿</li><li>今日問題下面的「✍️ 我來出題」：自己寫題目排進之後的今日問題</li></ul>'+
