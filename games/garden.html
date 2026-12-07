@@ -609,7 +609,8 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="vs.js?v=mail-20261108"></script>
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
-<script src="garden3d.js?v=polish-20261206"></script>
+<script src="garden-flora.js?v=flora-20261207"></script>
+<script src="garden3d.js?v=flora-20261207"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -1169,7 +1170,18 @@ function merge(a,b){for(var k in b){var v=b[k];if(v&&typeof v==='object'&&!Array
 function obj(k,v){var o={};o[k]=v;return o;}
 
 /* ── 讀寫：雲端（兩支手機同步）或這支手機 ── */
+var FLORA_PREVIEW=/[?&]preview=flora/.test(location.search);
+var PREVIEW_SEASON=(location.search.match(/[?&]season=(spring|summer|autumn|winter)/)||[])[1]||'spring';
+function startFloraPreview(){
+  cloud=false;me=me||'syue';op='ling';D={plants:{},qa:{},here:{},pests:{},bonus:{},gift:{},qat:{},cq:{},ach:{},decor:{},mail:{},rides:{},combo:{},soil:{},area:{},outfit:{},look:{}};
+  var now=Date.now(),fls=['tulip','rose','hydrangea','sunflower','lilyvalley','cosmos','peony','lotus','orchid','strawberry','dandelion','succulent'];
+  var trs=['cherry','wisteria','maple','orange','ginkgo','willow','pine','bamboo','palm','goldshower','jacaranda','apple'];
+  fls.forEach(function(sp,i){var id='pf'+i,nd=(SP[sp]&&SP[sp].need)||14;D.plants[id]={id:id,sp:sp,slot:i,at:now-864e5*5,by:'syue',w:{syue:{'2026-04-01':nd}}};});
+  trs.forEach(function(sp,i){var id='pt'+i,nd=(SP[sp]&&SP[sp].need)||50;D.plants[id]={id:id,sp:sp,slot:0,at:now-864e5*(20+i),done:now-864e5*(10+i),by:i%2?'ling':'syue',w:{syue:{'2026-03-01':nd}}};});
+  norm();first=false;ready();
+}
 function connect(){
+  if(FLORA_PREVIEW)return startFloraPreview();
   if(!me)return askWho();
   if(!VS.can())return local();
   VS.connect().then(function(){cloud=true;VS.docWatch('garden',onSnap);beat();setInterval(beat,20000);liveInit();}).catch(function(e){console.warn('garden',e);local();});
@@ -1178,6 +1190,7 @@ function local(){cloud=false;try{D=JSON.parse(localStorage.getItem('gardenLocal'
 function norm(){D.plants=D.plants||{};D.qa=D.qa||{};D.here=D.here||{};D.pests=D.pests||{};D.bonus=D.bonus||{};D.gift=D.gift||{};D.qat=D.qat||{};D.cq=D.cq||{};D.ach=D.ach||{};D.decor=D.decor||{};D.mail=D.mail||{};D.rides=D.rides||{};D.combo=D.combo||{};D.soil=D.soil||{};D.area=D.area||{};D.outfit=D.outfit||{};D.look=D.look||{};}
 // 寫：先改畫面，再送出；剛寫的幾秒內，舊的雲端資料回來也不會蓋掉
 function write(o){
+  if(FLORA_PREVIEW){merge(D,o);return;}
   recent.push({o:o,at:Date.now()});merge(D,o);
   if(cloud)VS.docPut('garden',o).catch(function(e){console.warn(e);toast('沒有存到，確認網路後再試一次');});
   else try{localStorage.setItem('gardenLocal',JSON.stringify(D));}catch(e){}
@@ -2522,7 +2535,7 @@ function state3d(){
     out.push({id:p.id,sp:p.sp,rot:+p.rot||0,stage:g.stage,r:g.r,frac:hi>lo?Math.max(0,Math.min(1,(g.r-lo)/(hi-lo))):1,name:p.name||SP[p.sp].name,ready:g.stage===4,thirsty:g.stage<4&&thirsty(p),watered:!!+(((p.w||{})[me]||{})[today()]),ws:!!+(((p.w||{}).syue||{})[today()]),wl:!!+(((p.w||{}).ling||{})[today()]),duo:!!(cloud&&op),pest:pe?pe.kind:null,pkey:pe?pe.key:null});
   }
   var sp=special(today());
-  return {pos:pos,outfit:D.outfit||{},look:D.look||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:weatherOf(today()),season:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
+  return {pos:pos,outfit:D.outfit||{},look:D.look||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:FLORA_PREVIEW?'sunny':weatherOf(today()),season:FLORA_PREVIEW?PREVIEW_SEASON:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
 }
 function start3d(){
   var box=$('g3');
@@ -3200,7 +3213,7 @@ function ready(){
   started=true;ambient();
   $('gpets').innerHTML=['cat','pg','dg'].map(function(k){return '<img src="'+G.petImg(k,'happy')+'" alt="'+esc(G.petName(k))+'">';}).join('');
   paint();claim();pestSeen=pestsNow().map(function(x){return x.key;});setTimeout(visit2d,12000);
-  try{if(!localStorage.getItem('gardenHelp'))help();}catch(e){}
+  try{if(!FLORA_PREVIEW&&!localStorage.getItem('gardenHelp'))help();}catch(e){}
 }
 // 跨過半夜：題目和水滴換新的一天
 var lastDayShown=today(),pestSeen=null;

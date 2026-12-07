@@ -50,14 +50,24 @@ var Garden3D=(function(){
   /* ── 省效能：把一起動（或都不動）的小零件合成一個，同一種材質合成一份，畫一格少很多次 ──
      root 底下的 mesh 照材質分堆合起來（座標換成 root 自己的）；會自己動的東西標 userData.dyn、或放在 stop 裡就不合 */
   function mergeList(list,inv){
-    var pos=[],nor=[],m=new T.Matrix4(),nm=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
+    var pos=[],nor=[],uv=[],hasUv=list.every(function(c){return !!(c.geometry&&c.geometry.attributes&&c.geometry.attributes.uv);});
+    var m=new T.Matrix4(),nm=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
     list.forEach(function(c){
-      var g=c.geometry.index?c.geometry.toNonIndexed():c.geometry,P=g.attributes.position,N=g.attributes.normal;
+      var g=c.geometry.index?c.geometry.toNonIndexed():c.geometry,P=g.attributes.position,N=g.attributes.normal,U=hasUv?g.attributes.uv:null;
       m.multiplyMatrices(inv,c.matrixWorld);nm.getNormalMatrix(m);var flip=m.determinant()<0;
-      for(var i=0;i<P.count;i++){var j=flip?i-i%3+2-i%3:i;v.fromBufferAttribute(P,j).applyMatrix4(m);pos.push(v.x,v.y,v.z);if(N){n.fromBufferAttribute(N,j).applyMatrix3(nm).normalize();nor.push(n.x,n.y,n.z);}else nor.push(0,1,0);}
+      for(var i=0;i<P.count;i++){
+        var j=flip?i-i%3+2-i%3:i;
+        v.fromBufferAttribute(P,j).applyMatrix4(m);pos.push(v.x,v.y,v.z);
+        if(N){n.fromBufferAttribute(N,j).applyMatrix3(nm).normalize();nor.push(n.x,n.y,n.z);}else nor.push(0,1,0);
+        if(U)uv.push(U.getX(j),U.getY(j));
+      }
       if(g!==c.geometry)g.dispose();
     });
-    var geo=new T.BufferGeometry();geo.userData.gardenMerged=true;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.computeBoundingSphere();return geo;
+    var geo=new T.BufferGeometry();geo.userData.gardenMerged=true;
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    if(hasUv)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.computeBoundingSphere();return geo;
   }
   function bake(root,stop){
     root.updateMatrixWorld(true);
@@ -67,7 +77,7 @@ var Garden3D=(function(){
       if(c.isMesh&&!c.isInstancedMesh&&c.visible&&c.material!==hitMat&&!Array.isArray(c.material)&&!c.children.length){var k=c.material.uuid+(c.castShadow?'c':'')+(c.receiveShadow?'r':'');(bins[k]=bins[k]||{m:c.material,cs:c.castShadow,rs:c.receiveShadow,list:[]}).list.push(c);}
       else if(!c.isMesh&&!c.isSprite&&!c.isPoints&&!c.isLight)walk(c);
     });})(root);
-    Object.keys(bins).forEach(function(k){var B=bins[k];if(B.list.length<2)return;var mm=new T.Mesh(mergeList(B.list,inv),B.m);mm.castShadow=B.cs;mm.receiveShadow=B.rs;B.list.forEach(function(c){c.parent.remove(c);});root.add(mm);});
+    Object.keys(bins).forEach(function(k){var B=bins[k];if(B.list.length<2)return;var mm=new T.Mesh(mergeList(B.list,inv),B.m);mm.castShadow=B.cs;mm.receiveShadow=B.rs;B.list.forEach(function(c){c.parent.remove(c);if(c.geometry&&c.geometry.userData&&c.geometry.userData.gardenMerged)c.geometry.dispose();});root.add(mm);});
     return root;
   }
   function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;}
@@ -943,7 +953,11 @@ var Garden3D=(function(){
   }
 
   function model(sp,stage,big){
-    var S=plantAppearance(sp,wx.s||seasonOf(today())),g=new T.Group();
+    var S=plantAppearance(sp,wx.s||seasonOf(today()));
+    if(window.GardenFlora){
+      return window.GardenFlora.build(T,sp,S,stage,big,window.TREE_FORM&&window.TREE_FORM[sp]);
+    }
+    var g=new T.Group();
     if(stage===0){var sd=mesh(ball(.12),'#E2B88E',0,.06,0);sd.scale.y=.7;g.add(sd);return g;}
     if(stage===1){
       var s1=curvedStem(g,.38,.032,S.stem,.02,0,3);
@@ -1844,7 +1858,7 @@ var Garden3D=(function(){
     cam=new T.PerspectiveCamera(38,1,.1,260);cam.layers.enable(1);tgt=new T.Vector3(0,.7,0);tgoal=tgt.clone();
     var d=new Uint8Array([110,190,255]);GM=new T.DataTexture(d,3,1,T.RedFormat);GM.minFilter=GM.magFilter=T.NearestFilter;GM.needsUpdate=true;
     hitMat=new T.MeshBasicMaterial();heartTex=heartTexture();
-    hemi=new T.HemisphereLight('#FFFFFF','#8DBF7A',1.1);scene.add(hemi);
+    hemi=new T.HemisphereLight('#FFFDF9','#EFE3CC',1.18);scene.add(hemi);
     sun=new T.DirectionalLight('#FFF4D6',1.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);var sc=sun.shadow.camera;sc.left=sc.bottom=-13;sc.right=sc.top=13;sc.near=1;sc.far=60;sun.shadow.bias=-.0015;scene.add(sun);scene.add(sun.target);
     // 地面：一直到地平線的草原＋柔和草色光斑；花園空地顏色亮一點，外圍一圈沙土小路
     var ground=new T.Mesh(new T.CircleGeometry(175,72),M('#97C383'));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
@@ -2126,10 +2140,11 @@ var Garden3D=(function(){
     var wet=wx.w==='rain'||wx.w==='snow',nt0=h<5.5||h>19.5;
     if(wet)bg.lerp(new T.Color(nt0?'#252C3C':'#A9B3BB'),nt0?.3:.5);else if(wx.w==='cloudy'&&!nt0)bg.lerp(new T.Color('#CDD6DA'),.3);
     scene.background=bg;scene.fog=new T.Fog(bg,wet?30:40,wet?110:135);
-    sun.color=lc;sun.intensity=(A[3]+(B[3]-A[3])*k)*(wet?.6:wx.w==='cloudy'?.82:1);hemi.intensity=(A[4]+(B[4]-A[4])*k)*(wet?.93:1);hemi.color=new T.Color('#FFFFFF').lerp(bg,.25);
+    sun.color=lc;sun.intensity=(A[3]+(B[3]-A[3])*k)*(wet?.6:wx.w==='cloudy'?.82:1);hemi.intensity=(A[4]+(B[4]-A[4])*k)*(wet?.93:1);hemi.color=new T.Color('#FFFFFF').lerp(bg,.22);
     if(cloudMat)cloudMat.color.set(wet?'#D5D9DE':wx.w==='cloudy'?'#EEF0F2':'#FFFFFF');
     var ang=(h-6)/12*Math.PI;sun.position.set(Math.cos(ang)*14,Math.max(5,Math.sin(Math.abs(ang))*16+5),7);
     night=h<5.5||h>19.5?1:h<6.5?(6.5-h):h>18.5?(h-18.5):0;night=Math.max(0,Math.min(1,night));
+    hemi.groundColor=new T.Color('#EFE3CC').lerp(new T.Color('#44584E'),night);
     if(actG){setPhase(phaseOf(h),!phase);sunAt(h);}
     stars.material.opacity=night*(wet?.15:wx.w==='cloudy'?.6:1);if(sunDisc){sunDisc.visible=phase==='eve'&&!wet;moonDisc.visible=phase==='night'&&!wet;}if(skyBow)skyBow.visible=phase==='day'&&!wet&&wx.w!=='cloudy'&&(wx.s==='spring'||wx.s==='summer')&&qTier<2;pets.forEach(function(p){if(p.spr&&p.spr.material&&p.spr.material.color)p.spr.material.color=new T.Color('#FFFFFF').lerp(new T.Color('#8C96B8'),night*.7);});
   }
