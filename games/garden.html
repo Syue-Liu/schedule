@@ -610,7 +610,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=flora-20261207"></script>
-<script src="garden3d.js?v=focus-20261207"></script>
+<script src="garden3d.js?v=cat-20261207"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -1170,7 +1170,8 @@ function merge(a,b){for(var k in b){var v=b[k];if(v&&typeof v==='object'&&!Array
 function obj(k,v){var o={};o[k]=v;return o;}
 
 /* ── 讀寫：雲端（兩支手機同步）或這支手機 ── */
-var FLORA_PREVIEW=/[?&]preview=flora/.test(location.search);
+var FLORA_PREVIEW=/[?&]preview=(flora|cat)/.test(location.search);
+var CAT_PREVIEW=/[?&]preview=cat/.test(location.search);
 var PREVIEW_SEASON=(location.search.match(/[?&]season=(spring|summer|autumn|winter)/)||[])[1]||'spring';
 function startFloraPreview(){
   cloud=false;me=me||'syue';op='ling';D={plants:{},qa:{},here:{},pests:{},bonus:{},gift:{},qat:{},cq:{},ach:{},decor:{},mail:{},rides:{},combo:{},soil:{},area:{},outfit:{},look:{}};
@@ -2561,7 +2562,7 @@ function start3d(){
     phase:function(ph){toast({day:'☀️ 天亮了！遊樂區有溜滑梯和盪鞦韆',eve:'🌇 傍晚了，長椅搬出來了，一起看夕陽吧',night:'🔥 晚上了，營火升起來，可以烤棉花糖了'}[ph]||'');},
     act:function(k,who){var n=who.map(function(u){return NAMES[u];}).join('和');toast(!n?'他們現在在忙，等一下再叫他們':{slide:n+'去溜滑梯了 🛝',swing:n+'去盪鞦韆了',bench:n+'坐到長椅上看夕陽 🌇',fire:n+'去營火邊烤棉花糖 🔥',cafe:n+'到涼亭喝咖啡、吃甜點 ☕🍰',tswing:n+'去樹屋旁盪鞦韆 🌳',tswingPush:(NAMES[who[1]]||'')+'在後面推'+(NAMES[who[0]]||'')+'盪鞦韆 🌳',tree:n+'去樹下坐坐 🧺'}[k]);},
     moveSel:function(sel){if(!moving)return;if(moving.kind==='plot'){movePlotTo(sel.slot);return;}moving.sel=sel;SND.sfx(sel.ok?'tap':'swish');paintMove();}})
-    .then(function(){g3=true;document.body.classList.add('is3d');document.body.classList.remove('try3d');var l=box.querySelector('.g3-load');if(l)l.remove();paint();ldStep('pets');})
+    .then(function(){g3=true;document.body.classList.add('is3d');document.body.classList.remove('try3d');var l=box.querySelector('.g3-load');if(l)l.remove();paint();ldStep('pets');if(CAT_PREVIEW){Garden3D.follow('cat');following={k:'cat',full:false};$('g3tip').style.opacity=0;paintFollow();}})
     .catch(function(e){console.warn('3D 花園載不到，用平面的',e);document.body.classList.remove('try3d');document.body.classList.add('no3d');paint();LD.no3d=1;if(LD.data)ldDone();});
 }
 
