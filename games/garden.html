@@ -309,7 +309,8 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 .g3-tool span{margin-top:1px;font-size:10px;line-height:12px;letter-spacing:.5px;color:var(--t2);white-space:nowrap;}
 .g3-tool:active{background:#F1E7D6;}
 .g3-tool.on{background:#FFE9A8;}.g3-tool.on span{color:var(--t);}
-.fbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:0 3px 0 var(--ink);white-space:nowrap;}
+.fbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:0 3px 0 var(--ink);white-space:nowrap;}
+.g3.full .fbar{bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:50;}
 .fbar[hidden]{display:none;}.fbar b{font-weight:400;font-size:15px;margin-right:4px;}.fbar img{height:26px;width:auto;vertical-align:-6px;}
 .fbar button{min-width:38px;height:36px;padding:0 10px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);font-family:inherit;font-size:14px;color:var(--t);}
 .who-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;}.who-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:var(--lw2) solid var(--ink);border-radius:14px;background:var(--paper);font-family:inherit;font-size:14px;color:var(--t);}.who-pick button img{height:52px;width:auto;}.who-pick .ppl{font-size:30px;line-height:52px;}
@@ -595,9 +596,8 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
     <button class="g3-tool" id="g3photo" aria-label="拍照"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.4-2h7.2L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle class="accent" cx="12" cy="13" r="3.2"/><path d="M18 10.5h.1"/></svg><span>拍照</span></button>
     <button class="g3-tool" id="g3follow" aria-label="跟著看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-5 9.5-5 9.5 5 9.5 5-3.4 5-9.5 5-9.5-5-9.5-5Z"/><circle class="accent" cx="12" cy="12" r="2.7"/><circle cx="12" cy="12" r=".6" fill="#665347" stroke="none"/></svg><span>跟著看</span></button>
     </div>
-  </div><div class="g3-soil" id="g3soil" hidden><button class="water-all" data-water-all>💧 全部各澆 1 滴</button><button data-soil="soil">🪏 翻土</button><button data-soil="fill">⛏️ 填土</button><button data-areas>🏷️ 區域名字</button></div><div class="g3-soil g3-view" id="g3view" hidden></div><div class="g3-tip" id="g3tip">拖曳轉一圈・兩指拉近・點土種樹・點植物澆水</div></section>
+  </div><div class="g3-soil" id="g3soil" hidden><button class="water-all" data-water-all>💧 全部各澆 1 滴</button><button data-soil="soil">🪏 翻土</button><button data-soil="fill">⛏️ 填土</button><button data-areas>🏷️ 區域名字</button></div><div class="g3-soil g3-view" id="g3view" hidden></div><div class="fbar" id="fbar" hidden></div><div class="g3-tip" id="g3tip">拖曳轉一圈・兩指拉近・點土種樹・點植物澆水</div></section>
   <div class="mvbar" id="mvbar" hidden></div>
-  <div class="fbar" id="fbar" hidden></div>
   <div class="pbar" id="pbar" hidden></div><div class="ptip" id="ptip" hidden>拖曳選角度・兩指拉近</div>
   <section class="garden"><div class="fence"></div><div class="g-pets" id="gpets"></div><div class="plots" id="plots"></div></section>
   <section class="forest"><h3>🌳 我們的森林 <small id="fcount"></small></h3><div class="ftabs" id="ftabs"></div><div class="finfo" id="finfo"></div><div class="ftrees" id="forest"></div><div class="fmore" id="fmore"></div></section>
@@ -610,7 +610,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=flora-20261207"></script>
-<script src="garden3d.js?v=flora-20261207"></script>
+<script src="garden3d.js?v=focus-20261207"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -2557,6 +2557,7 @@ function start3d(){
   Garden3D.init(box,{progress:function(s){ldStep(s);},plot:function(i){SND.sfx('tap');openSeeds(i);},plant:function(id){if(bagPick){toast('還在長的植物不能收，長大種進森林以後才可以 🌱');return;}if($('g3names').getAttribute('aria-pressed')==='true'){var pl=D.plants[id];if(pl&&!pl.done){if(pestOf(pl)){catchPest(id);return;}if(grow(pl).stage<4){water(id);return;}}}SND.sfx('tap');openPlant(id);},tree:function(id){if(bagPick){bagIn(id);return;}SND.sfx('tap');openMemory(id);},pest:function(id){catchPest(id);},bird:function(){return birdGift();},gift:function(){return xmasGift();},bike:function(k){openBikes(k);},rideEnd:function(){toast('🏍️ 兜風回來了');},
     land:function(id,open){SND.sfx('tap');if(open&&viewOn()){viewAt=id==='center'?'':id;paintViewBar();}if(id==='center'){toast('🌳 '+areaName('center'));return;}var l=LANDS.filter(function(x){return x.id===id;})[0];if(!l)return;toast(open?'🏡 '+areaName(id):'🔒 花園升到 Lv.'+l.lv+' 會開放新土地「'+areaName(l.id)+'」');},
     decor:function(id){openDecorItem(id);},live:function(c){liveCmdSend(c);},combo:function(l){onCombos(l);},hold:function(h,pt){onHold(h,pt);},
+    focusWho:function(k){if(k){if(!following)following={k:k,full:false};else following.k=k;$('g3tip').style.opacity=0;paintFollow();}else if(following){following=null;paintFollow();}},
     phase:function(ph){toast({day:'☀️ 天亮了！遊樂區有溜滑梯和盪鞦韆',eve:'🌇 傍晚了，長椅搬出來了，一起看夕陽吧',night:'🔥 晚上了，營火升起來，可以烤棉花糖了'}[ph]||'');},
     act:function(k,who){var n=who.map(function(u){return NAMES[u];}).join('和');toast(!n?'他們現在在忙，等一下再叫他們':{slide:n+'去溜滑梯了 🛝',swing:n+'去盪鞦韆了',bench:n+'坐到長椅上看夕陽 🌇',fire:n+'去營火邊烤棉花糖 🔥',cafe:n+'到涼亭喝咖啡、吃甜點 ☕🍰',tswing:n+'去樹屋旁盪鞦韆 🌳',tswingPush:(NAMES[who[1]]||'')+'在後面推'+(NAMES[who[0]]||'')+'盪鞦韆 🌳',tree:n+'去樹下坐坐 🧺'}[k]);},
     moveSel:function(sel){if(!moving)return;if(moving.kind==='plot'){movePlotTo(sel.slot);return;}moving.sel=sel;SND.sfx(sel.ok?'tap':'swish');paintMove();}})
@@ -2895,7 +2896,7 @@ function openPerson(k){
       '<div class="ps-seg">'+[['do','🎯','做什麼'],['clo','👕','衣服'],['hat','🎩','帽子'],['hair','💇','髮型'],['face','😊','表情']].map(function(t){return '<button data-tab="'+t[0]+'"'+(PS.tab===t[0]?' class="on"':'')+'><i>'+t[1]+'</i>'+t[2]+'</button>';}).join('')+'</div>'+
       '<div class="ps-body">'+body+'</div>'+
       '<div class="g-btns"><button class="g-btn ghost" data-close>關閉</button></div>';
-    box.querySelectorAll('[data-who]').forEach(function(b){b.onclick=function(){SND.sfx('tap');PS.k=b.getAttribute('data-who');sheet.paint();};});
+    box.querySelectorAll('[data-who]').forEach(function(b){b.onclick=function(){SND.sfx('tap');PS.k=b.getAttribute('data-who');if(g3&&following){Garden3D.follow(PS.k);following.k=PS.k;paintFollow();}sheet.paint();};});
     box.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){SND.sfx('tap');PS.tab=b.getAttribute('data-tab');sheet.paint();};});
     box.querySelectorAll('[data-pc]').forEach(function(b){b.onclick=function(){var cmd=b.getAttribute('data-pc'),r=Garden3D.personCmd(k,cmd),lab=b.querySelector('span');SND.sfx('tap');
       if(r==='ok'||r==='sent'){closeSheet();toast(cmd==='stop'?'✋ '+NAMES[k]+'停下來了':'好～'+NAMES[k]+'去'+(lab?lab.textContent:'')+'了');}else{toast(PRES[r]||'現在沒辦法');sheet.paint();}};});
