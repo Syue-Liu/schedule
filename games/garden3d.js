@@ -2311,7 +2311,7 @@ var Garden3D=(function(){
       var m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);
       if(sx!=null)m.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);
       if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
-      m.castShadow=!noSh;m.receiveShadow=true;parent.add(m);return m;
+      m.castShadow=!noSh;m.receiveShadow=!noSh;parent.add(m);return m;
     }
     // ── 1. 一體成形圓潤蓬鬆波斯貓軀幹（豐厚胸毛、柔順腰腹裙襬、圓翹屁屁） ──
     var torsoG=new T.SphereGeometry(1,30,22),TP=torsoG.attributes.position;
@@ -2438,6 +2438,620 @@ var Garden3D=(function(){
     return eyeHappy;
   }
 
+  /* ── 雪球 精緻立體小企鵝建構器（一體手繪毛絨麻糬身形＋無縫愛心奶白臉＋立體針織珊瑚紅流蘇圍巾＋圓潤三趾橘掌） ── */
+  var _pgM=null;
+  function penguinMats(){
+    if(_pgM)return _pgM;
+    function downStrokes(x,n,c1,c2,seed){
+      for(var i=0;i<n;i++){
+        var sx=rnd(i*3+seed)*512,sy=rnd(i*3+seed+1)*512,len=14+rnd(i*3+seed+2)*22,ang=Math.PI/2+(rnd(i*7+seed)-.5)*.34;
+        x.strokeStyle=i%2===0?c1:c2;x.lineWidth=1.2+rnd(i*5+seed)*1.4;x.lineCap='round';
+        x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo(sx+Math.cos(ang)*len*.5,sy+Math.sin(ang)*len*.5,sx+Math.cos(ang)*len,sy+Math.sin(ang)*len);x.stroke();
+      }
+    }
+    function pgBodyTex(){
+      var c=document.createElement('canvas');c.width=512;c.height=512;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5C677A');g.addColorStop(.52,'#495365');g.addColorStop(1,'#3A4352');
+      x.fillStyle=g;x.fillRect(0,0,512,512);
+      downStrokes(x,620,'rgba(128,142,164,.3)','rgba(38,45,58,.28)',17);
+      // 正面（u=0.5 → cx=256）飽滿梨形奶油白毛絨肚肚（邊緣帶自然絨毛筆觸）
+      x.save();
+      var bg=x.createRadialGradient(256,280,28,256,315,155);
+      bg.addColorStop(0,'#FFFDF8');bg.addColorStop(.72,'#FAF2E4');bg.addColorStop(1,'#EDE0CC');
+      x.fillStyle=bg;
+      x.beginPath();
+      x.moveTo(256,142);
+      x.bezierCurveTo(328,144,352,242,344,348);
+      x.bezierCurveTo(336,422,302,456,256,458);
+      x.bezierCurveTo(210,456,176,422,168,348);
+      x.bezierCurveTo(160,242,184,144,256,142);
+      x.closePath();x.fill();
+      // 邊緣柔和羽化毛筆觸
+      x.strokeStyle='rgba(250,242,228,.75)';x.lineWidth=8;x.stroke();
+      // 肚肚上幾筆可愛的絨毛小 V 紋（還原插畫細節）
+      x.strokeStyle='rgba(218,200,176,.55)';x.lineWidth=3.2;x.lineCap='round';
+      [[238,274],[272,286],[252,316],[228,334],[278,332],[254,362]].forEach(function(pt){
+        x.beginPath();x.moveTo(pt[0]-7,pt[1]-5);x.lineTo(pt[0],pt[1]+4);x.lineTo(pt[0]+7,pt[1]-5);x.stroke();
+      });
+      x.restore();
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function pgHeadTex(){
+      var c=document.createElement('canvas');c.width=512;c.height=512;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#616C80');g.addColorStop(.55,'#4B5568');g.addColorStop(1,'#3E4758');
+      x.fillStyle=g;x.fillRect(0,0,512,512);
+      downStrokes(x,520,'rgba(134,148,172,.3)','rgba(40,46,58,.26)',91);
+      // 正面（u=0.5 → cx=256）一體無縫愛心奶白臉（額頭中央自然可愛小 V 弧度！）
+      var fg=x.createRadialGradient(256,262,22,256,278,140);
+      fg.addColorStop(0,'#FFFDF9');fg.addColorStop(.78,'#FCF4E8');fg.addColorStop(1,'#F0E3D0');
+      x.fillStyle=fg;
+      x.beginPath();
+      x.moveTo(256,196);
+      x.bezierCurveTo(282,150,334,166,338,244);
+      x.bezierCurveTo(342,318,310,378,256,384);
+      x.bezierCurveTo(202,378,170,318,174,244);
+      x.bezierCurveTo(178,166,230,150,256,196);
+      x.closePath();x.fill();
+      x.strokeStyle='rgba(252,244,232,.7)';x.lineWidth=7;x.stroke();
+      // 甜美柔彩珊瑚粉腮紅＋細微斜線筆觸
+      [-1,1].forEach(function(sd){
+        var bx=256+sd*50,by=290;
+        var rg=x.createRadialGradient(bx,by,3,bx,by,24);
+        rg.addColorStop(0,'rgba(244,162,148,.68)');rg.addColorStop(.6,'rgba(244,172,158,.32)');rg.addColorStop(1,'rgba(244,172,158,0)');
+        x.fillStyle=rg;x.beginPath();x.ellipse(bx,by,26,20,0,0,Math.PI*2);x.fill();
+        x.strokeStyle='rgba(226,128,116,.38)';x.lineWidth=2.2;x.lineCap='round';
+        for(var k=-1;k<=1;k++){x.beginPath();x.moveTo(bx+k*7-2,by+4);x.lineTo(bx+k*7+2,by-4);x.stroke();}
+      });
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function pgSlateTex(){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#5D687B');g.addColorStop(.55,'#4B5567');g.addColorStop(1,'#3C4554');
+      x.fillStyle=g;x.fillRect(0,0,256,256);
+      for(var i=0;i<260;i++){
+        var sx=rnd(i*3+5)*256,sy=rnd(i*3+6)*256,len=12+rnd(i*3+7)*18;
+        x.strokeStyle=i%2?'rgba(130,144,166,.3)':'rgba(40,47,60,.25)';x.lineWidth=1.2;x.lineCap='round';
+        x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+(rnd(i*9)-.5)*4,sy+len);x.stroke();
+      }
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function pgScarfTex(){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      x.fillStyle='#F28C7F';x.fillRect(0,0,256,256);
+      // 手工針織粗毛線羅紋質感（立體凹凸織紋＋柔和紗線顆粒）
+      for(var col=0;col<16;col++){
+        var cx=col*16;
+        var rg=x.createLinearGradient(cx,0,cx+16,0);
+        rg.addColorStop(0,'#D96E62');rg.addColorStop(.3,'#F79D90');rg.addColorStop(.58,'#F38B7E');rg.addColorStop(1,'#D5685C');
+        x.fillStyle=rg;x.fillRect(cx,0,16,256);
+        x.strokeStyle='rgba(178,74,64,.38)';x.lineWidth=1.5;
+        for(var row=0;row<16;row++){
+          var cy=row*16;
+          x.beginPath();x.moveTo(cx+2,cy+4);x.lineTo(cx+8,cy+11);x.lineTo(cx+14,cy+4);x.stroke();
+        }
+      }
+      for(var i=0;i<480;i++){
+        x.fillStyle=i%2?'rgba(255,222,214,.22)':'rgba(170,74,64,.16)';
+        x.fillRect(rnd(i*4+1)*256,rnd(i*4+2)*256,2.2,1.6);
+      }
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(3,1);return tx;
+    }
+    function pgEyeTex(sd){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      x.clearRect(0,0,256,256);
+      // 暖焦糖栗棕水靈圓眼（還原雪球超溫柔眼神）
+      var cx=128,cy=128;
+      x.save();
+      x.beginPath();x.ellipse(cx,cy,84,92,0,0,Math.PI*2);x.clip();
+      var ig=x.createLinearGradient(cx,cy-92,cx,cy+92);
+      ig.addColorStop(0,'#241610');ig.addColorStop(.48,'#432A1E');ig.addColorStop(.86,'#6E4934');ig.addColorStop(1,'#8C6146');
+      x.fillStyle=ig;x.fillRect(cx-90,cy-96,180,192);
+      // 深色瞳心
+      x.fillStyle='#1A110D';x.beginPath();x.ellipse(cx,cy-4,44,48,0,0,Math.PI*2);x.fill();
+      // 靈動雙高光
+      x.fillStyle='#FFFFFF';
+      x.beginPath();x.ellipse(cx+26,cy-26,24,22,.15,0,Math.PI*2);x.fill();
+      x.beginPath();x.ellipse(cx-24,cy+30,9,8,0,0,Math.PI*2);x.fill();
+      x.restore();
+      x.strokeStyle='#241812';x.lineWidth=6;x.beginPath();x.ellipse(cx,cy,82,90,0,0,Math.PI*2);x.stroke();
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function pgBeakTex(){
+      var c=document.createElement('canvas');c.width=128;c.height=128;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#FCC863');g.addColorStop(.55,'#F5A93D');g.addColorStop(1,'#DE8622');
+      x.fillStyle=g;x.fillRect(0,0,128,128);
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    var eLT=pgEyeTex(-1),eRT=pgEyeTex(1),scT=pgScarfTex(),scTailT=scT.clone();
+    scTailT.needsUpdate=true;scTailT.repeat.set(.75,1.2);
+    _pgM={
+      body:new T.MeshStandardMaterial({map:pgBodyTex(),emissive:'#464E5E',emissiveIntensity:.09,roughness:.92,metalness:0}),
+      head:new T.MeshStandardMaterial({map:pgHeadTex(),emissive:'#5A5F6A',emissiveIntensity:.1,roughness:.92,metalness:0}),
+      slate:new T.MeshStandardMaterial({map:pgSlateTex(),emissive:'#3E4757',emissiveIntensity:.08,roughness:.92,metalness:0}),
+      scarf:new T.MeshStandardMaterial({map:scT,emissive:'#D86B5E',emissiveIntensity:.08,roughness:.9,metalness:0}),
+      scarfTail:new T.MeshStandardMaterial({map:scTailT,emissive:'#D86B5E',emissiveIntensity:.08,roughness:.9,metalness:0}),
+      fringe:new T.MeshStandardMaterial({color:'#F49A8E',emissive:'#E07E72',emissiveIntensity:.07,roughness:.9,metalness:0}),
+      beak:new T.MeshStandardMaterial({map:pgBeakTex(),emissive:'#E89A34',emissiveIntensity:.1,roughness:.42,metalness:0}),
+      foot:new T.MeshStandardMaterial({map:pgBeakTex(),emissive:'#E29430',emissiveIntensity:.09,roughness:.58,metalness:0}),
+      mouthLine:new T.MeshStandardMaterial({color:'#6C4528',roughness:.8,metalness:0}),
+      mouthIn:new T.MeshStandardMaterial({color:'#E67A7C',roughness:.65,metalness:0}),
+      eyeL:new T.MeshStandardMaterial({map:eLT,emissiveMap:eLT,emissive:'#FFFFFF',emissiveIntensity:.24,roughness:.16,metalness:.03,transparent:true,alphaTest:.08}),
+      eyeR:new T.MeshStandardMaterial({map:eRT,emissiveMap:eRT,emissive:'#FFFFFF',emissiveIntensity:.24,roughness:.16,metalness:.03,transparent:true,alphaTest:.08})
+    };
+    return _pgM;
+  }
+  function buildSnowballPenguin(body,head,legs,wings,eyeNorm,hatMount){
+    var PM=penguinMats();
+    function addP(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz,noSh){
+      var m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);
+      if(sx!=null)m.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);
+      if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
+      m.castShadow=!noSh;m.receiveShadow=!noSh;parent.add(m);return m;
+    }
+    // ── 1. 一體胖麻糬企鵝身軀（上圓下豐的軟萌蛋形＋手繪無縫奶油白肚肚＋小尾羽） ──
+    var bG=new T.SphereGeometry(.295,32,24,-Math.PI/2,Math.PI*2),BP=bG.attributes.position;
+    for(var bi=0;bi<BP.count;bi++){
+      var bx=BP.getX(bi),by=BP.getY(bi),bz=BP.getZ(bi);
+      var uy=by/.295;
+      // 下腹飽滿圓潤、肩膀自然收束銜接圍巾
+      var pear=uy<0?1+(-uy)*.14:1-uy*.06;
+      var nx=bx*1.06*pear,ny=by*1.08,nz=bz*.98*pear;
+      if(uy<-.78)ny=-.295*1.08*.78+(ny+.295*1.08*.78)*.55;
+      BP.setXYZ(bi,nx,ny,nz);
+    }
+    bG.computeVertexNormals();
+    addP(body,bG,PM.body,0,.315,0);
+    // 背後可愛微翹小尾羽
+    addP(body,pillowFluffGeo(.11,.056,.018),PM.slate,0,.165,-.265,1.15,.95,.9,-1.28,0,0);
+
+    // ── 2. 一體成形圓頭＋無縫手繪愛心奶白臉＋單撮柔順頭頂翹毛 ──
+    head.position.set(0,.535,.006);
+    var hG=new T.SphereGeometry(.238,32,24,-Math.PI/2,Math.PI*2),HP=hG.attributes.position;
+    for(var hi=0;hi<HP.count;hi++){
+      var hx=HP.getX(hi),hy=HP.getY(hi),hz=HP.getZ(hi);
+      var uy2=hy/.238;
+      var chubby=uy2<0?1+(-uy2)*.14:1;
+      HP.setXYZ(hi,hx*1.08*chubby,hy*.96,hz*1.02*chubby);
+    }
+    hG.computeVertexNormals();
+    addP(head,hG,PM.head,0,0,0);
+    // 頭頂可愛柔順小翹毛（還原插畫右上微翹的呆毛！）
+    addP(head,pillowFluffGeo(.082,.028,.025),PM.slate,-.006,.218,.012,1.15,1,.78,-.28,.15,-.72);
+    addP(head,pillowFluffGeo(.055,.022,.018),PM.slate,.025,.215,.008,1,1,.75,-.22,.12,-.95);
+
+    // ── 3. 水靈暖棕大圓眼＋開心彎彎笑眼＋圓潤菱形橘黃小嘴 ──
+    var eyeY=.018;
+    eyeNorm.position.set(0,eyeY,0);
+    var ePatchG=new T.SphereGeometry(.052,18,12,Math.PI/2-.58,1.16,Math.PI/2-.58,1.16);
+    [-1,1].forEach(function(sd){
+      var eg=new T.Group();eg.position.set(sd*.082,0,.213);eg.rotation.y=sd*.24;
+      addP(eg,ePatchG,sd<0?PM.eyeL:PM.eyeR,0,0,0,1.02,1.06,.45,0,0,0,true);
+      eyeNorm.add(eg);
+    });
+    head.add(eyeNorm);
+    var eyeHappy=makeHappyEyes(.082,eyeY,.244,.034,'#2E221D');
+    head.add(eyeHappy);
+    // 圓潤飽滿的橘黃小嘴（上喙柔弧＋下喙微收＋溫暖微笑嘴縫）
+    var ubG=new T.SphereGeometry(.046,16,12),UBP=ubG.attributes.position;
+    for(var ui=0;ui<UBP.count;ui++){
+      var ux=UBP.getX(ui),uy3=UBP.getY(ui),uz=UBP.getZ(ui);
+      var tip=uz>0?1-uz*6.5:1;
+      UBP.setXYZ(ui,ux*1.12*Math.max(.35,tip),uy3*.56*(uy3<0?.5:1.1),uz*1.28);
+    }
+    ubG.computeVertexNormals();
+    addP(head,ubG,PM.beak,0,-.012,.238);
+    addP(head,new T.SphereGeometry(.034,12,10),PM.beak,0,-.034,.235,1.05,.52,.98,.18,0,0);
+    // 柔和嘴角微笑細線
+    var bLine=new T.CatmullRomCurve3([new T.Vector3(-.042,-.02,.242),new T.Vector3(0,-.024,.295),new T.Vector3(.042,-.02,.242)]);
+    addP(head,new T.TubeGeometry(bLine,10,.0034,5,false),PM.mouthLine,0,0,0,1,1,1,0,0,0,true);
+    hatMount.position.set(0,.228,0);
+
+    // ── 4. 招牌雙圈厚實手工針織珊瑚紅圍巾＋流蘇圍巾尾 ──
+    addP(body,new T.TorusGeometry(.248,.044,12,28),PM.scarf,0,.435,.01,1.06,1.03,.94,Math.PI/2,0,0);
+    addP(body,new T.TorusGeometry(.256,.044,12,28),PM.scarf,0,.392,.012,1.07,1.04,.94,Math.PI/2,0,0);
+    // 右側圓潤針織圍巾結
+    addP(body,new T.SphereGeometry(.066,14,12),PM.scarf,.155,.412,.215,1.18,1.12,.92,0,.35,.15);
+    // 垂落流蘇圍巾尾（俐落俏皮長度＋微微外擺，完整露出軟萌白肚肚與小腳蹼！）
+    var scarfTail=new T.Group();scarfTail.position.set(.162,.392,.222);
+    var stG=new T.BoxGeometry(.102,.135,.036,4,8,2),STP=stG.attributes.position;
+    for(var si=0;si<STP.count;si++){
+      var sx=STP.getX(si),sy=STP.getY(si),sz=STP.getZ(si);
+      var t=(.0675-sy)/.135;
+      STP.setXYZ(si,sx*(1+t*.08),sy,sz+Math.sin(t*Math.PI)*.014);
+    }
+    stG.computeVertexNormals();
+    addP(scarfTail,stG,PM.scarfTail,.038,-.072,.018,1,1,1,-.18,.28,.34);
+    // 五根圓滾滾毛線流蘇
+    for(var fr=0;fr<5;fr++){
+      var fx=-.005+fr*.021;
+      addP(scarfTail,new T.CapsuleGeometry(.0092,.034,5,8),PM.fringe,fx+.044,-.152,.036,1,1,1,-.18,.28,.34,true);
+    }
+    bake(scarfTail);body.add(scarfTail);
+
+    // ── 5. 柔順弧形水滴小翅膀（貼合身側、開心高舉拍拍！） ──
+    var wingG=new T.SphereGeometry(.11,16,12),WP=wingG.attributes.position;
+    for(var wi=0;wi<WP.count;wi++){
+      var wx=WP.getX(wi),wy=WP.getY(wi),wz=WP.getZ(wi);
+      var t2=(.11-wy)/.22;
+      // 順暢水滴企鵝鰭翅（上厚下微收圓弧、內側微彎包覆肚子）
+      var taper=1-.35*t2*t2;
+      WP.setXYZ(wi,wx*.42*taper-Math.sin(t2*Math.PI)*.018,wy*1.48,wz*.84*taper);
+    }
+    wingG.computeVertexNormals();
+    [-1,1].forEach(function(sd){
+      var wg=new T.Group();wg.position.set(sd*.278,.375,.01);
+      addP(wg,wingG,PM.slate,sd*.035,-.075,0,sd,1,1,0,0,sd*.22);
+      bake(wg);body.add(wg);wings.push(wg);
+    });
+
+    // ── 6. 圓潤三趾橘黃小腳蹼（可愛企鵝搖擺步！） ──
+    [-1,1].forEach(function(sd){
+      var lg=new T.Group();lg.position.set(sd*.115,.046,.038);
+      addP(lg,new T.SphereGeometry(.064,14,10),PM.foot,0,0,.02,1.18,.44,1.12);
+      [-.038,0,.038].forEach(function(tx,ti){
+        addP(lg,new T.SphereGeometry(.032,12,10),PM.foot,tx,-.003,.076+(ti===1?.012:0),1.05,.46,1.35,0,tx*3.2,0);
+      });
+      bake(lg);body.add(lg);legs.push(lg);
+    });
+    return {eyeHappy:eyeHappy,scarfTail:scarfTail};
+  }
+
+  /* ── 薩摩耶 精緻立體微笑大白雲建構器（超蓬鬆多層波浪獅子圍脖＋手繪羽狀蓬毛輪廓＋招牌天使微笑與小粉舌＋華麗高捲白雲大尾） ── */
+  var _dgM=null;
+  function samoyedMats(){
+    if(_dgM)return _dgM;
+    var PM=pillowMats();
+    function dgFurTex(top,mid,bot,s1,s2,s3){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,top);g.addColorStop(.56,mid);g.addColorStop(1,bot);
+      x.fillStyle=g;x.fillRect(0,0,256,256);
+      // 層層柔和長毛筆觸（淺白高光毛＋暖奶米色層次毛影，立體蓬鬆不死白）
+      for(var i=0;i<520;i++){
+        var sx=rnd(i*3+11)*256,sy=rnd(i*3+12)*256,len=18+rnd(i*3+13)*32,ang=Math.PI/2+(rnd(i*7+11)-.5)*.38;
+        x.strokeStyle=i%3===0?s1:i%3===1?s2:s3;x.lineWidth=1.1+rnd(i*5+11)*1.8;x.lineCap='round';
+        x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo(sx+Math.cos(ang)*len*.5+(rnd(i*9)-.5)*3,sy+Math.sin(ang)*len*.5,sx+Math.cos(ang)*len,sy+Math.sin(ang)*len);x.stroke();
+      }
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;return tx;
+    }
+    // 手繪羽狀毛簇透空卡片（用來包覆腮邊、獅子圍脖、腿後飾毛與大蓬尾邊緣，營造真插畫級蓬鬆毛感！）
+    function dgTuftCardTex(){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      x.clearRect(0,0,256,256);
+      // 柔和飽滿的多瓣波浪白雲毛束（基底厚實無縫，邊緣散開成柔順細毛尖＋微暖米棕輪廓影）
+      var locks=[
+        [-64,218,-94,110,-62,74,34],
+        [-34,226,-52,82,-24,38,38],
+        [0,232,2,66,4,22,42],
+        [34,226,52,82,24,38,38],
+        [64,218,94,110,62,74,34]
+      ];
+      // 基底柔暖毛團陰影層（柔亮奶油米白，側面背光也絕不發灰！）
+      locks.forEach(function(L){
+        var bx=128+L[0],by=L[1],cx=128+L[2],cy=L[3],tx=128+L[4],ty=L[5],w=L[6];
+        x.fillStyle='#EFE1CE';
+        x.beginPath();x.moveTo(bx-w,by);x.quadraticCurveTo(cx-w*.55,cy,tx,ty-4);x.quadraticCurveTo(cx+w*.55,cy,bx+w,by);x.closePath();x.fill();
+      });
+      // 雪白奶油蓬鬆毛層
+      locks.forEach(function(L){
+        var bx=128+L[0],by=L[1],cx=128+L[2],cy=L[3],tx=128+L[4],ty=L[5],w=L[6]*.9;
+        var g=x.createLinearGradient(bx,by,tx,ty);
+        g.addColorStop(0,'#FFFDF8');g.addColorStop(.55,'#FFFBF2');g.addColorStop(1,'#F5E8D6');
+        x.fillStyle=g;
+        x.beginPath();x.moveTo(bx-w,by);x.quadraticCurveTo(cx-w*.52,cy+2,tx,ty+3);x.quadraticCurveTo(cx+w*.52,cy+2,bx+w,by);x.closePath();x.fill();
+      });
+      // 內部細緻順毛絲線筆觸
+      for(var i=0;i<90;i++){
+        var t=rnd(i*5+1),ang=(t-.5)*1.2,r0=20+rnd(i*5+2)*70,r1=r0+35+rnd(i*5+3)*60;
+        var x0=128+Math.sin(ang)*r0,y0=224-Math.cos(ang)*r0*.7,x1=128+Math.sin(ang)*r1,y1=224-Math.cos(ang)*r1*.92;
+        x.strokeStyle=i%2?'rgba(255,255,255,.78)':'rgba(218,196,170,.36)';x.lineWidth=1.8+rnd(i*7)*1.8;x.lineCap='round';
+        x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();
+      }
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function dgEyeTex(sd){
+      var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');
+      x.clearRect(0,0,256,256);
+      // 招牌「薩摩耶天使微笑眼」（還原 samoyed-idle.png 溫柔彎彎的月牙笑眼，隨時都像在開心地笑！）
+      // 柔和的眼角微笑弧度：內眼角微低、中段圓潤上揚、外眼角帶俏皮微翹
+      var xIn=sd<0?208:48,xOut=sd<0?44:212;
+      var yIn=148,yOut=134,yMid=86;
+      // 彎月下緣微透出一絲溫柔深棕眼眸光影（近看更有靈氣不單薄）
+      x.strokeStyle='rgba(74,50,40,.45)';x.lineWidth=14;x.lineCap='round';
+      x.beginPath();x.moveTo(xIn-sd*6,yIn+6);x.quadraticCurveTo(128,yMid+18,xOut+sd*6,yOut+6);x.stroke();
+      // 主體柔潤深咖笑眼月牙弧（中間微飽滿、兩端自然尖收，像手繪水彩筆觸）
+      x.fillStyle='#241B19';
+      x.beginPath();
+      x.moveTo(xOut,yOut);
+      x.quadraticCurveTo(128,yMid-14,xIn,yIn);
+      x.quadraticCurveTo(128,yMid+16,xOut,yOut);
+      x.closePath();x.fill();
+      // 一點點柔和反光讓笑眼更有神
+      x.fillStyle='rgba(255,255,255,.55)';
+      x.beginPath();x.ellipse(128-sd*18,yMid+2,11,4.5,-sd*.22,0,Math.PI*2);x.fill();
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    function dgEarInTex(){
+      var c=document.createElement('canvas');c.width=128;c.height=128;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#FCE6E1');g.addColorStop(.55,'#F5CBC5');g.addColorStop(1,'#E7ABA4');
+      x.fillStyle=g;x.fillRect(0,0,128,128);
+      var tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+    }
+    var eLT=dgEyeTex(-1),eRT=dgEyeTex(1),tuftT=dgTuftCardTex();
+    _dgM={
+      fur:new T.MeshStandardMaterial({map:dgFurTex('#FFFFFF','#FFFBF2','#F1E3CE','rgba(255,255,255,.82)','rgba(232,213,188,.34)','rgba(210,188,160,.24)'),emissive:'#FFF6E8',emissiveIntensity:.14,roughness:.93,metalness:0}),
+      furSoft:new T.MeshStandardMaterial({map:dgFurTex('#FFFDF8','#F7ECDC','#E7D5BC','rgba(255,254,250,.68)','rgba(220,198,170,.36)','rgba(198,174,146,.26)'),emissive:'#FFF2DF',emissiveIntensity:.1,roughness:.94,metalness:0}),
+      furCard:new T.MeshStandardMaterial({map:tuftT,emissive:'#FFF8EE',emissiveIntensity:.24,roughness:.95,metalness:0,alphaTest:.34,side:T.DoubleSide}),
+      furEdge:PM.furEdge,
+      earIn:new T.MeshStandardMaterial({map:dgEarInTex(),emissive:'#F7D6D0',emissiveIntensity:.1,roughness:.9,metalness:0}),
+      blush:PM.blush,
+      toeCrease:PM.toeCrease,
+      nose:new T.MeshStandardMaterial({color:'#241F20',roughness:.2,metalness:.06}),
+      lip:new T.MeshStandardMaterial({color:'#2A2221',roughness:.52,metalness:0}),
+      mouthIn:new T.MeshStandardMaterial({color:'#5E3232',roughness:.75,metalness:0}),
+      tongue:new T.MeshStandardMaterial({color:'#F7929E',emissive:'#F7929E',emissiveIntensity:.1,roughness:.42,metalness:0}),
+      pad:new T.MeshStandardMaterial({color:'#463D3A',roughness:.75,metalness:0}),
+      eyeL:new T.MeshStandardMaterial({map:eLT,emissiveMap:eLT,emissive:'#FFFFFF',emissiveIntensity:.24,roughness:.18,metalness:.03,transparent:true,alphaTest:.08}),
+      eyeR:new T.MeshStandardMaterial({map:eRT,emissiveMap:eRT,emissive:'#FFFFFF',emissiveIntensity:.24,roughness:.18,metalness:.03,transparent:true,alphaTest:.08})
+    };
+    return _dgM;
+  }
+  // 薩摩耶專屬厚實毛絨直立犬耳（飽滿圓尖厚耳殼＋細窄柔和淺粉內耳，絕不扁薄像貓耳！）
+  function samoyedEarGeo(inner){
+    var g=new T.SphereGeometry(1,18,14),P=g.attributes.position;
+    for(var i=0;i<P.count;i++){
+      var x=P.getX(i),y=P.getY(i),z=P.getZ(i),v=(y+1)*.5;
+      // 寬厚圓潤的犬耳輪廓，耳尖柔圓不銳利
+      var wx=(inner?.033:.082)*(1-.64*Math.pow(v,1.45))*(.95+.18*Math.sin(v*Math.PI));
+      var ny=v*(inner?.098:.172);
+      var nz;
+      if(inner){
+        nz=z*.01*(1-.45*v)-.005*Math.max(0,1-x*x*1.6)*Math.sin(v*Math.PI)+.004*v*v;
+      }else{
+        // 厚實飽滿的毛絨耳厚度（前緣厚圓、耳背豐厚飽滿）
+        nz=(z>0?z*.036*(1-.45*v)-.01*Math.max(0,1-x*x*2.2)*Math.sin(v*Math.PI):z*.056*(1-.48*v))+.006*v*v;
+      }
+      P.setXYZ(i,x*wx,ny,nz);
+    }
+    g.computeVertexNormals();return g;
+  }
+  // 蓬鬆波浪毛領／圍脖殼層（厚實圓潤多瓣垂墜毛浪，像現打鮮奶油般澎軟）
+  function samoyedRuffGeo(rx,ry,rz,lobes,amp){
+    var g=new T.SphereGeometry(1,36,24),P=g.attributes.position;
+    for(var i=0;i<P.count;i++){
+      var x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+      var a=Math.atan2(x,z);
+      // 下擺與外側形成柔和厚實的波浪長毛瓣（正面更豐厚垂墜！）
+      var frontBoost=z>0?1+.22*z:1;
+      var lowMask=Math.max(0,1-Math.max(0,y)*1.3);
+      var sc=1+amp*Math.sin(a*lobes)*lowMask;
+      var drop=y<0?(1+amp*1.1*Math.cos(a*lobes)*(-y)):1;
+      P.setXYZ(i,x*rx*sc,y*ry*drop-(z>.2&&y<0?.045*z*(-y):0),z*rz*frontBoost*sc);
+    }
+    g.computeVertexNormals();return g;
+  }
+  // 微弧曲面的蓬鬆羽毛卡片（貼合立體曲線＋柔順向上法線，360 度受光均勻雪白不發灰）
+  function samoyedCardGeo(w,h,curve){
+    var g=new T.PlaneGeometry(w,h,4,4),P=g.attributes.position,N=g.attributes.normal;
+    for(var i=0;i<P.count;i++){
+      var x=P.getX(i),y=P.getY(i),u=x/(w*.5),v=(y+h*.5)/h;
+      P.setXYZ(i,x,y+h*.5,-(u*u)*(curve||.025)+v*v*(curve||.025)*.7);
+      var nv=new T.Vector3(u*.28,.72,.64).normalize();
+      N.setXYZ(i,nv.x,nv.y,nv.z);
+    }
+    return g;
+  }
+  function samoyedPlumeGeo(){
+    // 比例勻稱的高捲薩摩耶雲朵尾（柔順蓬鬆、大小與身軀協調，不喧賓奪主！）
+    var curve=new T.CatmullRomCurve3([
+      new T.Vector3(0,0,0),new T.Vector3(0,.07,-.095),new T.Vector3(0,.20,-.135),
+      new T.Vector3(0,.32,-.075),new T.Vector3(0,.335,.055),new T.Vector3(0,.24,.12)
+    ]);
+    var segs=32,rseg=20,pos=[],uvs=[],idx=[];
+    for(var i=0;i<=segs;i++){
+      var t=i/segs,pt=curve.getPoint(t),tan=curve.getTangent(t);
+      var bi=new T.Vector3(1,0,0),nor=new T.Vector3().crossVectors(bi,tan).normalize();
+      var env=Math.sin(Math.pow(t,.64)*Math.PI);
+      var baseR=.048+.112*env;
+      var r=i===segs?.001:baseR;
+      for(var j=0;j<=rseg;j++){
+        var a=j/rseg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+        var wave=i===segs||i===0?1:(1+.048*Math.sin(a*6+t*4)*Math.sin(t*Math.PI)+.03*Math.cos(t*14));
+        var rx=r*.88*wave,rn=r*1.12*wave;
+        pos.push(pt.x+bi.x*ca*rx+nor.x*sa*rn,pt.y+bi.y*ca*rx+nor.y*sa*rn,pt.z+bi.z*ca*rx+nor.z*sa*rn);
+        uvs.push(j/rseg,t);
+      }
+    }
+    var stride=rseg+1;
+    for(var i2=0;i2<segs;i2++)for(var j2=0;j2<rseg;j2++){
+      var a0=i2*stride+j2,b0=a0+stride,c0=a0+1,d0=b0+1;
+      idx.push(a0,b0,c0,c0,b0,d0);
+    }
+    var g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+    g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  function buildSamoyedDog(body,head,tail,legs,eyeNorm,hatMount){
+    var DM=samoyedMats();
+    function addP(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz,noSh){
+      var m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);
+      if(sx!=null)m.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);
+      if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
+      m.castShadow=!noSh;m.receiveShadow=!noSh;parent.add(m);return m;
+    }
+    // ── 1. 修長優雅且蓬鬆適中的薩摩耶身軀＋整理服貼的胸前大圍脖（標準中型雪橇犬身形比例！） ──
+    var torsoG=new T.SphereGeometry(1,36,26),TP=torsoG.attributes.position;
+    for(var ti=0;ti<TP.count;ti++){
+      var tx=TP.getX(ti),ty=TP.getY(ti),tz=TP.getZ(ti);
+      var chest=tz>0?1+.24*tz:1;
+      var rump=tz<0?1+.1*(-tz):1;
+      var waist=tz<-.05&&tz>-.55&&ty<-.15?1-.1*(1-Math.abs(tz+.3)/.25):1;
+      var skirt=ty<0?1+(-ty)*.13:1;
+      var fluff=1+.022*Math.sin(tx*8+tz*7)*Math.cos(ty*7);
+      var nx=tx*.224*chest*skirt*fluff;
+      var ny=ty*.208*(tz>0?1+.14*tz:1)*waist*fluff+(tz>.24?.046*(tz-.24):0);
+      var nz=tz*.405*rump*fluff;
+      TP.setXYZ(ti,nx,ny,nz);
+    }
+    torsoG.computeVertexNormals();
+    addP(body,torsoG,DM.fur,0,.36,-.025);
+
+    // 柔順服貼的薩摩耶胸前長毛圍脖（隨修長身形前移，自然順毛下垂）
+    addP(body,samoyedRuffGeo(.222,.202,.198,10,.042),DM.fur,0,.425,.215);
+    var ruffCard=samoyedCardGeo(.14,.13,.022);
+    [
+      [0,.345,.345,1.08,1.02,1,2.82,0,0],
+      [-.11,.365,.305,.96,.95,1,2.72,-.48,.2],
+      [.11,.365,.305,.96,.95,1,2.72,.48,-.2],
+      [-.19,.285,-.01,.94,.88,1,2.85,-1.52,.18],
+      [.19,.285,-.01,.94,.88,1,2.85,1.52,-.18],
+      [-.185,.29,-.19,.9,.86,1,2.82,-1.62,.18],
+      [.185,.29,-.19,.9,.86,1,2.82,1.62,-.18]
+    ].forEach(function(q){addP(body,ruffCard,DM.furCard,q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],true);});
+
+    // ── 2. 四隻挺拔毛絨腿（前後腿距拉開成修長犬型步態）＋適度腿後羽毛飾毛＋三趾大雪掌 ──
+    var legPts=[
+      new T.Vector2(.05,0),new T.Vector2(.058,.055),new T.Vector2(.07,.135),
+      new T.Vector2(.086,.215),new T.Vector2(.092,.27),new T.Vector2(.035,.3)
+    ];
+    var legG=new T.LatheGeometry(legPts,14),toeG=new T.SphereGeometry(.029,12,10);
+    var creaseG=new T.CylinderGeometry(.0022,.0022,.025,4);
+    var legFeather=samoyedCardGeo(.082,.105,.016);
+    [[-.118,.215,.22,0],[.118,.215,.22,0],[-.128,.22,-.275,1],[.128,.22,-.275,1]].forEach(function(lp){
+      var lg=new T.Group();lg.position.set(lp[0],lp[1],lp[2]);
+      var lmat=lp[3]?DM.furSoft:DM.fur;
+      addP(lg,legG,lmat,0,-.205,0,lp[3]?1.08:1.02,1,lp[3]?1.16:1.05);
+      addP(lg,legFeather,DM.furCard,0,-.068,-.058,.95,.95,1,-2.35,0,0,true);
+      addP(lg,new T.SphereGeometry(.062,14,10),lmat,0,-.188,.024,1.1,.62,1.2);
+      [-.027,0,.027].forEach(function(tx,ti){
+        addP(lg,toeG,lmat,tx,-.194,.062+(ti===1?.009:0),.96,.72,1.12);
+      });
+      [-.0135,.0135].forEach(function(cx){
+        addP(lg,creaseG,DM.toeCrease,cx,-.195,.078,1,1,1,.78,0,0,true);
+      });
+      addP(lg,new T.SphereGeometry(.026,8,6),DM.pad,0,-.212,.034,1.12,.35,1.08,0,0,0,true);
+      bake(lg);body.add(lg);legs.push(lg);
+    });
+
+    // ── 3. 溫柔心形毛絨薩摩耶大頭（恰到好處的柔順腮毛＋立體白吻部＋圓尖白耳） ──
+    head.position.set(0,.575,.285);
+    var hdG=new T.SphereGeometry(.208,34,26),HP=hdG.attributes.position;
+    for(var hi=0;hi<HP.count;hi++){
+      var hx=HP.getX(hi),hy=HP.getY(hi),hz=HP.getZ(hi);
+      var ux=hx/.208,uy=hy/.208,uz=hz/.208,ang=Math.atan2(uy,ux);
+      // 恰到好處的柔順寬腮輪廓（蓬鬆有層次但絕不爆炸）
+      var halo=1+.11*Math.abs(ux)*(1-Math.max(0,uz)*.65)+Math.max(0,.16-uy)*.14;
+      var wave=1+.022*Math.sin(ang*8)*(1-Math.max(0,uz)*.75);
+      HP.setXYZ(hi,hx*1.14*halo*wave,hy*.99*wave,hz*1.01);
+    }
+    hdG.computeVertexNormals();
+    addP(head,hdG,DM.fur,0,0,0);
+    // 臉頰下緣柔和服貼的細絨毛（自然順著下腮往下融進胸毛）
+    var cheekCard=samoyedCardGeo(.115,.105,.02);
+    [-1,1].forEach(function(sd){
+      addP(head,cheekCard,DM.furCard,sd*.195,-.025,.025,.95,.95,1,.14,sd*.32,-sd*1.85,true);
+      addP(head,cheekCard,DM.furCard,sd*.162,-.105,.055,.95,.92,1,.26,sd*.26,-sd*2.35,true);
+    });
+
+    // 柔順一體延伸的立體狐狸犬白吻部
+    var snG=new T.SphereGeometry(.108,22,16),SP2=snG.attributes.position;
+    for(var si2=0;si2<SP2.count;si2++){
+      var sx=SP2.getX(si2),sy=SP2.getY(si2),sz=SP2.getZ(si2);
+      var f=sz>0?1-sz*2.7:1;
+      SP2.setXYZ(si2,sx*1.04*Math.max(.52,f),sy*.8*Math.max(.6,f),sz*1.3);
+    }
+    snG.computeVertexNormals();
+    addP(head,snG,DM.fur,0,-.044,.156);
+
+    // 厚實毛絨直立薩摩耶犬耳（偏靠頭頂直立、純雪白厚毛無縫融入頭頂、內耳僅露細窄柔粉＋厚實耳內白毛）
+    var earOutG=samoyedEarGeo(false),earInG=samoyedEarGeo(true);
+    var earBaseG=new T.SphereGeometry(.072,12,10),earFluffG=pillowFluffGeo(.062,.028,.012);
+    [-1,1].forEach(function(sd){
+      var eg=new T.Group();eg.position.set(sd*.102,.132,.004);eg.rotation.set(.07,sd*.1,-sd*.11);
+      addP(eg,earOutG,DM.fur,0,0,0);
+      // 耳根厚實蓬毛座（讓耳朵自然從毛絨頭頂長出來，沒有貼片感）
+      addP(eg,earBaseG,DM.fur,0,.018,-.004,1.18,.82,.92);
+      // 柔和細窄的淡粉內耳（自然藏在厚毛耳框裡）
+      addP(eg,earInG,DM.earIn,0,.042,.02,1,1,1,0,0,0,true);
+      // 耳內下半部厚實蓬鬆白耳毛（還原薩摩耶毛茸茸的耳洞絨毛！）
+      addP(eg,earFluffG,DM.fur,-sd*.024,.032,.024,1.05,1.0,.85,.12,0,-sd*.9,true);
+      addP(eg,earFluffG,DM.fur,sd*.018,.026,.024,.88,.82,.8,.14,0,sd*.75,true);
+      bake(eg);head.add(eg);
+    });
+
+    // ── 4. 靈魂五官：隨時都在溫柔微笑的薩摩耶彎彎月牙眼＋油亮黑鼻頭＋招牌天使大微笑＋搖擺小粉舌 ──
+    var eyeY=.036;
+    eyeNorm.position.set(0,eyeY,0);
+    var ePatchG=new T.SphereGeometry(.058,18,12,Math.PI/2-.56,1.12,Math.PI/2-.48,.96);
+    [-1,1].forEach(function(sd){
+      var eg=new T.Group();eg.position.set(sd*.084,0,.174);eg.rotation.y=sd*.24;
+      addP(eg,ePatchG,sd<0?DM.eyeL:DM.eyeR,0,0,0,1.16,.84,.48,0,0,0,true);
+      eyeNorm.add(eg);
+      // 柔和粉嫩腮紅
+      var bl=addP(head,new T.PlaneGeometry(.088,.046),DM.blush,sd*.136,-.026,.174,1,1,1,0,sd*.42,-sd*.05,true);
+      bl.renderOrder=2;
+    });
+    head.add(eyeNorm);
+    // 開心摸摸時彎得更燦爛的大笑月牙眼
+    var eyeHappy=new T.Group();
+    [-1,1].forEach(function(sd){
+      var ec=new T.CatmullRomCurve3([
+        new T.Vector3(sd*.05,eyeY-.008,.204),
+        new T.Vector3(sd*.084,eyeY+.022,.206),
+        new T.Vector3(sd*.118,eyeY-.004,.190)
+      ]);
+      addP(eyeHappy,new T.TubeGeometry(ec,12,.0078,6,false),DM.lip,0,0,0,1,1,1,0,0,0,true);
+    });
+    eyeHappy.visible=false;head.add(eyeHappy);
+
+    // 油亮心形小黑鼻＋白色高光
+    var nG=new T.SphereGeometry(.034,16,12),NP=nG.attributes.position;
+    for(var ni=0;ni<NP.count;ni++){
+      var nx2=NP.getX(ni)*1.24,ny2=NP.getY(ni)*.84,nz2=NP.getZ(ni)*.88;
+      if(ny2<0)nx2*=(1+ny2*9);
+      NP.setXYZ(ni,nx2,ny2,nz2);
+    }
+    nG.computeVertexNormals();
+    addP(head,nG,DM.nose,0,-.012,.28,1,1,1,0,0,0,true);
+    addP(head,new T.SphereGeometry(.0085,8,6),new T.MeshBasicMaterial({color:'#FFFFFF'}),.011,-.002,.306,1.2,.8,.6,0,0,0,true);
+
+    // 招牌薩摩耶「大大的天使微笑」（上揚黑唇線＋張口微笑＋可愛搖晃小粉舌）
+    var smileIn=addP(head,new T.SphereGeometry(.05,14,10),DM.mouthIn,0,-.068,.218,1.26,.84,.72,0,0,0,true);
+    smileIn.castShadow=false;
+    var lipCurve=new T.CatmullRomCurve3([
+      new T.Vector3(-.08,-.036,.216),new T.Vector3(-.046,-.074,.25),
+      new T.Vector3(0,-.082,.262),
+      new T.Vector3(.046,-.074,.25),new T.Vector3(.08,-.036,.216)
+    ]);
+    addP(head,new T.TubeGeometry(lipCurve,18,.0065,6,false),DM.lip,0,0,0,1,1,1,0,0,0,true);
+    var philCurve=new T.CatmullRomCurve3([new T.Vector3(0,-.034,.28),new T.Vector3(0,-.062,.27)]);
+    addP(head,new T.TubeGeometry(philCurve,5,.0045,5,false),DM.lip,0,0,0,1,1,1,0,0,0,true);
+    var tongue=new T.Group();tongue.position.set(0,-.074,.248);
+    var tG=new T.SphereGeometry(.042,14,10),TGP=tG.attributes.position;
+    for(var tgi=0;tgi<TGP.count;tgi++){
+      var tgx=TGP.getX(tgi)*.86,tgy=TGP.getY(tgi)*1.24,tgz=TGP.getZ(tgi)*.38;
+      tgz+=Math.max(0,-tgy)*.34;
+      TGP.setXYZ(tgi,tgx,tgy,tgz);
+    }
+    tG.computeVertexNormals();
+    addP(tongue,tG,DM.tongue,0,-.024,.014,1,1,1,-.32,0,0,true);
+    bake(tongue);head.add(tongue);
+    hatMount.position.set(0,.216,.01);
+
+    // ── 5. 比例勻稱的柔順高捲薩摩耶雲朵尾（適中蓬鬆＋點綴四片輕柔羽毛） ──
+    tail.position.set(0,.395,-.38);
+    addP(tail,samoyedPlumeGeo(),DM.fur,0,0,0);
+    var tCard=samoyedCardGeo(.135,.115,.022);
+    [
+      [0,.22,-.18,1.0,1.0,1,-1.25,0,0],
+      [0,.34,-.11,1.05,1.0,1,-.35,0,0],
+      [0,.36,.03,.95,.95,1,.45,0,0],
+      [0,.12,-.14,.92,.9,1,-1.85,0,0]
+    ].forEach(function(q){addP(tail,tCard,DM.furCard,q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],true);});
+    body.add(tail);
+    return {eyeHappy:eyeHappy,tongue:tongue};
+  }
+
   /* ── 三隻寵物：立體 Q 版 3D 模型（白波斯貓 Pillow、珊瑚紅圍巾企鵝雪球、微笑大白雲薩摩耶），在土和森林中間散步、搖尾拍翅 ── */
   function petPart(g,geo,col,x,y,z,sx,sy,sz,rx,ry,rz){
     var m=mesh(geo,col,x,y,z);if(sx!=null)m.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);
@@ -2453,120 +3067,21 @@ var Garden3D=(function(){
   }
   function makePet3D(k){
     var root=new T.Group();root.userData.dyn=true;
-    var body=new T.Group(),head=new T.Group(),tail=new T.Group(),hatMount=new T.Group();
-    var legs=[],wings=[],scarfTail=null,tongue=null,eyeNorm=new T.Group(),eyeHappy=null,H=k==='pg'?.88:k==='dg'?1.02:.86;
-    root.add(body);body.add(head);head.add(hatMount);
+    var scaleBox=new T.Group(),body=new T.Group(),head=new T.Group(),tail=new T.Group(),hatMount=new T.Group();
+    var sc=k==='dg'?1.26:k==='pg'?.96:1;
+    var legs=[],wings=[],scarfTail=null,tongue=null,eyeNorm=new T.Group(),eyeHappy=null,H=k==='pg'?.86:k==='dg'?1.26:.84;
+    scaleBox.scale.setScalar(sc);root.add(scaleBox);scaleBox.add(body);body.add(head);head.add(hatMount);
 
     if(k==='cat'){
       eyeHappy=buildPillowCat(body,head,tail,legs,eyeNorm,hatMount);
 
     }else if(k==='pg'){
-      // ── 雪球：圓滾滾珊瑚紅圍巾小企鵝（胖麻糬身材、愛心奶白臉、立體針織圍巾＋流蘇、橘色小嘴與肉肉短翅） ──
-      var SLATE='#495365',SLATE2='#586378',CREAM='#FFFBF3',SCARF='#F0857A',SCARF2='#DD6E63',BEAK='#F4A642',CHEEK2='#F4ADA0';
-      // 胖麻糬企鵝身體＋奶白圓肚肚＋小尾羽
-      petPart(body,ball(.285,2),SLATE,0,.33,0,1.06,1.12,1.0);
-      petPart(body,ball(.24,2),CREAM,0,.29,.12,1.0,1.04,.68);
-      petPart(body,cone(.075,.12,6),SLATE,0,.16,-.28,1.1,.85,1,-1.1,0,0);
-      // 圓頭＋頭頂小翹毛＋愛心奶白臉頰
-      head.position.set(0,.55,.01);
-      petPart(head,ball(.23,2),SLATE,0,0,0,1.08,.96,1.02);
-      petPart(head,cone(.04,.085,5),SLATE2,-.02,.22,.02,1,1,.7,-.25,0,-.45);
-      petPart(head,cone(.032,.065,5),SLATE,.035,.21,.01,1,1,.7,-.2,0,-.65);
-      // 愛心形狀白臉（左右微重疊圓球＋下巴銜接，自然形成額頭小 V 弧度）
-      petPart(head,ball(.142,2),CREAM,-.062,-.005,.128,.96,.98,.74);
-      petPart(head,ball(.142,2),CREAM,.062,-.005,.128,.96,.98,.74);
-      petPart(head,ball(.135,2),CREAM,0,-.045,.138,1.28,.82,.74);
-      // 亮晶晶大圓眼＋開心彎彎眼
-      [-1,1].forEach(function(sd){
-        petPart(eyeNorm,ball(.028,2),'#2C282B',sd*.084,.022,.222,.95,1.08,.65).castShadow=false;
-        petPart(eyeNorm,ball(.01,0),'#FFFFFF',sd*.084+sd*.008,.032,.238).castShadow=false;
-        petPart(head,ball(.044,1),CHEEK2,sd*.128,-.032,.206,1.18,.78,.35).castShadow=false;
-      });
-      eyeHappy=makeHappyEyes(.084,.026,.224,.032,'#2E292B');
-      head.add(eyeNorm);head.add(eyeHappy);
-      // 橘黃小尖嘴＋微笑小粉紅內口
-      petPart(head,cone(.054,.105,5),BEAK,0,-.01,.245,1.15,.72,1,Math.PI/2+.12,0,0);
-      petPart(head,cone(.04,.07,5),'#E59333',0,-.04,.232,1.05,.55,1,Math.PI/2+.35,0,0);
-      petPart(head,ball(.022,1),'#E27272',0,-.03,.236,1.0,.6,.7).castShadow=false;
-      hatMount.position.set(0,.225,0);
-      // 招牌立體珊瑚紅針織圍巾＋右側流蘇圍巾尾（略降讓甜美腮紅完整露出）
-      var scRing=petPart(body,new T.TorusGeometry(.232,.056,9,20),SCARF,0,.415,.01,1.06,1.04,.96,Math.PI/2,0,0);
-      scRing.castShadow=true;
-      for(var sr=0;sr<10;sr++){
-        var sra=sr/10*Math.PI*2;
-        petPart(body,cyl(.059,.059,.014,8),SCARF2,Math.cos(sra)*.238,.415,Math.sin(sra)*.228+.01,1,1,1,0,-sra,Math.PI/2).castShadow=false;
-      }
-      petPart(body,ball(.066,2),SCARF,.145,.405,.2,1.15,.92,.9);
-      scarfTail=new T.Group();scarfTail.position.set(.155,.39,.22);
-      petPart(scarfTail,new T.BoxGeometry(.092,.18,.036),SCARF,.03,-.09,.015,1,1,1,-.15,.15,.22);
-      for(var fr=0;fr<4;fr++){
-        petPart(scarfTail,cyl(.009,.007,.048,5),'#F49C92',.005+fr*.022,-.195,.028,1,1,1,-.15,.15,.22).castShadow=false;
-      }
-      bake(scarfTail);body.add(scarfTail);
-      // 兩片肉肉小短翅（走路搖擺、開心高舉拍拍！）
-      [-1,1].forEach(function(sd){
-        var wg=new T.Group();wg.position.set(sd*.275,.39,.01);
-        petPart(wg,ball(.105,2),SLATE,sd*.04,-.06,0,.46,1.42,.82,0,0,sd*.28);
-        bake(wg);body.add(wg);wings.push(wg);
-      });
-      // 橘黃圓潤小腳掌（左右搖擺企鵝步）
-      [-1,1].forEach(function(sd){
-        var lg=new T.Group();lg.position.set(sd*.115,.045,.04);
-        petPart(lg,ball(.078,2),BEAK,0,0,.035,1.18,.44,1.35);
-        petPart(lg,ball(.034,1),BEAK,sd*.045,-.004,.1,1,.42,1.15);
-        bake(lg);body.add(lg);legs.push(lg);
-      });
+      var pgRes=buildSnowballPenguin(body,head,legs,wings,eyeNorm,hatMount);
+      eyeHappy=pgRes.eyeHappy;scarfTail=pgRes.scarfTail;
 
     }else{
-      // ── 薩摩耶：蓬鬆微笑大白雲（毛茸茸獅子圍脖、立體圓尖白耳、招牌微笑＋吐小粉舌、高捲大蓬尾） ──
-      var W1='#FFFDF8',W2='#FAF3E9',EP='#F5B7B3',DK='#322C2B',TNG='#F48F99';
-      // 飽滿毛絨身體＋厚實蓬鬆圍脖鬃毛
-      petPart(body,ball(.24,2),W1,0,.32,-.03,1.04,.96,1.36);
-      petPart(body,ball(.212,2),W1,0,.30,-.22,1.06,.92,.98);
-      [[0,.35,.22,.155,W1],[-.14,.33,.17,.125,W1],[.14,.33,.17,.125,W1],[0,.24,.23,.125,W2],[-.11,.42,.15,.115,W1],[.11,.42,.15,.115,W1],[0,.44,.12,.12,W1]].forEach(function(q){
-        petPart(body,ball(q[3],2),q[4],q[0],q[1],q[2],1.12,.95,.92);
-      });
-      // 四隻蓬鬆粗壯毛腿＋圓潤大肉掌
-      [[-.13,.21,.16],[.13,.21,.16],[-.14,.21,-.2],[.14,.21,-.2]].forEach(function(lp){
-        var lg=new T.Group();lg.position.set(lp[0],lp[1],lp[2]);
-        petPart(lg,cyl(.064,.076,.2,8),W1,0,-.09,0);
-        petPart(lg,ball(.074,2),W1,0,-.18,.025,1.06,.7,1.22);
-        bake(lg);body.add(lg);legs.push(lg);
-      });
-      // 圓潤蓬鬆薩摩耶大頭＋立體吻部＋天使微笑＋吐小粉紅舌頭
-      head.position.set(0,.55,.22);
-      petPart(head,ball(.215,2),W1,0,0,0,1.12,1.0,1.0);
-      petPart(head,ball(.12,2),W1,-.165,-.035,.04,1.05,.9,.88);
-      petPart(head,ball(.12,2),W1,.165,-.035,.04,1.05,.9,.88);
-      // 可愛口鼻吻部＋黑亮小鼻頭＋微笑嘴線
-      petPart(head,ball(.112,2),W1,0,-.045,.165,1.08,.86,1.12);
-      petPart(head,ball(.044,2),DK,0,-.016,.272,1.2,.85,.92);
-      petPart(head,ball(.012,0),'#FFFFFF',.014,-.006,.305).castShadow=false;
-      var smArc=petPart(head,new T.TorusGeometry(.044,.008,5,10,Math.PI),DK,0,-.062,.242,1.15,.85,1,0,0,Math.PI);smArc.castShadow=false;
-      // 招牌快樂吐舌頭（隨呼吸／開心輕輕微晃）
-      tongue=new T.Group();tongue.position.set(0,-.085,.248);
-      petPart(tongue,ball(.042,1),TNG,0,-.022,.01,.88,1.2,.42,-.38,0,0).castShadow=false;
-      bake(tongue);head.add(tongue);
-      // 立體圓尖毛絨白耳＋粉紅內耳
-      [-1,1].forEach(function(sd){
-        petPart(head,cone(.092,.18,5),W1,sd*.142,.195,.01,1.0,1.0,.62,.08,0,-sd*.22);
-        petPart(head,cone(.052,.115,5),EP,sd*.138,.185,.044,1.0,1.0,.5,.08,0,-sd*.22);
-        petPart(head,ball(.042,1),'#F6BEB9',sd*.138,-.045,.165,1.15,.65,.35).castShadow=false;
-      });
-      // 亮晶晶深棕圓眼＋超治癒薩摩耶笑眼 ^ ^
-      [-1,1].forEach(function(sd){
-        petPart(eyeNorm,ball(.028,2),DK,sd*.086,.032,.192,.95,1.05,.65).castShadow=false;
-        petPart(eyeNorm,ball(.01,0),'#FFFFFF',sd*.086+sd*.008,.042,.208).castShadow=false;
-      });
-      eyeHappy=makeHappyEyes(.086,.034,.196,.034,DK);
-      head.add(eyeNorm);head.add(eyeHappy);
-      hatMount.position.set(0,.225,0);
-      // 高高捲在背上的超大蓬鬆雲朵尾巴
-      tail.position.set(0,.37,-.30);
-      [[0,.05,-.05,.12,W2],[0,.16,-.12,.145,W1],[0,.28,-.10,.16,W1],[0,.34,.01,.145,W1],[0,.29,.09,.11,W1]].forEach(function(q){
-        petPart(tail,ball(q[3],2),q[4],q[0],q[1],q[2],1.06,1.06,1.08);
-      });
-      body.add(tail);
+      var dgRes=buildSamoyedDog(body,head,tail,legs,eyeNorm,hatMount);
+      eyeHappy=dgRes.eyeHappy;tongue=dgRes.tongue;
     }
 
     // 合併各關節靜態網格，維持高效能與流暢動態
@@ -2575,7 +3090,7 @@ var Garden3D=(function(){
     var stopB=[head,tail].concat(legs,wings,scarfTail?[scarfTail]:[]);
     bake(body,stopB);
     // 隱藏點擊範圍球（供滑鼠／手指點寵物跳跳與跟隨）
-    var hb=hit(.52,{pet:k});hb.position.set(0,.42,0);root.add(hb);
+    var hb=hit(k==='dg'?.65:.52,{pet:k});hb.position.set(0,k==='dg'?.54:.42,0);root.add(hb);
     return {root:root,body:body,head:head,tail:tail,legs:legs,wings:wings,scarfTail:scarfTail,tongue:tongue,eyeNorm:eyeNorm,eyeHappy:eyeHappy,hatMount:hatMount,hb:hb,H:H};
   }
   var PET_LINES={
@@ -2613,7 +3128,7 @@ var Garden3D=(function(){
   function addPets(){
     ['cat','pg','dg'].forEach(function(k,i){
       var m=makePet3D(k);
-      var sh=new T.Mesh(new T.CircleGeometry(k==='dg'?.4:.34,16),new T.MeshBasicMaterial({color:'#000000',transparent:true,opacity:.13,depthWrite:false}));
+      var sh=new T.Mesh(new T.CircleGeometry(k==='dg'?.52:.34,16),new T.MeshBasicMaterial({color:'#000000',transparent:true,opacity:.13,depthWrite:false}));
       sh.rotation.x=-Math.PI/2;
       scene.add(m.root);scene.add(sh);
       var ang=i*2.1+.9;
@@ -4890,8 +5405,8 @@ var Garden3D=(function(){
   // 跟著看：鏡頭一直對著某個人或寵物（拖曳繞著他轉、兩指拉近拉遠）
   var follow=null;
   function clearFollowUI(){if(follow){follow=null;rgoal=0;idleAt=Date.now();if(hooks.focusWho)hooks.focusWho(null);}}
-  function followPos(){if(!follow)return null;var p=people.filter(function(o){return o.k===follow;})[0];if(p)return p.g.position.clone().setY(p.g.position.y+1.25);var q=pets.filter(function(o){return o.k===follow;})[0];if(q)return q.spr.position.clone().setY(q.spr.position.y+.62);return null;}
-  function setFollow(k){follow=k||null;if(follow){if(!followPos()){follow=null;return false;}var isPet=pets.some(function(o){return o.k===follow;});rgoal=isPet?4.8:8.2;egoal=isPet?.34:.4;agoal=null;idleAt=Date.now()+1e9;}else{rgoal=0;idleAt=Date.now();}return true;}
+  function followPos(){if(!follow)return null;var p=people.filter(function(o){return o.k===follow;})[0];if(p)return p.g.position.clone().setY(p.g.position.y+1.25);var q=pets.filter(function(o){return o.k===follow;})[0];if(q)return q.spr.position.clone().setY(q.spr.position.y+(q.k==='dg'?.78:.6));return null;}
+  function setFollow(k){follow=k||null;if(follow){if(!followPos()){follow=null;return false;}var isPet=pets.some(function(o){return o.k===follow;});rgoal=follow==='dg'?5.6:isPet?4.8:8.2;egoal=isPet?.34:.4;agoal=null;idleAt=Date.now()+1e9;}else{rgoal=0;idleAt=Date.now();}return true;}
   // 轉方向的時候：鏡頭對準那一個、圈圈一直亮著，點別的東西不會打開卡片
   var rotK=null;
   function focusObj(kind,id){var x,z,t=null;
