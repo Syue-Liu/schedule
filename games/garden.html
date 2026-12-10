@@ -213,6 +213,24 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 .mvbar.decor-mode .g-btn{height:38px;flex:1;font-size:14px;padding:0 8px;}
 .mvbar.decor-mode .g-btn:disabled{opacity:.45;box-shadow:none;}
 @media(max-width:350px){.garden-status{padding:8px;}.garden-status .mailbtn{padding:0 7px;}.garden-status .feedbtn{min-width:105px;font-size:12px;}.garden-status .strk{padding-inline:8px;font-size:12px;}}
+/* 天氣設定卡片 */
+.wx-box{margin:8px 0 10px;padding:12px 14px;border-radius:16px;background:#F7F2E8;text-align:left;}
+.wx-main{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.wx-now{display:flex;align-items:center;gap:8px;min-width:0;}
+.wx-now .wx-icon{width:30px;height:30px;flex:none;fill:#F5CF72;stroke:#A8752B;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.wx-now b{display:block;font-size:17px;font-weight:400;color:var(--t);}
+.wx-now small{display:block;font-size:12px;color:var(--t3);}
+.wx-ref{flex:none;padding:6px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);font:inherit;font-size:12px;color:var(--t);box-shadow:0 2px 0 var(--ink);cursor:pointer;}
+.wx-ref:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink);}
+.wx-sub{margin:8px 0 0;font-size:12px;color:#5D7660;line-height:1.45;}
+.wx-mode{display:flex;gap:8px;margin:10px 0 8px;}
+.wx-mode button{flex:1;padding:7px 8px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);font:inherit;font-size:13px;color:var(--t);cursor:pointer;}
+.wx-mode button.on{background:#E7F2DF;box-shadow:0 2px 0 var(--ink);}
+.wx-cities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px;}
+.wx-cities button{padding:6px 2px;border:1.5px solid #C6B8A3;border-radius:11px;background:#FFFCF6;font:inherit;font-size:12.5px;color:var(--t);cursor:pointer;}
+.wx-cities button.on{border-color:var(--ink);border-width:2px;background:#FFE9A8;box-shadow:0 2px 0 var(--ink);}
+.wx-cities button.gps{grid-column:span 2;background:#E6F3FA;color:#285A74;}
+.wx-note{margin:4px 0 0;font-size:11.5px;color:var(--t3);line-height:1.45;}
 /* 卡片（澆水、種子、回憶） */
 .sh-art{height:170px;display:flex;justify-content:center;}
 /* 植物卡片 */
@@ -1136,7 +1154,8 @@ function phaseNow(){var t=new Date(),h=t.getHours()+t.getMinutes()/60;return h>=
 function ldToday(){
   var el=$('ldToday');if(!el||LD.done)return;
   var d=today(),q=d.split('-'),w=weatherOf(d),wt=w==='rain'||w==='snow',ph=phaseNow(),wd='日一二三四五六'.charAt(new Date(Date.UTC(+q[0],+q[1]-1,+q[2])).getUTCDay()),sp=special(d),n=LD.data?unread():0,b=n?newestMail():null;
-  el.innerHTML='<div class="ld-date">'+md(d)+'（'+wd+'）・'+SEASONN[seasonOf(d)]+'</div><div class="ld-wx">'+WX[w]+'・'+{day:'白天',eve:'傍晚',night:'晚上'}[ph]+'</div>'+
+  var wxLine=isXmasSnow(d)?WX.snow+'（聖誕節限定）':(wxMode()==='live'&&liveWx&&liveWx.w?esc(wxCfg().city)+'・'+WX[w]+(liveWx.temp!=null?' '+Math.round(liveWx.temp)+'°C':''):WX[w]);
+  el.innerHTML='<div class="ld-date">'+md(d)+'（'+wd+'）・'+SEASONN[seasonOf(d)]+'</div><div class="ld-wx">'+wxLine+'・'+{day:'白天',eve:'傍晚',night:'晚上'}[ph]+'</div>'+
     '<div class="ld-play">'+(function(){var hh=(holidayOf(d)||{}).h,t=hh==='nye'&&ph==='night'?'一起坐在樹屋上看煙火 🎆':hh==='moon'&&ph!=='day'?'一起坐在野餐墊上吃月餅、賞月 🥮':hh==='xmas'?'下雪了，聖誕樹下有禮物 🎁':'';return t?t+'<br>':'';})()+({day:wt?'遊樂區搭起涼亭，可以喝咖啡、吃甜點 ☕':'遊樂區有溜滑梯和盪鞦韆 🛝',eve:'長椅搬出來了，一起看夕陽 🌇',night:w==='rain'?'營火上搭起天幕，一起烤棉花糖 🔥':'營火升起來了，可以烤棉花糖 🔥'}[ph])+(wt&&d>=WX_START?'<br>植物都喝到水，自己長了一點 🌱':'')+'</div>'+
     (sp.length?'<div class="ld-sp">'+esc(sp.map(function(o){return o.e+' '+o.t;}).join('・'))+'</div>':'')+
     (b?'<div class="ld-mail">💌 '+NAMES[b.from]+(n>1?'寄了 '+n+' 封信給你':'寄了一封信給你')+'</div>':'');
@@ -1188,7 +1207,7 @@ function connect(){
   VS.connect().then(function(){cloud=true;VS.docWatch('garden',onSnap);beat();setInterval(beat,20000);liveInit();}).catch(function(e){console.warn('garden',e);local();});
 }
 function local(){cloud=false;try{D=JSON.parse(localStorage.getItem('gardenLocal')||'{}')||{};}catch(e){D={};}norm();first=false;ready();}
-function norm(){D.plants=D.plants||{};D.qa=D.qa||{};D.here=D.here||{};D.pests=D.pests||{};D.bonus=D.bonus||{};D.gift=D.gift||{};D.qat=D.qat||{};D.cq=D.cq||{};D.ach=D.ach||{};D.decor=D.decor||{};D.mail=D.mail||{};D.rides=D.rides||{};D.combo=D.combo||{};D.soil=D.soil||{};D.area=D.area||{};D.outfit=D.outfit||{};D.look=D.look||{};}
+function norm(){D.plants=D.plants||{};D.qa=D.qa||{};D.here=D.here||{};D.pests=D.pests||{};D.bonus=D.bonus||{};D.gift=D.gift||{};D.qat=D.qat||{};D.cq=D.cq||{};D.ach=D.ach||{};D.decor=D.decor||{};D.mail=D.mail||{};D.rides=D.rides||{};D.combo=D.combo||{};D.soil=D.soil||{};D.area=D.area||{};D.outfit=D.outfit||{};D.look=D.look||{};D.wxCfg=D.wxCfg||{};D.wxLog=D.wxLog||{};}
 // 寫：先改畫面，再送出；剛寫的幾秒內，舊的雲端資料回來也不會蓋掉
 function write(o){
   if(FLORA_PREVIEW){merge(D,o);return;}
@@ -1200,7 +1219,8 @@ function onSnap(d){
   var prev=JSON.parse(JSON.stringify(D));D=d||{};norm();
   recent=recent.filter(function(r){return Date.now()-r.at<5000;});recent.forEach(function(r){merge(D,r.o);});
   Object.keys(pendW).forEach(function(id){if(D.plants[id])merge(D.plants[id],{w:obj(me,obj(today(),pendW[id]))});});
-  if(first){first=false;ready();}else{news(prev,D);if(sig(prev)!==sig(D))paint();else paintHere();}
+  var wxChanged=JSON.stringify(prev.wxCfg||{})!==JSON.stringify(D.wxCfg||{});
+  if(first){first=false;ready();}else{news(prev,D);if(sig(prev)!==sig(D))paint();else paintHere();if(wxChanged&&wxMode()==='live')fetchLiveWx(true);}
 }
 // 資料裡除了 here（每 20 秒的「我在花園」）以外的部分；一樣的話就不用重畫
 function sig(d){var c={};for(var k in d)if(k!=='here')c[k]=d[k];return JSON.stringify(c);}
@@ -1344,17 +1364,114 @@ function garden(){
   return slots;
 }
 function forest(){return all().filter(function(p){return p.done;}).sort(function(a,b){return b.done-a.done;});}
-/* ── 季節、天氣：照日期算（兩支手機一樣）；3～5 月春、6～8 夏、9～11 秋、12～2 冬；冬天的雨變成雪 ──
-   下雨（下雪）那天，花園裡每一棵還在長的植物都自己長 RAIN 點，也算有喝到水（不會口渴）；從 WX_START 這天開始算 */
+/* ── 季節、天氣：預設連動真實天氣（預設新北市、每 20 分鐘更新，12/24～12/25 聖誕節強制下雪）；
+   離線或切換「花園預設天氣」時照日期算；下雨（下雪）那天植物自己長 RAIN 點並記在 D.wxLog 讓兩支手機一致 ── */
 var RAIN=1,WX_START='2026-11-05',wxMemo={};
+var WX_CITIES=[
+  {name:'新北市',lat:25.012,lon:121.4657},
+  {name:'台北市',lat:25.033,lon:121.5654},
+  {name:'基隆市',lat:25.1276,lon:121.7392},
+  {name:'桃園市',lat:24.9936,lon:121.301},
+  {name:'新竹市',lat:24.8138,lon:120.9675},
+  {name:'苗栗縣',lat:24.5602,lon:120.8214},
+  {name:'台中市',lat:24.1477,lon:120.6736},
+  {name:'彰化縣',lat:24.0518,lon:120.5161},
+  {name:'嘉義市',lat:23.4801,lon:120.4491},
+  {name:'台南市',lat:22.9999,lon:120.2269},
+  {name:'高雄市',lat:22.6273,lon:120.3014},
+  {name:'屏東縣',lat:22.6762,lon:120.4929},
+  {name:'宜蘭縣',lat:24.757,lon:121.7533},
+  {name:'花蓮縣',lat:23.9872,lon:121.6015},
+  {name:'台東縣',lat:22.7583,lon:121.1444},
+  {name:'澎湖縣',lat:23.5711,lon:119.5793}
+];
+var WX_DEF=WX_CITIES[0],WX_CACHE_KEY='gardenLiveWx',liveWx=null,wxBusy=false;
+try{var _wc=JSON.parse(localStorage.getItem(WX_CACHE_KEY)||'null');if(_wc&&_wc.w&&Date.now()-(+_wc.at||0)<3600000)liveWx=_wc;}catch(e){}
+function isXmasSnow(day){return /-12-2[45]$/.test(String(day||''));}
+function wxCfg(){
+  var c=(D&&D.wxCfg)||{};
+  return {mode:c.mode==='auto'?'auto':'live',city:c.city||WX_DEF.name,lat:isFinite(+c.lat)?+c.lat:WX_DEF.lat,lon:isFinite(+c.lon)?+c.lon:WX_DEF.lon};
+}
+function wxMode(){return wxCfg().mode;}
+function wmoToWx(code){
+  code=+code;
+  if(code===0||code===1)return 'sunny';
+  if((code>=71&&code<=77)||code===85||code===86)return 'snow';
+  if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95)return 'rain';
+  return 'cloudy';
+}
+function wmoText(code){
+  code=+code;
+  if(code===0)return '晴朗';
+  if(code===1)return '大致晴朗';
+  if(code===2)return '多雲';
+  if(code===3)return '陰天';
+  if(code===45||code===48)return '起霧';
+  if(code>=51&&code<=55)return '毛毛雨';
+  if(code===56||code===57||code===66||code===67)return '凍雨';
+  if(code===61)return '小雨';
+  if(code===63)return '中雨';
+  if(code===65)return '大雨';
+  if((code>=71&&code<=77)||code===85||code===86)return '下雪';
+  if(code>=80&&code<=82)return '陣雨';
+  if(code>=95)return '雷陣雨';
+  return '多雲';
+}
 function seasonOf(day){var m=+String(day).split('-')[1];return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';}
-function weatherOf(day){
+function dateWeatherOf(day){
   if(wxMemo[day])return wxMemo[day];
-  if(/-12-2[45]$/.test(day))return wxMemo[day]='snow';
+  if(isXmasSnow(day))return wxMemo[day]='snow';
   var s=seasonOf(day),h=hash('wx:'+day),pr=s==='summer'?.27:s==='spring'?.25:s==='autumn'?.18:.2;
   return wxMemo[day]=h<pr?(s==='winter'?'snow':'rain'):h<pr+.25?'cloudy':'sunny';
 }
-function wet(day){var w=weatherOf(day);return w==='rain'||w==='snow';}
+function weatherOf(day){
+  if(isXmasSnow(day))return 'snow';
+  if(day===today()){
+    if(wxMode()==='auto')return dateWeatherOf(day);
+    if(liveWx&&liveWx.w)return liveWx.w;
+  }
+  var log=(D&&D.wxLog&&D.wxLog[day])||'';
+  if(log==='sunny'||log==='cloudy'||log==='rain'||log==='snow')return log;
+  return dateWeatherOf(day);
+}
+function wet(day){
+  if(isXmasSnow(day))return true;
+  if(day===today()&&wxMode()==='auto'){var aw=dateWeatherOf(day);return aw==='rain'||aw==='snow';}
+  var log=(D&&D.wxLog&&D.wxLog[day])||'';
+  if(log==='rain'||log==='snow')return true;
+  var w=weatherOf(day);return w==='rain'||w==='snow';
+}
+function recordWxLog(day,w){
+  if(!started||wxMode()!=='live'||isXmasSnow(day)||!w)return;
+  var cur=(D.wxLog||{})[day]||'';
+  if((cur==='rain'||cur==='snow')&&w!=='rain'&&w!=='snow')return;
+  if(cur!==w)write({wxLog:obj(day,w)});
+}
+function fetchLiveWx(force,cb){
+  if(wxMode()!=='live'){if(cb)cb(null);return;}
+  var cfg=wxCfg(),day=today();
+  if(!force&&liveWx&&liveWx.w&&liveWx.day===day&&liveWx.city===cfg.city&&Math.abs((+liveWx.lat||0)-cfg.lat)<.02&&Math.abs((+liveWx.lon||0)-cfg.lon)<.02&&Date.now()-(+liveWx.at||0)<600000){
+    recordWxLog(day,liveWx.w);if(cb)cb(liveWx);return;
+  }
+  if(wxBusy&&!force){if(cb)cb(liveWx);return;}
+  wxBusy=true;
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(cfg.lat.toFixed(4))+'&longitude='+encodeURIComponent(cfg.lon.toFixed(4))+'&current=weather_code,temperature_2m&timezone=auto';
+  var ctrl=typeof AbortController!=='undefined'?new AbortController():null,tm=ctrl?setTimeout(function(){ctrl.abort();},8000):0;
+  fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){if(!r.ok)throw new Error('wx '+r.status);return r.json();}).then(function(j){
+    clearTimeout(tm);wxBusy=false;
+    var cur=j&&j.current;if(!cur||cur.weather_code==null)throw new Error('wx empty');
+    var code=+cur.weather_code,w=wmoToWx(code),temp=cur.temperature_2m!=null?Math.round(+cur.temperature_2m*10)/10:null;
+    liveWx={city:cfg.city,lat:cfg.lat,lon:cfg.lon,code:code,w:w,temp:temp,at:Date.now(),day:today()};
+    try{localStorage.setItem(WX_CACHE_KEY,JSON.stringify(liveWx));}catch(e){}
+    recordWxLog(today(),w);
+    ldToday();
+    if(started){paint();ambient();}
+    if(cb)cb(liveWx);
+  }).catch(function(e){
+    clearTimeout(tm);wxBusy=false;console.warn('liveWx',e);
+    if(cb)cb(null,e);
+  });
+}
 var WX={sunny:'☀️ 晴天',cloudy:'☁️ 多雲',rain:'🌧️ 下雨',snow:'❄️ 下雪'},SEASONN={spring:'春天',summer:'夏天',autumn:'秋天',winter:'冬天'};
 function addDays(day,n){var p=String(day).split('-'),t=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate());}
 // 這棵植物淋過幾天雨：種下那天（最早從 WX_START）到長大那天（還沒長大就到今天）
@@ -2168,9 +2285,13 @@ function qtile(attr,icon,label,cls,badge,title){return '<button class="qt'+(cls?
 function paintHere(){
   paintMailBar();
   var d=today(),w=weatherOf(d),wl={sunny:'晴天',cloudy:'多雲',rain:'下雨',snow:'下雪'}[w],sn=SEASONN[seasonOf(d)],wb=wet(d)&&d>=WX_START,s=streak(),n=achOpen(achVals()),two=!!(cloud&&op),u=two?unread():0,top;
+  var xmas=isXmasSnow(d),liveOn=wxMode()==='live'&&!xmas&&liveWx&&liveWx.w,cfg=wxCfg();
+  var wxLbl=liveOn&&liveWx.temp!=null?(wl+' '+Math.round(liveWx.temp)+'°'):(sn.charAt(0)+'・'+wl);
+  var wxTitle=xmas?(sn+'・下雪（聖誕節限定）'):liveOn?(cfg.city+'・'+wmoText(liveWx.code)+(liveWx.temp!=null?' '+Math.round(liveWx.temp)+'°C':'')+'（即時連動）'):(sn+'・'+wl);
+  if(wb)wxTitle+='・植物成長 +'+RAIN;
   if(!two)top='<div class="solo"><b>🌱 一個人的花園</b><span>在班表設定同步代碼，就能和另一半一起種</span></div>';
   else{var on=Date.now()-(+D.here[op]||0)<50000,k=usedBy(op,d);top='<button class="feedbtn '+(on?'on':op)+'" data-feed><span class="who '+op+'">'+NAMES[op]+'</span><span class="ft">'+(on?'也在花園裡 🌱':k?'今天澆了 '+k+' 滴水 💧':'今天還沒來澆水')+'</span><span class="arr" aria-hidden="true">›</span></button>';}
-  var tiles=qtile('data-wxt',weatherIcon(w),sn.charAt(0)+'・'+wl,'wxt '+w,wb?'+'+RAIN:'',sn+'・'+wl+(wb?'・植物成長 +'+RAIN:''))+
+  var tiles=qtile('data-wxt',weatherIcon(w),wxLbl,'wxt '+w,wb?'+'+RAIN:'',wxTitle)+
     qtile('data-strk','🔥',s.cur+' 天',s.today?'':'warn','',(s.cur?'連續 '+s.cur+' 天':'連續紀錄')+(s.today?'・今天來過了':'・今天還沒澆水或回答問題'))+
     (two?qtile('data-mail','📮','信箱',u?'hot':'',u||'',u?'信箱・'+u+' 封新信':'信箱'):'')+
     qtile('data-days','🎉','紀念日','','','紀念日')+
@@ -2178,7 +2299,61 @@ function paintHere(){
   var h=$('here');h.innerHTML=top+'<div class="qts'+(two?'':' four')+'">'+tiles+'</div>';
   var on1=function(sel,fn){var b=h.querySelector(sel);if(b)b.onclick=function(){SND.sfx('tap');fn();};};
   on1('[data-feed]',openFeed);on1('[data-mail]',openMail);on1('[data-days]',openDays);on1('[data-strk]',openAch);on1('[data-achq]',openAch);
-  on1('[data-wxt]',function(){toast(sn+'・'+wl+(wb?'：下雨天植物自己多長 '+RAIN+' 點 🌧️':w==='snow'?'':'・兩個人一起來澆水吧'));});
+  on1('[data-wxt]',openWxCard);
+}
+function wxAgo(ms){
+  if(!ms)return '尚未更新';
+  var m=Math.max(0,Math.round((Date.now()-ms)/60000));
+  return m<1?'剛剛更新':m<60?(m+' 分鐘前更新'):'超過 1 小時前更新';
+}
+function openWxCard(){
+  card('');
+  sheet.paint=function(){
+    var box=sheet.ov.querySelector('.g-card'),d=today(),w=weatherOf(d),cfg=wxCfg(),xmas=isXmasSnow(d),wb=wet(d)&&d>=WX_START,sn=SEASONN[seasonOf(d)];
+    var wl={sunny:'晴天',cloudy:'多雲',rain:'下雨',snow:'下雪'}[w];
+    var mainTxt=xmas?'❄️ 聖誕節下雪':(cfg.mode==='live'&&liveWx&&liveWx.w?(wmoText(liveWx.code)+(liveWx.temp!=null?'・'+Math.round(liveWx.temp)+'°C':'')):(sn+'・'+wl));
+    var subTxt=xmas?'12/24～12/25 聖誕節強制下雪彩蛋 🎄':(cfg.mode==='live'?(cfg.city+'・'+(liveWx&&liveWx.w?wxAgo(liveWx.at):'載入即時天氣中…')):'花園依日期自動變換天氣');
+    var cities=WX_CITIES.map(function(c){
+      return '<button data-city="'+esc(c.name)+'" class="'+(cfg.mode==='live'&&cfg.city===c.name?'on':'')+'">'+esc(c.name)+'</button>';
+    }).join('')+'<button class="gps'+(cfg.mode==='live'&&cfg.city==='目前位置'?' on':'')+'" data-gps>🎯 目前定位</button>';
+    box.innerHTML='<h2>☀️ 花園天氣</h2>'+
+      '<div class="wx-box"><div class="wx-main"><div class="wx-now">'+weatherIcon(w)+'<div><b>'+esc(mainTxt)+'</b><small>'+esc(subTxt)+'</small></div></div>'+
+      (cfg.mode==='live'?'<button class="wx-ref" data-ref>'+(wxBusy?'更新中…':'🔄 更新')+'</button>':'')+'</div>'+
+      (wb?'<p class="wx-sub">🌧️ 今天有下雨／下雪，花園裡成長中的植物都自動成長 +'+RAIN+' 點！</p>':'')+
+      '</div>'+
+      '<div class="wx-mode"><button data-mode="live" class="'+(cfg.mode==='live'?'on':'')+'">☀️ 連動真實天氣</button><button data-mode="auto" class="'+(cfg.mode==='auto'?'on':'')+'">🌈 花園預設天氣</button></div>'+
+      (cfg.mode==='live'?'<div class="wx-cities">'+cities+'</div>':'')+
+      '<p class="wx-note">12/24～12/25 聖誕節強制下雪 ❄️；切換模式與城市會同步給另一半</p>'+
+      '<div class="g-btns"><button class="g-btn ghost" data-close>關閉</button></div>';
+    box.querySelector('[data-close]').onclick=closeSheet;
+    var rf=box.querySelector('[data-ref]');
+    if(rf)rf.onclick=function(){SND.sfx('tap');rf.textContent='更新中…';fetchLiveWx(true,function(res){toast(res?'☀️ 已更新'+cfg.city+'即時天氣':'☁️ 暫時連不到氣象站，先用花園天氣');if(sheet&&sheet.paint)sheet.paint();});};
+    box.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){
+      var m=b.getAttribute('data-mode');if(m===cfg.mode)return;
+      SND.sfx('tap');write({wxCfg:{mode:m,city:cfg.city,lat:cfg.lat,lon:cfg.lon}});
+      if(m==='live'){toast('☀️ 已切換為連動 '+cfg.city+' 即時天氣');fetchLiveWx(true);}
+      else{toast('🌈 已切換為花園預設天氣');paint();ambient();}
+    };});
+    box.querySelectorAll('[data-city]').forEach(function(b){b.onclick=function(){
+      var nm=b.getAttribute('data-city'),c=WX_CITIES.filter(function(x){return x.name===nm;})[0];if(!c)return;
+      SND.sfx('tap');write({wxCfg:{mode:'live',city:c.name,lat:c.lat,lon:c.lon}});
+      toast('🎯 切換天氣地點為 '+c.name);fetchLiveWx(true);
+    };});
+    var gp=box.querySelector('[data-gps]');
+    if(gp)gp.onclick=function(){
+      SND.sfx('tap');
+      if(!navigator.geolocation){toast('這支瀏覽器不支援定位，可以直接選城市喔');return;}
+      gp.textContent='🎯 定位中…';
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var la=Math.round(pos.coords.latitude*1e4)/1e4,lo=Math.round(pos.coords.longitude*1e4)/1e4;
+        write({wxCfg:{mode:'live',city:'目前位置',lat:la,lon:lo}});
+        toast('🎯 已連動目前位置的天氣');fetchLiveWx(true);
+      },function(){
+        toast('無法取得定位權限，先改選縣市吧');if(sheet&&sheet.paint)sheet.paint();
+      },{timeout:8000,maximumAge:300000});
+    };
+  };
+  sheet.paint();
 }
 /* ── 新信：另一半寄來還沒看的信，花園上面一條粉紅橫幅、3D 花園左上角 💌、進花園（或信剛寄到）跳一張信封卡片 ── */
 function newestMail(){var b=null;Object.keys(D.mail||{}).forEach(function(id){var m=D.mail[id];if(m&&m.to===me&&!m.read&&(!b||m.at>b.at))b={id:id,from:m.from,at:m.at};});return b;}
@@ -3150,7 +3325,7 @@ function help(){
   var L=level(),nt=L<TOPLV?unlockText(L+1):'',first=false;try{first=!localStorage.getItem('gardenHelp');}catch(e){}
   card('<h2>🎮 遊戲操作</h2><div class="g-rules">'+
     '<h4>🖐️ 怎麼操作</h4><ul><li>拖曳轉一圈、兩指拉近拉遠；用「全螢幕」放大；按「視角」回到中間的花園，下面可以選要看哪個區域</li><li>點土種樹、點植物開卡片；打開「澆澆水」會顯示植物名稱與進度，點植物直接澆 1 滴（或抓蟲），下面還能按「💧 全部各澆 1 滴」一次幫全部植物澆水！</li><li>3D 花園左上角有植物長大（✨）、害蟲（🐛）或口渴（💧）提醒膠囊，點一下鏡頭會直接飛過去看</li><li>植物和森林的樹都可以「移植」，把花園排成你們喜歡的樣子</li><li>按「澆澆水」以後左下角的「🏷️ 區域名字」，可以幫中間的花園和每塊新土地取名字（會寫在木牌上）</li><li>按「澆澆水」以後，下面有「⛏️ 填土」和「🪏 翻土」：空的土可以填平，再翻到花園裡想要的地方（土的數量還是照等級）</li><li>右側工具列可以收合，按「展開」再打開；工具列裡有視角、澆澆水、裝飾、背包、拍照、跟著看</li><li>樹屋旁停著學的紅色街車和綾的小電動車：點它們可以叫兩個人一起去兜風（下雨、下雪不騎）</li><li>3D 花園右邊的「跟著看」：選學、綾或一隻寵物，鏡頭就一直跟著他（拖曳繞著看、兩指拉近）</li><li>裝飾、植物、森林的樹都可以轉方向：點它，按「🔄 轉方向」，在花園裡邊看邊按 ↺ ↻</li></ul>'+
-    '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>下雨、下雪那天，所有植物都會自己長一點</li></ul>'+
+    '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>花園天氣預設連動新北市即時天氣（點天氣格可換縣市、用目前定位或切換預設天氣），12/24～12/25 聖誕節強制下雪 ❄️；下雨、下雪那天所有植物都會自己長一點</li></ul>'+
     '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋特別）、帽子（可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
     '<h4>🛝 遊樂區（點它們叫學和綾過去）</h4><ul><li>白天溜滑梯、盪鞦韆；下雨、下雪天溜滑梯換成涼亭，喝咖啡吃甜點</li><li>傍晚長椅看夕陽，晚上營火烤棉花糖；下雨的晚上會搭起天幕</li><li>樹屋旁的鞦韆隨時都能盪，兩個人的話一個坐、一個在後面推</li></ul>'+
     '<h4>🔥 連續紀錄・🏅 成就・📸 拍照</h4><ul><li>兩個人同一天都有澆水或回答問題，連續紀錄就多一天（最上面的 🔥）</li><li>下面的 🏅 成就：達成後每個人各領一次獎勵水滴，有的還會解鎖限定裝飾</li><li>3D 花園右邊的「拍照」：按鈕和名字會收起來，選好角度按快門，可以存到手機或放進兩個人的相簿</li><li>今日問題下面的「✍️ 我來出題」：自己寫題目排進之後的今日問題</li></ul>'+
@@ -3210,17 +3385,17 @@ function ambient(){
 var gardenEnteredAt=0;
 function ready(){
   gardenEnteredAt=Date.now();
-  ldStep('data');loadYearly();albumLoad();cphLoad();setInterval(streakWarn,60000);setTimeout(partyCard,1200);setTimeout(mailEntry,300);setTimeout(newSpCard,2600);setTimeout(verCheck,6000);setTimeout(thirstTip,4200);setInterval(ambient,2500);
+  ldStep('data');loadYearly();albumLoad();cphLoad();setInterval(streakWarn,60000);setTimeout(partyCard,1200);setTimeout(mailEntry,300);setTimeout(newSpCard,2600);setTimeout(verCheck,6000);setTimeout(thirstTip,4200);setInterval(ambient,2500);setInterval(function(){if(!document.hidden)fetchLiveWx(false);},1200000);
 
   started=true;ambient();
   $('gpets').innerHTML=['cat','pg','dg'].map(function(k){return '<img src="'+G.petImg(k,'happy')+'" alt="'+esc(G.petName(k))+'">';}).join('');
-  paint();claim();pestSeen=pestsNow().map(function(x){return x.key;});setTimeout(visit2d,12000);
+  paint();fetchLiveWx(false);claim();pestSeen=pestsNow().map(function(x){return x.key;});setTimeout(visit2d,12000);
   try{if(!FLORA_PREVIEW&&!localStorage.getItem('gardenHelp'))help();}catch(e){}
 }
 // 跨過半夜：題目和水滴換新的一天
 var lastDayShown=today(),pestSeen=null;
 setInterval(function(){
-  if(today()!==lastDayShown){lastDayShown=today();paint();return;}
+  if(today()!==lastDayShown){lastDayShown=today();fetchLiveWx(true);paint();return;}
   if(!started)return;paintHere();
   var now=pestsNow().map(function(x){return x.key;}),fresh=pestSeen?now.filter(function(k){return pestSeen.indexOf(k)<0;}):[];
   pestSeen=now;
@@ -3228,8 +3403,9 @@ setInterval(function(){
 },15000);
 document.addEventListener('focusout',function(e){var t=e.target;if(!t||(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'))return;setTimeout(function(){if(started&&!typing()){paint();}},450);});
 // 離開或切到背景：還沒存的水滴馬上存
-document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(wT);flush();}else if(started){beat();paint();}});
+document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(wT);flush();}else if(started){beat();fetchLiveWx(false);paint();}});
 addEventListener('pagehide',function(){clearTimeout(wT);flush();});
+fetchLiveWx(false);
 start3d();
 connect();
 </script>
