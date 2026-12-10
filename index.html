@@ -376,9 +376,9 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 /* ── 波斯貓：在畫面上散步，可以摸、餵、看牠表演技能 ── */
 .cat{position:fixed;left:0;top:0;width:84px;height:60px;z-index:25;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;will-change:transform;}
 .cat.hide{display:none;}
-.cat-face{width:100%;height:100%;transition:transform .2s;}
+.cat-face{width:100%;height:100%;transform-origin:50% 85%;transition:transform .26s cubic-bezier(.34,1.34,.64,1);}
 .cat.left .cat-face{transform:scaleX(-1);}
-.cat-sk,.cat-bob{width:100%;height:100%;transform-origin:50% 85%;}
+.cat-sk,.cat-bob{width:100%;height:100%;transform-origin:50% 94%;}
 .cat svg{display:block;width:100%;height:100%;overflow:visible;}
 .c-leg{transform-box:fill-box;transform-origin:50% 10%;transition:transform .3s;}
 .c-tail{transform-box:fill-box;transform-origin:100% 100%;animation:tail 1.8s ease-in-out infinite alternate;}
@@ -699,67 +699,113 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 .wr-dup{font-size:12px;color:var(--t2);margin-top:2px;}
 .wheel-wear{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 4px;}
 .wheel-wear button{height:36px;padding:0 12px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);font-size:13px;color:var(--t);cursor:pointer;}
-/* 精緻繪本寵物：透明姿勢圖，沿用原本的移動、技能與養成狀態。 */
+/* 精緻繪本寵物：60fps 物理補間＋柔化轉場引擎（活體呼吸、動態貼地陰影、無閃爍柔化換姿、彈性步態） */
 .cat{width:112px;height:94px;}
 .cat.pg{width:86px;height:86px;}
-.book-art{pointer-events:none;}
-.book-frame{display:none;}
-.book-idle{display:inline;}
-.book-walk-a{opacity:1;}
-.book-walk-b{opacity:0;}
-/* 走路：四格循環（跨一步 → 收腳 → 跨另一步 → 收腳），收腳時身體往上彈；企鵝還會左右搖擺 */
-.cat{--walk-cycle:.9s;}
-.cat.pg{--walk-cycle:.8s;}
-.cat.run{--walk-cycle:.45s;}
-.cat.pg.run{--walk-cycle:.4s;}
-.cat.walk .book-idle,.cat.walk .book-walk-a,.cat.walk .book-walk-b{display:inline;}
-.cat.walk .book-walk-a{animation:walkA var(--walk-cycle) step-end infinite;}
-.cat.walk .book-idle{animation:walkPass var(--walk-cycle) step-end infinite;}
-.cat.walk .book-walk-b{animation:walkB var(--walk-cycle) step-end infinite;}
-@keyframes walkA{0%{opacity:1;}25%,100%{opacity:0;}}
-@keyframes walkPass{0%{opacity:0;}25%{opacity:1;}50%{opacity:0;}75%,100%{opacity:1;}}
-@keyframes walkB{0%,25%{opacity:0;}50%{opacity:1;}75%,100%{opacity:0;}}
+.cat-shadow{position:absolute;left:50%;bottom:2px;width:68%;height:14px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(92,72,54,.24) 0%,rgba(92,72,54,.10) 52%,rgba(92,72,54,0) 76%);pointer-events:none;transform-origin:center;transition:transform .24s ease,opacity .24s ease;animation:petShadowIdle 3.6s ease-in-out infinite;}
+.cat.pg .cat-shadow{width:62%;height:13px;bottom:1px;animation-duration:2.9s;}
+.cat.dg .cat-shadow{width:70%;height:15px;bottom:2px;animation-duration:3.2s;}
+.cat.walk .cat-shadow{animation:petShadowWalk var(--walk-cycle) ease-in-out infinite;}
+.cat.sleep .cat-shadow,.cat.pg.sk-slide .cat-shadow{animation:none;transform:translateX(-50%) scale(1.14,1.08);opacity:.88;}
+.cat:is(.sk-jump,.sk-flip) .cat-shadow{animation:petShadowAir var(--skill-time) ease-in-out;}
+.cat.dg.sk-cloud .cat-shadow{animation:petShadowCloud var(--skill-time) ease-in-out;}
+.cat.sk-combo .cat-shadow{animation:petShadowCombo 4s ease-in-out;}
+@keyframes petShadowIdle{0%,100%{transform:translateX(-50%) scale(1);opacity:.82;}50%{transform:translateX(-50%) scale(1.04,.96);opacity:.92;}}
+@keyframes petShadowWalk{0%,50%,100%{transform:translateX(-50%) scale(1.03,.96);opacity:.88;}25%,75%{transform:translateX(-50%) scale(.90,.88);opacity:.66;}}
+@keyframes petShadowAir{0%,100%{transform:translateX(-50%) scale(1);opacity:.85;}14%{transform:translateX(-50%) scale(1.08,1.04);opacity:.95;}44%{transform:translateX(-50%) scale(.52,.62);opacity:.30;}78%{transform:translateX(-50%) scale(1.06,1);opacity:.92;}}
+@keyframes petShadowCloud{0%,100%{transform:translateX(-50%) scale(1);opacity:.85;}22%,64%{transform:translateX(-50%) scale(.66,.74);opacity:.42;}32%,76%{transform:translateX(-50%) scale(1.06,1);opacity:.92;}}
+@keyframes petShadowCombo{0%,100%{transform:translateX(-50%) scale(1);opacity:.85;}24%{transform:translateX(-50%) scale(.64,.72);opacity:.40;}38%{transform:translateX(-50%) scale(1.06,1);opacity:.92;}}
+
+.book-art{pointer-events:none;transform-origin:50% 94%;}
+/* 所有姿勢保持掛載，切圖採「先淡入再淡出」微重疊柔化，消除硬切跳格且不降亮度 */
+.book-frame{display:inline;opacity:0;pointer-events:none;transition:opacity .09s ease-in .025s;}
+.book-idle{opacity:1;transition:opacity .065s ease-out;}
+
+/* 待機活體呼吸：三隻節奏錯開，站著也有生命感 */
+.cat:not(.walk):not(.sleep):not(.eat):not(.pet):not(.bliss) .cat-bob{animation:petIdleLife 3.6s ease-in-out infinite;}
+.cat.pg:not(.walk):not(.sleep):not(.eat):not(.pet):not(.bliss) .cat-bob{animation:petIdleLifePg 2.9s ease-in-out infinite;}
+.cat.dg:not(.walk):not(.sleep):not(.eat):not(.pet):not(.bliss) .cat-bob{animation:petIdleLifeDg 3.2s ease-in-out infinite;}
+@keyframes petIdleLife{0%,100%{transform:scale(1,1) rotate(0deg);}45%{transform:scale(1.018,.984) translateY(.8px) rotate(.7deg);}72%{transform:scale(.993,1.014) translateY(-.8px) rotate(-.5deg);}}
+@keyframes petIdleLifePg{0%,100%{transform:scale(1,1) rotate(0deg);}48%{transform:scale(1.022,.978) translateY(.8px) rotate(-1.1deg);}78%{transform:scale(.99,1.016) translateY(-1px) rotate(.9deg);}}
+@keyframes petIdleLifeDg{0%,100%{transform:scale(1,1) rotate(0deg);}46%{transform:scale(1.02,.982) translateY(.8px) rotate(.6deg);}74%{transform:scale(.992,1.015) translateY(-1px) rotate(-.6deg);}}
+
+/* 停步緩衝與換姿微彈（把姿勢切換藏進毛絨彈性裡） */
+.cat.settle .cat-sk{animation:petSettle .26s cubic-bezier(.22,.9,.32,1);}
+@keyframes petSettle{0%{transform:translateX(2.5px) scale(1.035,.965) rotate(1.8deg);}55%{transform:translateX(-.6px) scale(.99,1.015) rotate(-.6deg);}100%{transform:none;}}
+.cat.pose-pop:not(.sk-wave):not(.sk-groom):not(.sk-salute):not(.sk-preen) .book-art{animation:petPosePop .17s cubic-bezier(.22,.9,.34,1);}
+@keyframes petPosePop{0%{transform:scale(1.032,.968) translateY(1px);}55%{transform:scale(.992,1.012) translateY(-.8px);}100%{transform:none;}}
+
+/* 步行小腳印塵埃（淡暖米色柔點） */
+.pet-dust{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;background:rgba(182,158,130,.38);pointer-events:none;z-index:24;animation:petDust .52s ease-out forwards;}
+@keyframes petDust{0%{opacity:.75;transform:translate(var(--dx0),var(--dy0)) scale(.75);}100%{opacity:0;transform:translate(var(--dx1),var(--dy1)) scale(1.85);}}
+
+/* 走路：60fps 重疊柔化步態＋彈性踏步韻律；企鵝左右搖擺、貓狗微前傾回彈 */
+.cat{--walk-cycle:.86s;}
+.cat.pg{--walk-cycle:.76s;}
+.cat.run{--walk-cycle:.44s;}
+.cat.pg.run{--walk-cycle:.38s;}
+.cat.walk .book-frame{transition:none;}
+.cat.walk .book-walk-a{animation:walkA var(--walk-cycle) linear infinite;}
+.cat.walk .book-idle{animation:walkPass var(--walk-cycle) linear infinite;}
+.cat.walk .book-walk-b{animation:walkB var(--walk-cycle) linear infinite;}
+@keyframes walkA{0%,22%{opacity:1;}28%,95%{opacity:0;}100%{opacity:1;}}
+@keyframes walkPass{0%,18%{opacity:0;}24%,47%{opacity:1;}53%,68%{opacity:0;}74%,97%{opacity:1;}100%{opacity:0;}}
+@keyframes walkB{0%,43%{opacity:0;}49%,72%{opacity:1;}78%,100%{opacity:0;}}
 .cat.walk .cat-bob{animation:walkBob var(--walk-cycle) ease-in-out infinite;}
-@keyframes walkBob{0%,50%,100%{transform:translateY(1px);}25%,75%{transform:translateY(-3px);}}
+@keyframes walkBob{0%,50%,100%{transform:translateY(1.5px) scale(1.03,.968) rotate(1.6deg);}25%,75%{transform:translateY(-4.5px) scale(.982,1.024) rotate(-1deg);}}
+.cat.run .cat-bob{animation:runBob var(--walk-cycle) ease-in-out infinite;}
+@keyframes runBob{0%,50%,100%{transform:translateY(2px) scale(1.045,.95) rotate(3deg);}25%,75%{transform:translateY(-6px) scale(.97,1.035) rotate(-1.5deg);}}
 .cat.pg.walk .cat-bob{animation:walkWaddle var(--walk-cycle) ease-in-out infinite;transform-origin:50% 95%;}
-@keyframes walkWaddle{0%,100%{transform:rotate(-5deg) translateY(1px);}25%,75%{transform:translateY(-3px);}50%{transform:rotate(5deg) translateY(1px);}}
-.cat:is(.happy,.pet,.sk-wave,.sk-groom,.sk-love,.sk-dance,.sk-salute,.sk-flap,.sk-preen) .book-frame{display:none;animation:none;opacity:1;}
-.cat:is(.happy,.pet,.sk-wave,.sk-groom,.sk-love,.sk-dance,.sk-salute,.sk-flap,.sk-preen) .book-happy{display:inline;}
-.cat.eat .book-frame{display:none;animation:none;opacity:1;}
-.cat.eat .book-eat{display:inline;}
-.cat.sleep .book-frame,.cat.pg.sk-slide .book-frame{display:none;animation:none;opacity:1;}
-.cat.sleep .book-sleep,.cat.pg.sk-slide .book-sleep{display:inline;}
+@keyframes walkWaddle{0%,100%{transform:rotate(-6.5deg) translateY(1.5px) scale(1.025,.972);}25%,75%{transform:translateY(-4.5px) scale(.975,1.03);}50%{transform:rotate(6.5deg) translateY(1.5px) scale(1.025,.972);}}
+.cat:is(.happy,.pet,.sk-wave,.sk-groom,.sk-love,.sk-dance,.sk-salute,.sk-flap,.sk-preen) .book-frame{opacity:0;animation:none;transition:opacity .09s ease-in .025s;}
+.cat:is(.happy,.pet,.sk-wave,.sk-groom,.sk-love,.sk-dance,.sk-salute,.sk-flap,.sk-preen) .book-happy{opacity:1;transition:opacity .065s ease-out;}
+.cat.eat .book-frame{opacity:0;animation:none;transition:opacity .09s ease-in .025s;}
+.cat.eat .book-eat{opacity:1;transition:opacity .065s ease-out;}
+.cat.sleep .book-frame,.cat.pg.sk-slide .book-frame{opacity:0;animation:none;transition:opacity .12s ease-in .03s;}
+.cat.sleep .book-sleep,.cat.pg.sk-slide .book-sleep{opacity:1;transition:opacity .09s ease-out;}
 .cat.eat .cat-bob{animation:bookNibble .36s ease-in-out infinite alternate;}
 .cat.sleep .cat-bob{animation:breath 3.2s ease-in-out infinite;}
 .cat.sk-wave .book-art,.cat.pg.sk-salute .book-art{transform-origin:50% 95%;animation:bookGreeting .38s ease-in-out infinite alternate;}
 .cat.sk-groom .book-art,.cat.pg.sk-preen .book-art{transform-origin:50% 95%;animation:bookGroom .45s ease-in-out infinite alternate;}
-@keyframes bookNibble{from{transform:none;}to{transform:translateY(1px) rotate(2deg);}}
-@keyframes bookGreeting{from{transform:rotate(-3deg);}to{transform:rotate(3deg) translateY(-1px);}}
-@keyframes bookGroom{from{transform:rotate(-3deg);}to{transform:rotate(1deg) scale(1.02,.98);}}
-/* 技能專用姿勢，逐格切換，並與整段動作共用時間。 */
-.cat[data-book-pose] .book-frame{display:none;animation:none;opacity:1;visibility:visible;transition:none;}
-.cat[data-book-pose="idle"] .book-idle{display:inline;}
-.cat[data-book-pose="walk-a"] .book-walk-a{display:inline;}
-.cat[data-book-pose="walk-b"] .book-walk-b{display:inline;}
-.cat[data-book-pose="happy"] .book-happy{display:inline;}
-.cat[data-book-pose="eat"] .book-eat{display:inline;}
-.cat[data-book-pose="sleep"] .book-sleep{display:inline;}
-.cat[data-book-pose="stretch-start"] .book-stretch-start{display:inline;}
-.cat[data-book-pose="stretch"] .book-stretch{display:inline;}
-.cat[data-book-pose="roll"] .book-roll{display:inline;}
-.cat[data-book-pose="wave"] .book-wave{display:inline;}
-.cat[data-book-pose="pounce"] .book-pounce{display:inline;}
-.cat[data-book-pose="groom"] .book-groom{display:inline;}
-.cat[data-book-pose="flap-up"] .book-flap-up{display:inline;}
-.cat[data-book-pose="flap-down"] .book-flap-down{display:inline;}
-.cat[data-book-pose="salute"] .book-salute{display:inline;}
-.cat[data-book-pose="slide"] .book-slide{display:inline;}
-.cat[data-book-pose="preen"] .book-preen{display:inline;}
-.cat[data-book-pose="dance"] .book-dance{display:inline;}
-.cat[data-book-pose="dance-b"] .book-dance-b{display:inline;}
-.cat[data-book-pose="jump"] .book-jump{display:inline;}
-.cat[data-book-pose="yarn"] .book-yarn{display:inline;}
-.cat[data-book-pose="love"] .book-love{display:inline;}
+@keyframes bookNibble{from{transform:none;}to{transform:translateY(1.5px) scale(1.02,.98) rotate(2.2deg);}}
+@keyframes bookGreeting{from{transform:rotate(-3.5deg) scale(1.01,.99);}to{transform:rotate(3.5deg) translateY(-1.5px) scale(.99,1.015);}}
+@keyframes bookGroom{from{transform:rotate(-3.5deg);}to{transform:rotate(1.5deg) scale(1.025,.975);}}
+/* 技能專用姿勢：微重疊柔化切換，搭配 60fps 身體彈性曲線 */
+.cat[data-book-pose] .book-frame{opacity:0;animation:none;visibility:visible;transition:opacity .09s ease-in .025s;}
+.cat[data-book-pose="idle"] .book-idle,
+.cat[data-book-pose="walk-a"] .book-walk-a,
+.cat[data-book-pose="walk-b"] .book-walk-b,
+.cat[data-book-pose="happy"] .book-happy,
+.cat[data-book-pose="eat"] .book-eat,
+.cat[data-book-pose="sleep"] .book-sleep,
+.cat[data-book-pose="stretch-start"] .book-stretch-start,
+.cat[data-book-pose="stretch"] .book-stretch,
+.cat[data-book-pose="roll"] .book-roll,
+.cat[data-book-pose="wave"] .book-wave,
+.cat[data-book-pose="pounce"] .book-pounce,
+.cat[data-book-pose="groom"] .book-groom,
+.cat[data-book-pose="flap-up"] .book-flap-up,
+.cat[data-book-pose="flap-down"] .book-flap-down,
+.cat[data-book-pose="salute"] .book-salute,
+.cat[data-book-pose="slide"] .book-slide,
+.cat[data-book-pose="preen"] .book-preen,
+.cat[data-book-pose="dance"] .book-dance,
+.cat[data-book-pose="dance-b"] .book-dance-b,
+.cat[data-book-pose="jump"] .book-jump,
+.cat[data-book-pose="yarn"] .book-yarn,
+.cat[data-book-pose="love"] .book-love,
+.cat[data-book-pose="bow-start"] .book-bow-start,
+.cat[data-book-pose="bow"] .book-bow,
+.cat[data-book-pose="paw"] .book-paw,
+.cat[data-book-pose="wag"] .book-wag,
+.cat[data-book-pose="shake-left"] .book-shake-left,
+.cat[data-book-pose="shake-right"] .book-shake-right,
+.cat[data-book-pose="howl"] .book-howl,
+.cat[data-book-pose="chase"] .book-chase,
+.cat[data-book-pose="trot"] .book-trot,
+.cat[data-book-pose="beg"] .book-beg,
+.cat[data-book-pose="walk-c"] .book-walk-c,
+.cat[data-book-pose="walk-d"] .book-walk-d{opacity:1;transition:opacity .065s ease-out;}
 
 .cat:is(.sk-jump,.sk-flip,.sk-spin,.sk-love) .cat-sk{animation-duration:var(--skill-time);}
 .cat.sk-jump .cat-sk{animation:bookJump var(--skill-time) cubic-bezier(.28,.72,.32,1);transform-origin:50% 94%;}
@@ -795,20 +841,22 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 @keyframes comboRing{0%{opacity:0;transform:scale(.4) rotate(-25deg);}20%,75%{opacity:.8;transform:scale(1) rotate(8deg);}90%,100%{opacity:0;transform:scale(1.3) rotate(30deg);}}
 
 /* 薩摩耶：四步連續步態及專屬犬類動作。 */
-.cat.dg{width:126px;height:105px;--walk-cycle:.9s;}
-.cat.dg.run{--walk-cycle:.5s;}
-/* 同一張步態圖帶逐格移動，保持不透明，避免交叉淡化造成亮度閃爍。 */
+.cat.dg{width:126px;height:105px;--walk-cycle:.86s;}
+.cat.dg.run{--walk-cycle:.48s;}
+/* 同一張步態圖帶逐格移動，搭配 60fps 彈性小跑起伏，順暢且不閃爍。 */
 .cat .dog-walk-window{display:none;overflow:visible;}
-.cat.dg.walk .book-frame{display:none;animation:none;opacity:1;}
-.cat.dg.walk .dog-walk-window{display:inline;}
+.cat.dg.walk .book-frame{opacity:0;transition:none;animation:none;}
+.cat.dg.walk:not([data-book-pose]) .dog-walk-window{display:inline;}
 .dog-walk-strip{opacity:1;animation:dogWalkFrames var(--walk-cycle) step-end infinite;}
 @keyframes dogWalkFrames{0%{transform:translateX(0);}25%{transform:translateX(-384px);}50%{transform:translateX(-768px);}75%{transform:translateX(-1152px);}100%{transform:translateX(0);}}
 .cat.dg.walk .cat-bob{animation:dogBob calc(var(--walk-cycle) / 2) ease-in-out infinite;}
-@keyframes dogBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-1.5px);}}
+@keyframes dogBob{0%,100%{transform:translateY(1.5px) scale(1.028,.968) rotate(1.4deg);}50%{transform:translateY(-4.2px) scale(.984,1.024) rotate(-1.1deg);}}
+.cat.dg.run .cat-bob{animation:dogRunBob calc(var(--walk-cycle) / 2) ease-in-out infinite;}
+@keyframes dogRunBob{0%,100%{transform:translateY(2px) scale(1.04,.955) rotate(2.4deg);}50%{transform:translateY(-6px) scale(.975,1.032) rotate(-1.8deg);}}
 .cat.dg.sk-paw .cat-sk{animation:dogPaw var(--skill-time) ease-in-out;transform-origin:50% 95%;}
 @keyframes dogPaw{0%,100%{transform:none;}25%,65%{transform:rotate(-3deg);}45%,80%{transform:rotate(2deg);}}
 .cat.dg.sk-wag .cat-sk{animation:dogWag .32s ease-in-out infinite alternate;transform-origin:50% 95%;}
-@keyframes dogWag{from{transform:rotate(-1.8deg);}to{transform:rotate(1.8deg);}}
+@keyframes dogWag{from{transform:rotate(-2.2deg) scale(1.015,.985);}to{transform:rotate(2.2deg) translateY(-1.5px) scale(.99,1.015);}}
 .cat.dg.sk-shake .cat-sk{animation:dogShake .18s ease-in-out infinite alternate;}
 .cat.dg.sk-cloud .cat-sk{animation:dogCloud var(--skill-time) ease-in-out;transform-origin:50% 94%;}
 @keyframes dogCloud{0%,100%{transform:none;}12%{transform:translateY(2px) scale(1.05,.93);}22%{transform:translateY(-30px) rotate(-5deg) scale(.97,1.04);}32%{transform:translateY(0) scale(1.04,.95);}38%{transform:translateX(-3px) rotate(-3deg);}46%{transform:translateX(3px) rotate(3deg);}54%{transform:translateY(2px) scale(1.05,.93);}64%{transform:translateY(-34px) rotate(4deg) scale(.98,1.04);}76%{transform:translateY(0) scale(1.04,.95);}88%{transform:translateY(-5px);}}
@@ -821,18 +869,6 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 @keyframes dogChase{0%,100%{transform:none;}25%{transform:rotate(-9deg) translateX(-4px);}50%{transform:rotateY(180deg) translateX(5px);}75%{transform:rotateY(330deg) translateX(3px);}}
 .cat.dg.sk-zoom .cat-sk{animation:dogZoom var(--skill-time) ease-in-out;}
 @keyframes dogZoom{0%,100%{transform:none;}18%{transform:translateX(15px) translateY(-3px);}38%{transform:translateX(2px) translateY(-26px) rotate(-4deg);}54%{transform:translateX(-15px) translateY(0);}74%{transform:translateX(12px) translateY(-4px);}}
-.cat[data-book-pose="bow-start"] .book-bow-start{display:inline;}
-.cat[data-book-pose="bow"] .book-bow{display:inline;}
-.cat[data-book-pose="paw"] .book-paw{display:inline;}
-.cat[data-book-pose="wag"] .book-wag{display:inline;}
-.cat[data-book-pose="shake-left"] .book-shake-left{display:inline;}
-.cat[data-book-pose="shake-right"] .book-shake-right{display:inline;}
-.cat[data-book-pose="howl"] .book-howl{display:inline;}
-.cat[data-book-pose="chase"] .book-chase{display:inline;}
-.cat[data-book-pose="trot"] .book-trot{display:inline;}
-.cat[data-book-pose="beg"] .book-beg{display:inline;}
-.cat[data-book-pose="walk-c"] .book-walk-c{display:inline;}
-.cat[data-book-pose="walk-d"] .book-walk-d{display:inline;}
 
 
 .cat.dg.sk-combo .cat-sk{animation:dogCombo 4s ease-in-out;}
@@ -2416,13 +2452,25 @@ PET_BOOK_SKILLS.dg={
 function petBookReset(p){
   (p.bookTimers||[]).forEach(clearTimeout);p.bookTimers=[];
   p.el.removeAttribute('data-book-pose');
+  p.el.classList.remove('pose-pop');
+}
+function petPosePulse(p){
+  if(catReduce)return;
+  p.el.classList.remove('pose-pop');
+  void p.el.offsetWidth;
+  p.el.classList.add('pose-pop');
+  p.bookTimers.push(setTimeout(function(){p.el.classList.remove('pose-pop');},190));
 }
 function petBookPlay(p,id,ms){
   var seq=PET_BOOK_SKILLS[p.k][id]||[[0,'idle']];
   if(catReduce){p.el.setAttribute('data-book-pose',seq[Math.floor(seq.length/2)][1]);return;}
-  seq.forEach(function(step){
-    if(!step[0])p.el.setAttribute('data-book-pose',step[1]);
-    else p.bookTimers.push(setTimeout(function(){p.el.setAttribute('data-book-pose',step[1]);},Math.round(ms*step[0])));
+  seq.forEach(function(step,i){
+    var apply=function(){
+      p.el.setAttribute('data-book-pose',step[1]);
+      if(i>0)petPosePulse(p);
+    };
+    if(!step[0])apply();
+    else p.bookTimers.push(setTimeout(apply,Math.round(ms*step[0])));
   });
 }
 /* ── 配件：完成今日支線拿轉盤券，轉盤抽配件，幫寵物戴上 ──
@@ -2435,47 +2483,38 @@ var ACC_LIST=[
   {id:'hero-team',name:'超級英雄套裝',slot:'skin',rare:2,size:1,ar:.83333,skin:'hero-team',preview:true,img:'assets/skins/hero-team/collection.svg'},
   {id:'toy-raincoat',name:'玩具雨衣套裝',slot:'skin',rare:2,size:1,ar:.83333,skin:'toy-raincoat',preview:true,img:'assets/skins/toy-raincoat/collection.svg'},
   {id:'hw-pumpkin-cape',name:'南瓜蝙蝠套裝',slot:'skin',rare:2,size:1,ar:.83333,skin:'pumpkin-bat',freeAt:Date.parse('2026-10-31T00:00:00+08:00'),preview:true,img:'assets/skins/pumpkin-bat/samoyed-idle.svg'},
-  {id:'yang-ribbon',name:'洋流飄帶',ar:1.3125,slot:'back',rare:0,free:true,size:1.32,effect:'ribbon'},
   // ar：圖的高÷寬（跟 SVG 的 viewBox 一樣，viewBox 要貼齊圖案）；size：寬度是頭寬（或脖子寬）的幾倍
   // sink：帽子底部往頭裡壓多少（頭寬的幾倍）；dx：往右偏；dy：頸飾往下移；rot：多轉幾度
-  {id:'strawhat',name:'草帽',ar:0.481,slot:'head',rare:1,size:1.05,sink:.2},
-  {id:'beret',name:'貝雷帽',ar:0.635,slot:'head',rare:1,size:.78,sink:.2,dx:-.06,rot:-10},
-  {id:'ribbon',name:'蝴蝶結',ar:0.636,slot:'head',rare:1,size:.46,sink:.22,dx:.26,rot:14},
-  {id:'flower',name:'小花',ar:0.953,slot:'head',rare:1,size:.36,sink:.24,dx:-.28,rot:-12},
-  {id:'santa',name:'聖誕帽',ar:0.786,slot:'head',rare:2,size:.86,sink:.22,rot:-4},
-  {id:'flowercrown',name:'花圈',ar:0.233,slot:'head',rare:2,size:1,sink:.24},
-  {id:'crown',name:'小皇冠',ar:0.723,slot:'head',rare:3,size:.56,sink:.14},
+  {id:'strawhat',name:'草帽',ar:0.481,slot:'head',rare:1,size:1.05,sink:.22},
+  {id:'beret',name:'貝雷帽',ar:0.635,slot:'head',rare:1,size:.78,sink:.22,dx:-.06,rot:-10},
+  {id:'ribbon',name:'蝴蝶結',ar:0.636,slot:'head',rare:1,size:.46,sink:.24,dx:.24,rot:14},
+  {id:'flower',name:'小花',ar:0.953,slot:'head',rare:1,size:.36,sink:.26,dx:-.26,rot:-12},
+  {id:'santa',name:'聖誕帽',ar:0.786,slot:'head',rare:2,size:.86,sink:.24,rot:-4},
+  {id:'flowercrown',name:'花圈',ar:0.233,slot:'head',rare:2,size:1,sink:.26},
+  {id:'crown',name:'小皇冠',ar:0.723,slot:'head',rare:3,size:.56,sink:.18},
   {id:'bell',name:'鈴鐺項圈',ar:0.531,slot:'neck',rare:1,size:.8,pets:['cat','dg']},
   {id:'bowtie',name:'領結',ar:0.424,slot:'neck',rare:1,size:.5,pets:['cat','dg']},
   {id:'bandana',name:'領巾',ar:0.621,slot:'neck',rare:2,size:.8,dy:.12,pets:['cat','dg']},
   {id:'pearl',name:'珍珠項鍊',ar:0.57,slot:'neck',rare:3,size:.82,dy:.06,pets:['cat','dg']},
-  {id:'sailor',name:'水手帽',ar:0.696,slot:'head',rare:1,size:0.84,sink:0.18},
-  {id:'party',name:'派對帽',ar:1.46,slot:'head',rare:1,size:0.62,sink:0.14,rot:6},
-  {id:'beanie',name:'針織毛帽',ar:0.933,slot:'head',rare:1,size:.98,sink:.28},
-  {id:'sunvisor',name:'遮陽帽',ar:0.457,slot:'head',rare:1,size:1.08,sink:.24},
-  {id:'frog',name:'青蛙帽',ar:0.8,slot:'head',rare:2,size:0.98,sink:0.24},
-  {id:'bunny',name:'兔耳帽',ar:1.365,slot:'head',rare:2,size:0.98,sink:0.2},
-  {id:'witch',name:'星夜巫師帽',ar:0.978,slot:'head',rare:2,size:1.04,sink:.22,rot:-4},
-  {id:'moontiara',name:'月光頭冠',ar:0.641,slot:'head',rare:3,size:.82,sink:.20},
+  {id:'sailor',name:'水手帽',ar:0.696,slot:'head',rare:1,size:0.84,sink:0.21},
+  {id:'party',name:'派對帽',ar:1.46,slot:'head',rare:1,size:0.62,sink:0.19,rot:6},
+  {id:'beanie',name:'針織毛帽',ar:0.933,slot:'head',rare:1,size:.98,sink:.29},
+  {id:'frog',name:'青蛙帽',ar:0.8,slot:'head',rare:2,size:0.98,sink:0.26},
+  {id:'bunny',name:'兔耳帽',ar:1.365,slot:'head',rare:2,size:0.98,sink:0.22},
+  {id:'witch',name:'星夜巫師帽',ar:0.978,slot:'head',rare:2,size:1.04,sink:.24,rot:-4},
+  {id:'moontiara',name:'月光頭冠',ar:0.641,slot:'head',rare:3,size:.82,sink:.22},
   {id:'sailorcollar',name:'水手領',ar:0.614,slot:'neck',rare:1,size:.88,dy:.12,pets:['cat','dg']},
   {id:'scarf',name:'星星圍巾',ar:0.825,slot:'neck',rare:2,size:.88,dy:.18,pets:['cat','dg']},
   {id:'medal',name:'星光獎章',ar:0.831,slot:'neck',rare:2,size:.7,dy:.17,pets:['cat','dg']},
   {id:'locket',name:'愛心吊墜',ar:0.726,slot:'neck',rare:3,size:.82,dy:.10,pets:['cat','dg']},
-  {id:'hw-pumpkin',name:'南瓜帽',ar:0.791,slot:'head',rare:1,size:0.96,sink:0.22},
-  {id:'hw-ghost',name:'幽靈帽',ar:1.108,slot:'head',rare:1,size:0.9,sink:0.22},
-  {id:'hw-candybow',name:'糖果蝴蝶結',ar:0.588,slot:'head',rare:1,size:.6,sink:.22,dx:.20,rot:10},
-  {id:'hw-devil',name:'小惡魔角',ar:0.842,slot:'head',rare:2,size:0.9,sink:.20},
-  {id:'hw-witch',name:'南瓜巫師帽',ar:1.035,slot:'head',rare:2,size:1.02,sink:.22,rot:-5},
-  {id:'hw-batcrown',name:'月夜蝙蝠冠',ar:0.592,slot:'head',rare:3,size:.96,sink:.20},
+  {id:'hw-pumpkin',name:'南瓜帽',ar:0.791,slot:'head',rare:1,size:0.94,sink:0.26},
+  {id:'hw-candybow',name:'糖果蝴蝶結',ar:0.588,slot:'head',rare:1,size:.58,sink:.24,dx:.20,rot:10},
+  {id:'hw-witch',name:'南瓜巫師帽',ar:1.035,slot:'head',rare:2,size:1.02,sink:.24,rot:-5},
+  {id:'hw-batcrown',name:'月夜蝙蝠冠',ar:0.592,slot:'head',rare:3,size:.94,sink:.24},
   {id:'hw-batbow',name:'蝙蝠領結',ar:0.415,slot:'neck',rare:1,size:.86,pets:['cat','dg']},
-  {id:'hw-vampire',name:'吸血鬼披領',ar:0.682,slot:'neck',rare:2,size:0.94,dy:.16,pets:['cat','dg']},
   {id:'hw-charm',name:'南瓜護符',ar:0.759,slot:'neck',rare:3,size:.86,dy:.12,pets:['cat','dg']},
-  {"id":"wear-backpack","name":"迷你背包","slot":"back","rare":1,"size":0.98,"ar":1.18333,"pack":true},
-  {"id":"wear-littlewings","name":"小翅膀","slot":"back","rare":1,"size":0.98,"ar":0.46875,"layer":"rear"},
-  {"id":"wear-butterfly","name":"蝴蝶翅膀","slot":"back","rare":3,"size":0.98,"ar":0.71875,"layer":"rear"},
-  {"id":"wear-lantern","name":"小提燈","slot":"prop","rare":1,"size":0.98,"ar":1.49038},
-  {"id":"wear-candybucket","name":"糖果桶","slot":"prop","rare":1,"size":0.98,"ar":1.14754},
-  {"id":"wear-bouquet","name":"小花束","slot":"prop","rare":1,"size":0.98,"ar":1.208},
+  {"id":"wear-littlewings","name":"小翅膀","slot":"back","rare":1,"size":0.98,"ar":0.46875,"layer":"rear","pets":["pg"]},
+  {"id":"wear-butterfly","name":"蝴蝶翅膀","slot":"back","rare":3,"size":0.98,"ar":0.71875,"layer":"rear","pets":["pg"]},
   {"id":"wear-starlight","name":"腳邊星光","slot":"aura","rare":2,"size":0.98,"ar":0.27778,"dy":0.36,"effect":"stars"},
   {"id":"wear-petals","name":"飄落花瓣","slot":"aura","rare":2,"size":0.98,"ar":0.81667,"effect":"petals"},
   {"id":"wear-snow","name":"雪花","slot":"aura","rare":2,"size":0.98,"ar":0.81667,"effect":"snow"},
@@ -2490,36 +2529,36 @@ ACC_LIST.forEach(function(a){
 });
 var ACC_BY={};ACC_LIST.forEach(function(a){ACC_BY[a.id]=a;});
 var ACC_RARE={0:{name:'免費',color:'#FFD6BC',star:'免費・免抽'},1:{name:'普通',color:'#F5EEE2',star:'★'},2:{name:'稀有',color:'#A8D3E6',star:'★★'},3:{name:'傳說',color:'#F6D27A',star:'★★★'}};
-// 套裝使用完整姿勢皮膚；身體疊圖與鞋襪仍不開放。
-var ACC_SLOT={skin:'套裝',head:'頭飾',neck:'頸飾',back:'背飾',prop:'小物',aura:'特效'};
+// 套裝使用完整姿勢皮膚；已整理移除不貼合的頭飾、浮空小物與側身不合的背飾。
+var ACC_SLOT={skin:'套裝',head:'頭飾',neck:'頸飾',back:'背飾',aura:'特效'};
 var ACC_SLOT_KEYS=Object.keys(ACC_SLOT),accWardrobeFilter='all';
 // 轉盤 8 格：普通 5、稀有 2、傳說 1
 var ACC_WHEEL=[1,2,1,1,3,1,2,1];
 // 每個動作：H＝頭頂中間（帽子底部放這裡）、N＝下巴下面的脖子（項圈中心）；[x, y, 頭寬, 角度]，單位是那張圖的像素
-// 頭飾跟著頭部轉動；低頭進食、蜷睡等遮住脖子的姿勢不畫頸飾。
+// 頭飾跟著頭部轉動；低頭進食、蜷睡、回頭追尾巴等遮住脖子的姿勢不畫頸飾。
 var ACC_ANCHORS={
   snowball:{
-    idle:{H:[272,92,118,0],N:[268,194,100,0]},'walk-a':{H:[272,102,112,0],N:[268,204,96,0]},'walk-b':{H:[268,108,114,0],N:[268,202,96,0]},
-    happy:{H:[242,68,114,-8],N:[252,158,96,-6]},eat:{H:[277,206,100,-6]},sleep:{H:[110,182,104,-15]},
-    'stretch-start':{H:[276,186,95,10],N:[262,266,82,10]},stretch:{H:[247,222,90,-3]},wave:{H:[215,76,100,-8],N:[224,162,86,-8]},
-    pounce:{H:[300,198,95,6]},groom:{H:[222,104,95,-22],N:[224,208,82,-12]},
-    roll:{H:[276,153,95,38],N:[231,211,82,30]},
-    jump:{H:[278,108,102,-6],N:[276,194,86,-6]},yarn:{H:[242,128,104,6],N:[242,224,88,4]},love:{H:[206,60,106,-10],N:[218,154,90,-8]}
+    idle:{H:[272,94,118,0],N:[268,196,100,0]},'walk-a':{H:[272,104,112,0],N:[268,204,96,0]},'walk-b':{H:[268,110,114,0],N:[268,202,96,0]},
+    happy:{H:[242,72,114,-8],N:[252,164,96,-6]},eat:{H:[277,208,100,-6]},sleep:{H:[110,184,104,-15]},
+    'stretch-start':{H:[276,188,95,10],N:[264,252,80,8]},stretch:{H:[247,224,90,-3]},wave:{H:[215,78,100,-8],N:[224,162,86,-8]},
+    pounce:{H:[300,200,95,6]},groom:{H:[222,106,95,-22],N:[226,204,82,-12]},
+    roll:{H:[274,158,95,38],N:[231,211,82,30]},
+    jump:{H:[278,112,102,-6],N:[276,202,86,-6]},yarn:{H:[242,134,104,6],N:[242,230,86,4]},love:{H:[206,64,106,-10],N:[218,160,88,-8]}
   },
   dudu:{
-    idle:{H:[190,40,170,0]},'walk-a':{H:[196,36,170,2]},'walk-b':{H:[206,36,168,4]},happy:{H:[182,70,172,-4]},
-    eat:{H:[250,112,150,22]},sleep:{H:[300,212,130,25]},'flap-up':{H:[190,70,160,0]},'flap-down':{H:[185,72,165,0]},
-    salute:{H:[182,72,160,0]},slide:{H:[285,200,130,20]},preen:{H:[195,88,160,0]},dance:{H:[178,88,160,-12]},
-    'dance-b':{H:[204,86,158,14]},jump:{H:[190,46,164,-4]},love:{H:[194,44,168,0]}
+    idle:{H:[190,42,170,0]},'walk-a':{H:[196,38,170,2]},'walk-b':{H:[206,38,168,4]},happy:{H:[182,72,172,-4]},
+    eat:{H:[250,114,150,22]},sleep:{H:[300,214,130,25]},'flap-up':{H:[190,72,160,0]},'flap-down':{H:[185,74,165,0]},
+    salute:{H:[182,74,160,0]},slide:{H:[285,202,130,20]},preen:{H:[195,90,160,0]},dance:{H:[178,90,160,-12]},
+    'dance-b':{H:[204,88,158,14]},jump:{H:[190,48,164,-4]},love:{H:[194,46,168,0]}
   },
   samoyed:{
-    idle:{H:[266,42,95,-6],N:[260,142,80,-6]},'walk-a':{H:[270,72,92,-8],N:[270,164,80,-8]},'walk-b':{H:[282,70,92,-8],N:[282,164,80,-8]},
-    'walk-c':{H:[282,70,92,-8],N:[282,164,80,-8]},'walk-d':{H:[280,74,92,-8],N:[280,168,80,-8]},happy:{H:[196,72,90,-12],N:[214,168,80,-10]},
-    eat:{H:[290,212,90,4]},sleep:{H:[276,195,90,5]},'bow-start':{H:[278,132,90,8],N:[258,238,80,12]},bow:{H:[243,176,88,0],N:[240,270,80,0]},
-    paw:{H:[206,38,92,-10],N:[216,134,82,-8]},wag:{H:[265,38,92,-8],N:[272,130,80,-8]},'shake-left':{H:[235,88,90,-38],N:[226,170,80,-15]},
-    'shake-right':{H:[218,88,90,-35],N:[210,170,80,-12]},beg:{H:[195,62,88,-12],N:[220,142,80,-8]},
-    howl:{H:[213,72,78,-34],N:[232,155,78,8]},chase:{H:[220,62,80,-12],N:[212,154,74,18]},
-    jump:{H:[256,52,92,-6],N:[262,140,80,-4]}
+    idle:{H:[266,44,95,-6],N:[254,148,80,-6]},'walk-a':{H:[270,74,92,-8],N:[266,168,80,-8]},'walk-b':{H:[282,72,92,-8],N:[276,168,80,-8]},
+    'walk-c':{H:[282,72,92,-8],N:[276,168,80,-8]},'walk-d':{H:[280,76,92,-8],N:[274,172,80,-8]},happy:{H:[196,74,90,-12],N:[214,168,80,-10]},
+    eat:{H:[290,214,90,4]},sleep:{H:[276,197,90,5]},'bow-start':{H:[278,134,90,8],N:[258,236,80,10]},bow:{H:[243,178,88,0],N:[246,246,78,4]},
+    paw:{H:[206,40,92,-10],N:[216,136,82,-8]},wag:{H:[265,40,92,-8],N:[266,136,80,-8]},'shake-left':{H:[235,90,90,-38],N:[226,170,80,-15]},
+    'shake-right':{H:[218,90,90,-35],N:[210,170,80,-12]},beg:{H:[195,64,88,-12],N:[220,144,80,-8]},
+    howl:{H:[218,56,78,-22],N:[238,144,78,6]},chase:{H:[218,68,82,-12]},
+    jump:{H:[256,56,92,-6],N:[262,146,80,-4]}
   }
 };
 // Coordinates are in each illustration's original SVG space, including individual paws.
@@ -3209,7 +3248,23 @@ function petDetour(p,ob,tx,ty,b){
 }
 // 要不要重新找路：還沒有繞路、擋路的換了一隻、或擋路的那隻已經走開一段了
 function petReplan(way,ob){return !way||way.ob!==ob||Math.hypot(ob.x-way.ox,ob.y-way.oy)>12;}
-// 走路：先看前面一小段，快碰到就提早繞；方向慢慢轉，不會一格一格抖；真的被擋住就站著等牠走開
+function petSettle(p){
+  if(catReduce||p.act)return;
+  p.el.classList.remove('settle');
+  void p.el.offsetWidth;
+  p.el.classList.add('settle');
+  clearTimeout(p.settleT);
+  p.settleT=setTimeout(function(){p.el.classList.remove('settle');},280);
+}
+function petDust(p){
+  if(catReduce||petHidden(p))return;
+  var e=document.createElement('div');e.className='pet-dust';
+  var bx=p.x+p.def.W*(p.dir>0?.28:.72),by=p.y+p.def.H-9;
+  e.style.setProperty('--dx0',bx.toFixed(1)+'px');e.style.setProperty('--dy0',by.toFixed(1)+'px');
+  e.style.setProperty('--dx1',(bx-p.dir*(10+Math.random()*10)).toFixed(1)+'px');e.style.setProperty('--dy1',(by-4-Math.random()*6).toFixed(1)+'px');
+  document.body.appendChild(e);setTimeout(function(){e.remove();},540);
+}
+// 走路：先看前面一小段，快碰到就提早繞；加減速平滑、快到站緩煞車並帶微彈停步；真的被擋住就站著等牠走開
 function petWalkTo(p,tx,ty,speed,done){
   petStop(p);
   var b=petBounds(p);tx=catClamp(tx,b.x0,b.x1);ty=catClamp(ty,b.y0,b.y1);
@@ -3217,23 +3272,25 @@ function petWalkTo(p,tx,ty,speed,done){
   if(catReduce){if(!petBlocker(p,tx,ty)){p.x=tx;p.y=ty;petPlace(p);}if(petTryCombo()&&p.act==='combo')return;if(done)done();return;}
   var mode=speed>70?'walk run':'walk';
   petMode(p,mode);petPlace(p);
-  var last=performance.now(),vx=0,vy=0,way=null,wait=0,walking=true,plans=0;
-  function stop(){petMode(p,'');p.raf=0;if(petTryCombo()&&p.act==='combo')return;if(done)done();}
+  var last=performance.now(),vx=0,vy=0,way=null,wait=0,walking=true,plans=0,dustAt=last+220;
+  function stop(arrived){petMode(p,'');if(arrived)petSettle(p);p.raf=0;if(petTryCombo()&&p.act==='combo')return;if(done)done();}
   function step(t){
     var dt=Math.min(.05,(t-last)/1000);last=t;
     var gx=way?way.pts[0][0]:tx,gy=way?way.pts[0][1]:ty,dx=gx-p.x,dy=gy-p.y,dist=Math.hypot(dx,dy);
     if(way&&dist<6){way.pts.shift();if(!way.pts.length)way=null;p.raf=requestAnimationFrame(step);return;}
-    if(!way&&dist<=Math.max(speed*dt,2.5)){
-      if(petBlocker(p,tx,ty)){stop();return;}
-      p.x=tx;p.y=ty;petPlace(p);petMode(p,'');p.raf=0;if(petTryCombo()&&p.act==='combo')return;if(done)done();return;
+    if(!way&&dist<=Math.max(speed*dt*.65,2.5)){
+      if(petBlocker(p,tx,ty)){stop(false);return;}
+      p.x=tx;p.y=ty;petPlace(p);stop(true);return;
     }
     var ux=dx/dist,uy=dy/dist,la=Math.min(dist,64),ob=petBlocker(p,p.x+ux*la,p.y+uy*la);
     if(ob&&petReplan(way,ob)){
       // 目的地就在牠旁邊：走到這裡就好，不用繞
-      if(!way&&Math.hypot(tx-p.x,ty-p.y)<70&&petBlocker(p,tx,ty)){stop();return;}
+      if(!way&&Math.hypot(tx-p.x,ty-p.y)<70&&petBlocker(p,tx,ty)){stop(false);return;}
       if(plans<8){plans++;way=petDetour(p,ob,tx,ty,b)||way;}
     }
-    var k=Math.min(1,dt*7);vx+=(ux*speed-vx)*k;vy+=(uy*speed-vy)*k;
+    // 接近終點自然緩速，像真的放慢腳步停下
+    var sp=(!way&&dist<42)?speed*Math.max(.34,dist/42):speed;
+    var k=Math.min(1,dt*6.2);vx+=(ux*sp-vx)*k;vy+=(uy*sp-vy)*k;
     var nx=p.x+vx*dt,ny=p.y+vy*dt,hit=petBlocker(p,nx,ny);
     // 擦到邊：只走不會更靠近牠的那個方向（沿著牠的邊滑過去）
     if(hit){
@@ -3246,12 +3303,13 @@ function petWalkTo(p,tx,ty,speed,done){
       // 兩隻都在走、互相擋住：排後面的那隻站著讓路，排前面的繞過去
       var yieldTo=hit.raf&&p.k>hit.k;
       if(!yieldTo&&wait>.5&&plans<8&&petReplan(way,hit)){plans++;way=petDetour(p,hit,tx,ty,b)||way;}
-      if(wait>(yieldTo?3.5:2.5)){stop();return;}
+      if(wait>(yieldTo?3.5:2.5)){stop(false);return;}
     }else{
       if(!walking){walking=true;petMode(p,mode);}
       wait=0;p.x=nx;p.y=ny;
       if(Math.abs(vx)>speed*.35)p.dir=vx<0?-1:1;
       petPlace(p);
+      if(t>=dustAt&&Math.hypot(vx,vy)>22){petDust(p);dustAt=t+(speed>70?260:460)+Math.random()*140;}
     }
     if(petTryCombo()&&p.act==='combo')return;
     p.raf=requestAnimationFrame(step);
@@ -3994,7 +4052,7 @@ function petMake(k){
   var el=document.createElement('div');el.className='cat'+(k==='cat'?'':' '+k);
   el.setAttribute('role','button');el.setAttribute('aria-label',d.species);el.setAttribute('tabindex','0');
   el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();petTap(p);}});
-  el.innerHTML='<div class="cat-face"><div class="cat-sk"><div class="cat-bob">'+CAT_ART[k]+'</div></div></div><div class="cat-say"></div><div class="cat-mark">!</div>';
+  el.innerHTML='<div class="cat-shadow"></div><div class="cat-face"><div class="cat-sk"><div class="cat-bob">'+CAT_ART[k]+'</div></div></div><div class="cat-say"></div><div class="cat-mark">!</div>';
   document.body.appendChild(el);p.el=el;
   if(petHidden(p))el.classList.add('hide');
   // 手指在寵物身上滑＝摸摸；點一下＝選單；長按也算摸摸
