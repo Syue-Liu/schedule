@@ -2963,7 +2963,7 @@ function petCleanStat(o,t){
 function petClean(o){
   var r=petNewRec();
   if(!o||typeof o!=='object')return r;
-  ['pts','kib','can','fish','squid','tix'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)r[k]=v;});
+  ['pts','kib','can','fish','squid','tix','u','b'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)r[k]=v;});
   petCleanStat(o,r);
   if(o.acc&&typeof o.acc==='object')Object.keys(o.acc).forEach(function(id){var v=+o.acc[id];if(/^[a-z0-9-]{1,24}$/.test(id)&&isFinite(v)&&v>0)r.acc[id]=Math.floor(v);});
   if(o.eq&&typeof o.eq==='object')Object.keys(o.eq).forEach(function(key){var e=o.eq[key];if(/^(cat|pg|dg)\.(head|neck|back|body|feet|prop|aura|skin)$/.test(key)&&Array.isArray(e)&&typeof e[0]==='string'&&isFinite(+e[1]))r.eq[key]=[e[0].slice(0,24),+e[1]];});
@@ -3054,9 +3054,11 @@ function petFav(k){
 function petQuestDef(id){return PET_QUESTS.filter(function(q){return q.id===id;})[0];}
 function petRewardTxt(rw){return Object.keys(rw).map(function(k){return FOODS[k].name+' ×'+rw[k];}).join('、');}
 
+// u＝這份紀錄最後改的時間；b＝這支手機上次跟雲端一致時，雲端那份的 u（u 比 b 新＝有改過還沒傳上去）
 function petSave(){
-  lsSet('catV1',JSON.stringify(petData));
   var me=petWho();
+  if(me&&petData[me])petData[me].u=Math.max(Date.now(),(+petData[me].b||0)+1);
+  lsSet('catV1',JSON.stringify(petData));
   if(!me||!cloudOn()||!petSynced)return;
   petDirty=true;clearTimeout(petWT);petWT=setTimeout(petFlush,2500);
 }
@@ -3064,12 +3066,16 @@ function petFlush(){
   clearTimeout(petWT);petWT=null;
   var me=petWho();
   if(!petDirty||!me||!cloudOn()||!petData[me])return;
-  var p={};p['cat_'+me]=JSON.stringify(petData[me]);
+  var p={},sent=+petData[me].u||0;p['cat_'+me]=JSON.stringify(petData[me]);
   setDoc(doc(db,'banbiao',syncCode),p,{merge:true})
-    .then(function(){if(!petWT)petDirty=false;})
+    .then(function(){if(!petWT)petDirty=false;lsSet('catLink',syncCode);var r=petData[me];if(r&&sent>(+r.b||0)){r.b=sent;lsSet('catV1',JSON.stringify(petData));}})
     .catch(function(e){console.error('pet write error',e);});
 }
 // 雲端有變：對方的紀錄直接換；自己的還沒寫上去就先不收
+// 打開時第一次收到自己的紀錄：
+//   這支手機從來沒跟這個同步代碼連過（新手機、先在本機玩過）→ 兩份合在一起
+//   這支手機有改過還沒傳上去，而且雲端從那之後沒被別支手機改過（例如沒網路時餵的）→ 用這支手機的，等一下傳上去
+//   其他 → 一律以雲端為準（別支手機吃掉的零食不會又跑回來）
 function petFromRemote(raw){
   var me=petWho();
   ['syue','ling'].forEach(function(u){
@@ -3078,7 +3084,14 @@ function petFromRemote(raw){
     var rr;try{rr=petClean(JSON.parse(s));}catch(e){return;}
     if(u===me){
       if(petDirty)return;
-      if(!petSynced&&petData[u]&&petData[u].d){petData[u]=petMerge(petData[u],rr);return;}
+      if(!petSynced&&petData[u]&&petData[u].d){
+        var linked=lsGet('catLink')===syncCode;lsSet('catLink',syncCode);
+        // 舊版存的（沒有 u）＝以前就同步過的手機，直接用雲端的
+        if(!linked&&(+petData[u].u||0)>0){var mg=petMerge(petData[u],rr);mg.b=+rr.u||0;mg.u=Date.now();petData[u]=mg;return;}
+        var lo=petData[u],lb=+lo.b||0;
+        if((+lo.u||0)>lb&&(+rr.u||0)<=lb)return;
+      }
+      lsSet('catLink',syncCode);rr.b=+rr.u||0;
     }
     petData[u]=rr;
   });
