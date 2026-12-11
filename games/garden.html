@@ -628,7 +628,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=flora-20261207"></script>
-<script src="garden3d.js?v=scene5-fuji-20261211"></script>
+<script src="garden3d.js?v=scene5-clean-20261211"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -1153,10 +1153,10 @@ var LD={data:0,lib:0,scene:0,pets:0,no3d:0,shown:.04,at:Date.now(),t0:Date.now()
 function phaseNow(){var t=new Date(),h=t.getHours()+t.getMinutes()/60;return h>=5.5&&h<16.5?'day':h>=16.5&&h<19?'eve':'night';}
 function ldToday(){
   var el=$('ldToday');if(!el||LD.done)return;
-  var d=today(),q=d.split('-'),w=weatherOf(d),wt=w==='rain'||w==='snow',ph=phaseNow(),wd='日一二三四五六'.charAt(new Date(Date.UTC(+q[0],+q[1]-1,+q[2])).getUTCDay()),sp=special(d),n=LD.data?unread():0,b=n?newestMail():null;
+  var d=today(),q=d.split('-'),w=weatherOf(d),wt=w==='rain'||w==='snow',wb=wet(d)&&d>=WX_START,ph=phaseNow(),wd='日一二三四五六'.charAt(new Date(Date.UTC(+q[0],+q[1]-1,+q[2])).getUTCDay()),sp=special(d),n=LD.data?unread():0,b=n?newestMail():null;
   var wxLine=isXmasSnow(d)?WX.snow+'（聖誕節限定）':(wxMode()==='live'&&liveWx&&liveWx.w?esc(wxCfg().city)+'・'+WX[w]+(liveWx.temp!=null?' '+Math.round(liveWx.temp)+'°C':''):WX[w]);
   el.innerHTML='<div class="ld-date">'+md(d)+'（'+wd+'）・'+SEASONN[seasonOf(d)]+'</div><div class="ld-wx">'+wxLine+'・'+{day:'白天',eve:'傍晚',night:'晚上'}[ph]+'</div>'+
-    '<div class="ld-play">'+(function(){var hh=(holidayOf(d)||{}).h,t=hh==='nye'&&ph==='night'?'一起坐在樹屋上看煙火 🎆':hh==='moon'&&ph!=='day'?'一起坐在野餐墊上吃月餅、賞月 🥮':hh==='xmas'?'下雪了，聖誕樹下有禮物 🎁':'';return t?t+'<br>':'';})()+({day:wt?'遊樂區搭起涼亭，可以喝咖啡、吃甜點 ☕':'遊樂區有溜滑梯和盪鞦韆 🛝',eve:'長椅搬出來了，一起看夕陽 🌇',night:w==='rain'?'營火上搭起天幕，一起烤棉花糖 🔥':'營火升起來了，可以烤棉花糖 🔥'}[ph])+(wt&&d>=WX_START?'<br>植物都喝到水，自己長了一點 🌱':'')+'</div>'+
+    '<div class="ld-play">'+(function(){var hh=(holidayOf(d)||{}).h,t=hh==='nye'&&ph==='night'?'一起坐在樹屋上看煙火 🎆':hh==='moon'&&ph!=='day'?'一起坐在野餐墊上吃月餅、賞月 🥮':hh==='xmas'?'下雪了，聖誕樹下有禮物 🎁':'';return t?t+'<br>':'';})()+({day:wt?'遊樂區搭起涼亭，可以喝咖啡、吃甜點 ☕':'遊樂區有溜滑梯和盪鞦韆 🛝',eve:'長椅搬出來了，一起看夕陽 🌇',night:w==='rain'?'營火上搭起天幕，一起烤棉花糖 🔥':'營火升起來了，可以烤棉花糖 🔥'}[ph])+(wb?(wt?'<br>植物都喝到水，自己長了一點 🌱':'<br>今天稍早有下雨，植物都喝到水了 🌱'):'')+'</div>'+
     (sp.length?'<div class="ld-sp">'+esc(sp.map(function(o){return o.e+' '+o.t;}).join('・'))+'</div>':'')+
     (b?'<div class="ld-mail">💌 '+NAMES[b.from]+(n>1?'寄了 '+n+' 封信給你':'寄了一封信給你')+'</div>':'');
 }
@@ -1396,7 +1396,7 @@ var WX_CITIES=[
   {name:'澎湖縣',lat:23.5711,lon:119.5793}
 ];
 var WX_DEF=WX_CITIES[0],WX_CACHE_KEY='gardenLiveWx',liveWx=null,wxBusy=false;
-try{var _wc=JSON.parse(localStorage.getItem(WX_CACHE_KEY)||'null');if(_wc&&_wc.w&&Date.now()-(+_wc.at||0)<3600000)liveWx=_wc;}catch(e){}
+try{var _wc=JSON.parse(localStorage.getItem(WX_CACHE_KEY)||'null');if(_wc&&_wc.w&&('wet' in _wc)&&Date.now()-(+_wc.at||0)<3600000)liveWx=_wc;}catch(e){}
 function isXmasSnow(day){return /-12-2[45]$/.test(String(day||''));}
 function wxCfg(){
   var c=(D&&D.wxCfg)||{};
@@ -1447,6 +1447,7 @@ function weatherOf(day){
 function wet(day){
   if(isXmasSnow(day))return true;
   if(day===today()&&wxMode()==='auto'){var aw=dateWeatherOf(day);return aw==='rain'||aw==='snow';}
+  if(day===today()&&wxMode()==='live'&&liveWx&&liveWx.day===day&&(liveWx.wet==='rain'||liveWx.wet==='snow'))return true;
   var log=(D&&D.wxLog&&D.wxLog[day])||'';
   if(log==='rain'||log==='snow')return true;
   var w=weatherOf(day);return w==='rain'||w==='snow';
@@ -1460,20 +1461,36 @@ function recordWxLog(day,w){
 function fetchLiveWx(force,cb){
   if(wxMode()!=='live'){if(cb)cb(null);return;}
   var cfg=wxCfg(),day=today();
-  if(!force&&liveWx&&liveWx.w&&liveWx.day===day&&liveWx.city===cfg.city&&Math.abs((+liveWx.lat||0)-cfg.lat)<.02&&Math.abs((+liveWx.lon||0)-cfg.lon)<.02&&Date.now()-(+liveWx.at||0)<600000){
-    recordWxLog(day,liveWx.w);if(cb)cb(liveWx);return;
+  if(!force&&liveWx&&liveWx.w&&('wet' in liveWx)&&liveWx.day===day&&liveWx.city===cfg.city&&Math.abs((+liveWx.lat||0)-cfg.lat)<.02&&Math.abs((+liveWx.lon||0)-cfg.lon)<.02&&Date.now()-(+liveWx.at||0)<600000){
+    recordWxLog(day,liveWx.wet||liveWx.w);if(cb)cb(liveWx);return;
   }
   if(wxBusy&&!force){if(cb)cb(liveWx);return;}
   wxBusy=true;
-  var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(cfg.lat.toFixed(4))+'&longitude='+encodeURIComponent(cfg.lon.toFixed(4))+'&current=weather_code,temperature_2m&timezone=auto';
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(cfg.lat.toFixed(4))+'&longitude='+encodeURIComponent(cfg.lon.toFixed(4))+'&current=weather_code,temperature_2m,precipitation&hourly=weather_code,precipitation&forecast_days=1&timezone=auto';
   var ctrl=typeof AbortController!=='undefined'?new AbortController():null,tm=ctrl?setTimeout(function(){ctrl.abort();},8000):0;
   fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){if(!r.ok)throw new Error('wx '+r.status);return r.json();}).then(function(j){
     clearTimeout(tm);wxBusy=false;
     var cur=j&&j.current;if(!cur||cur.weather_code==null)throw new Error('wx empty');
     var code=+cur.weather_code,w=wmoToWx(code),temp=cur.temperature_2m!=null?Math.round(+cur.temperature_2m*10)/10:null;
-    liveWx={city:cfg.city,lat:cfg.lat,lon:cfg.lon,code:code,w:w,temp:temp,at:Date.now(),day:today()};
+    // 同步檢查今天 00:00 到目前小時為止有沒有下過雨／下雪（早上淋過雨、下午停雨也能自動澆花）
+    var dayWet=(w==='rain'||w==='snow')?w:((+cur.precipitation||0)>=.1?'rain':''),rainSum=0;
+    var hr=j&&j.hourly,ct=String(cur.time||''),cDay=ct.slice(0,10)||today(),cHour=ct.length>=13?+ct.slice(11,13):new Date().getHours();
+    if(hr&&Array.isArray(hr.time)){
+      for(var i=0;i<hr.time.length;i++){
+        var ts=String(hr.time[i]||'');
+        if(ts.slice(0,10)!==cDay)continue;
+        var hh=+ts.slice(11,13);if(isFinite(hh)&&hh>cHour)continue;
+        var hp=+(hr.precipitation&&hr.precipitation[i])||0;
+        if(hp>0)rainSum+=hp;
+        var hc=hr.weather_code&&hr.weather_code[i],hw=hc!=null?wmoToWx(hc):'';
+        if(hw==='snow')dayWet='snow';
+        else if((hw==='rain'||hp>=.1)&&dayWet!=='snow')dayWet='rain';
+      }
+    }
+    rainSum=Math.round(rainSum*10)/10;
+    liveWx={city:cfg.city,lat:cfg.lat,lon:cfg.lon,code:code,w:w,temp:temp,wet:dayWet,rainSum:rainSum,at:Date.now(),day:today()};
     try{localStorage.setItem(WX_CACHE_KEY,JSON.stringify(liveWx));}catch(e){}
-    recordWxLog(today(),w);
+    recordWxLog(today(),dayWet||w);
     ldToday();
     if(started){paint();ambient();}
     if(cb)cb(liveWx);
@@ -2298,7 +2315,7 @@ function paintHere(){
   var xmas=isXmasSnow(d),liveOn=wxMode()==='live'&&!xmas&&liveWx&&liveWx.w,cfg=wxCfg();
   var wxLbl=liveOn&&liveWx.temp!=null?(wl+' '+Math.round(liveWx.temp)+'°'):(sn.charAt(0)+'・'+wl);
   var wxTitle=xmas?(sn+'・下雪（聖誕節限定）'):liveOn?(cfg.city+'・'+wmoText(liveWx.code)+(liveWx.temp!=null?' '+Math.round(liveWx.temp)+'°C':'')+'（即時連動）'):(sn+'・'+wl);
-  if(wb)wxTitle+='・植物成長 +'+RAIN;
+  if(wb)wxTitle+=(w!=='rain'&&w!=='snow'?'・今天稍早有下雨':'')+'・植物成長 +'+RAIN;
   if(!two)top='<div class="solo"><b>🌱 一個人的花園</b><span>在班表設定同步代碼，就能和另一半一起種</span></div>';
   else{var on=Date.now()-(+D.here[op]||0)<50000,k=usedBy(op,d);top='<button class="feedbtn '+(on?'on':op)+'" data-feed><span class="who '+op+'">'+NAMES[op]+'</span><span class="ft">'+(on?'也在花園裡 🌱':k?'今天澆了 '+k+' 滴水 💧':'今天還沒來澆水')+'</span><span class="arr" aria-hidden="true">›</span></button>';}
   var tiles=qtile('data-wxt',weatherIcon(w),wxLbl,'wxt '+w,wb?'+'+RAIN:'',wxTitle)+
@@ -2329,7 +2346,7 @@ function openWxCard(){
     box.innerHTML='<h2>☀️ 花園天氣</h2>'+
       '<div class="wx-box"><div class="wx-main"><div class="wx-now">'+weatherIcon(w)+'<div><b>'+esc(mainTxt)+'</b><small>'+esc(subTxt)+'</small></div></div>'+
       (cfg.mode==='live'?'<button class="wx-ref" data-ref>'+(wxBusy?'更新中…':'🔄 更新')+'</button>':'')+'</div>'+
-      (wb?'<p class="wx-sub">🌧️ 今天有下雨／下雪，花園裡成長中的植物都自動成長 +'+RAIN+' 點！</p>':'')+
+      (wb?'<p class="wx-sub">'+(w!=='rain'&&w!=='snow'?'🌧️ 今天稍早有下雨'+(liveWx&&liveWx.rainSum>=.1?'（累積 '+liveWx.rainSum+' mm）':'')+'，花園裡成長中的植物都自動喝到水 +'+RAIN+' 點！':'🌧️ 今天有下雨／下雪，花園裡成長中的植物都自動成長 +'+RAIN+' 點！')+'</p>':'')+
       '</div>'+
       '<div class="wx-mode"><button data-mode="live" class="'+(cfg.mode==='live'?'on':'')+'">☀️ 連動真實天氣</button><button data-mode="auto" class="'+(cfg.mode==='auto'?'on':'')+'">🌈 花園預設天氣</button></div>'+
       (cfg.mode==='live'?'<div class="wx-cities">'+cities+'</div>':'')+
@@ -2721,7 +2738,7 @@ function state3d(){
     out.push({id:p.id,sp:p.sp,rot:+p.rot||0,stage:g.stage,r:g.r,frac:hi>lo?Math.max(0,Math.min(1,(g.r-lo)/(hi-lo))):1,name:p.name||SP[p.sp].name,ready:g.stage===4,thirsty:g.stage<4&&thirsty(p),watered:!!+(((p.w||{})[me]||{})[today()]),ws:!!+(((p.w||{}).syue||{})[today()]),wl:!!+(((p.w||{}).ling||{})[today()]),duo:!!(cloud&&op),pest:pe?pe.kind:null,pkey:pe?pe.key:null});
   }
   var sp=special(today());
-  return {pos:pos,outfit:D.outfit||{},look:D.look||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:FLORA_PREVIEW?'sunny':weatherOf(today()),season:FLORA_PREVIEW?PREVIEW_SEASON:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
+  return {pos:pos,outfit:D.outfit||{},look:D.look||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:FLORA_PREVIEW?'sunny':weatherOf(today()),wetToday:!FLORA_PREVIEW&&wet(today())&&today()>=WX_START,season:FLORA_PREVIEW?PREVIEW_SEASON:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
 }
 function start3d(){
   var box=$('g3');
@@ -3240,7 +3257,7 @@ function openPlant(id){
     box.innerHTML=navHtml(nav,id)+
       '<div class="pc-head"><div class="pc-art">'+art(p.sp,g.stage)+'</div><div class="pc-title"><h2>'+esc(p.name||S0.name)+'</h2><div class="pc-chips">'+(p.name?'<span>'+esc(S0.name)+'</span>':'')+'<span class="'+(g.stage===4?'ready':'')+'">'+esc(stageName(p,g))+'</span>'+seasonChip(p.sp)+'</div><div class="pc-by">'+md(dayOf(p.at))+' '+NAMES[p.by]+'種的</div></div></div>'+
       '<div class="pc-box"><div class="pc-row"><b>🌱 成長</b><span>'+Math.min(g.pts,g.need)+' / '+g.need+' 點</span></div><div class="bar big"><i style="width:'+Math.round(g.r*100)+'%"></i></div>'+steps+(g.rain?'<div class="pc-note">🌧️ 淋雨自己長了 '+g.rain*RAIN+' 點</div>':'')+'</div>'+
-      '<div class="pc-box"><div class="pc-row"><b>💧 今天</b><span>兩個人都澆，多長 '+TOGETHER+' 點</span></div><div class="pc-ws"><span class="pc-w'+(a?' on':'')+'">學 💧'+a+'</span><span class="pc-w'+(b?' on':'')+'">綾 💧'+b+'</span>'+(both?'<span class="pc-w both">✨ +'+TOGETHER+'</span>':'')+(wt?'<span class="pc-w rain">'+(weatherOf(today())==='snow'?'❄️':'🌧️')+' +'+RAIN+'</span>':'')+'</div></div>'+
+      '<div class="pc-box"><div class="pc-row"><b>💧 今天</b><span>兩個人都澆，多長 '+TOGETHER+' 點</span></div><div class="pc-ws"><span class="pc-w'+(a?' on':'')+'">學 💧'+a+'</span><span class="pc-w'+(b?' on':'')+'">綾 💧'+b+'</span>'+(both?'<span class="pc-w both">✨ +'+TOGETHER+'</span>':'')+(wt?'<span class="pc-w rain">'+((weatherOf(today())==='snow'||(liveWx&&liveWx.wet==='snow')||(D.wxLog&&D.wxLog[today()]==='snow'))?'❄️':'🌧️')+' +'+RAIN+'</span>':'')+'</div></div>'+
       (g.stage<4&&thirsty(p)?'<div class="sh-warn">好幾天沒人澆水，口渴了…</div>':'')+(pe?'<div class="sh-pest">'+PESTS[pe.kind].e+' 有'+PESTS[pe.kind].name+'在啃葉子！先抓走才能澆水</div>':'')+
       (g.stage===4?comboHtml(id):'')+hintHtml(plantHints(id))+(g.stage===4?spInfo(p.sp):'')+
       (naming?'<div class="sh-name"><input id="nmIn" maxlength="10" placeholder="幫它取名字" value="'+esc(p.name||'')+'"><button data-save>好</button></div>':'')+

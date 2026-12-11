@@ -2484,7 +2484,7 @@ var Garden3D=(function(){
       for(var dr=0;dr<2;dr++){var rp=new T.Mesh(new T.RingGeometry(.16,.215,24),new T.MeshBasicMaterial({color:'#FFFFFF',transparent:true,opacity:.38,depthWrite:false}));rp.rotation.x=-Math.PI/2;rp.position.y=.028;rp.userData={dyn:true,duck:duck,ph:dr*.5+dk*.25};scene.add(rp);duckRipples.push(rp);}
     }
     // 隨風輕搖的立體草叢（單一 InstancedMesh 批次繪製）
-    addGrassTufts(EM,pond);
+    // 保留柔和手繪水彩草地底紋（不放雜亂立體細草，讓中央花園花圃與角色更清爽）
     // 草地上的立體五瓣小花簇、溪邊卵石與嫩草叢
     var flG=new T.Group();flG.userData.still=true;scene.add(flG);
     for(var j=0;j<50;j++){
@@ -6713,8 +6713,8 @@ var Garden3D=(function(){
         p.coll.userData=s?{plant:s.id}:{slot:i};
       }
       p.sc=s&&s.stage>0?(.9+.1*(s.frac||0))*(p.sz||1):1;
-      // 今天有人澆過水（或正在下雨）：土是濕的，顏色深一點
-      p.wetT=p.on&&(wx.w==='rain'||!!(s&&(s.ws||s.wl||s.watered)))?1:0;
+      // 今天有人澆過水（或正在下雨／今天稍早下過雨）：土是濕的，顏色深一點
+      p.wetT=p.on&&(wx.w==='rain'||wx.w==='snow'||!!st.wetToday||!!(s&&(s.ws||s.wl||s.watered)))?1:0;
       if(s&&(s.rot||0)!==(p.rot||0)){p.rot=s.rot||0;spinTo(p.holder,p.rot*ROT);}
       p.holder.rotation.z=s&&s.thirsty?.17:0;p.thirsty=!!(s&&s.thirsty);
       setPest(p,s&&s.pest,s&&s.pkey);
