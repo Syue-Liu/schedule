@@ -319,6 +319,13 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 .fr-btn{margin-top:0;margin-bottom:10px;}
 .fr-btn2{width:100%;padding:12px;background:var(--paper);color:var(--t2);border:var(--lw2) solid var(--ink);border-radius:14px;font-size:14px;cursor:pointer;}
 .fr-btn2:active{background:var(--press);}
+.gc-steps{text-align:left;margin:0 0 14px;padding-left:22px;font-size:13.5px;line-height:1.7;color:var(--t);}
+.gc-steps li{margin-bottom:8px;}
+.gc-steps span{display:block;font-size:12px;color:var(--t2);line-height:1.6;margin-top:2px;}
+.gc-steps a{color:var(--t);}
+.gc-steps code,.gc-note code{background:var(--press);padding:1px 5px;border-radius:5px;font-size:12px;}
+.gc-note{font-size:12px;color:var(--t2);line-height:1.7;text-align:left;margin:12px 0 18px;}
+.fr-btn:disabled{opacity:.55;}
 
 /* ── 頁尾小插圖：寵物設施（貓跳台、玩具、飯碗、企鵝的冰屋和水池）；寵物去休息時才會出現在這裡 ── */
 .scene{max-width:380px;margin:4px auto 0;padding:0 14px;}
@@ -2292,11 +2299,12 @@ document.getElementById('bs').onclick=function(){
   document.getElementById('backOverview').onclick=function(){setMode('');closeOv('ovS');render();toast('已切換為總表瀏覽');};
   var syncHtml='<div class="sync-div"><div class="sync-title">☁️ 雲端同步</div>';
   if(!FIREBASE_READY){syncHtml+='<div class="sync-sub" style="color:#D85A30;">目前無法連線同步，仍可在本機新增班表。</div>';}
-  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
+  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div><button class="fr-btn2" id="gcalBtn" style="margin:4px 0 16px">📅 同步到 Google 行事曆</button>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
   syncHtml+='</div>';body.insertAdjacentHTML('beforeend',syncHtml);
   if(FIREBASE_READY){
     if(cloudOn())document.getElementById('cpCodeBtn').onclick=function(){copyText(syncCode);toast('✓ 已複製代碼 '+syncCode);};
     if(cloudOn())document.getElementById('cpLinkBtn').onclick=function(){copyText(joinLink());toast('✓ 已複製加入連結');};
+    if(cloudOn())document.getElementById('gcalBtn').onclick=function(){closeOv('ovS');showGcalGuide();};
     document.getElementById('syncJoinBtn').onclick=function(){var v=normalizeCode(document.getElementById('syncInp').value);if(v.length<2){document.getElementById('syncWarn').textContent='代碼至少 2 位';return;}applySyncCode(v);closeOv('ovS');toast('✓ 已切換到代碼 '+v);};
   }
   document.getElementById('ovS').className='ov on';
@@ -2324,6 +2332,33 @@ function showJoinPrompt(){
   };
   document.getElementById('frLocal').onclick=function(){lsSet('skipJoin','1');close();toast('之後可在 ⚙️ 輸入同步代碼');};
   document.getElementById('frInp').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('frJoin').click();});
+}
+
+// 同步到 Google 行事曆：用 Google Apps Script（在自己的 Google 帳號裡跑），每 10 分鐘把雲端的班表寫進「我們的班表」行事曆
+// 程式在 gcal/Code.js，打開這頁先抓下來、填好同步代碼，按「複製」時直接複製（iPhone 要在點的當下複製）
+function showGcalGuide(){
+  var box=document.getElementById('frBox'),ov=document.getElementById('frOv'),code=null;
+  ov.style.display='flex';ov.style.alignItems='flex-start';ov.style.overflowY='auto';
+  fetch('gcal/Code.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){
+    code=t.replace('__SYNC_CODE__',syncCode).replace('__PROJECT__',FIREBASE_CONFIG.projectId).replace('__API_KEY__',FIREBASE_CONFIG.apiKey);
+    var b=document.getElementById('gcCopy');if(b)b.disabled=false;
+  }).catch(function(){var w=document.getElementById('gcWarn');if(w)w.textContent='程式碼載入失敗，確認網路後重新打開';});
+  box.innerHTML='<div class="fr-icon" style="margin:6px 0 10px">📅</div><div class="fr-t">同步到 Google 行事曆</div>'+
+    '<div class="fr-s" style="margin-bottom:14px">設定一次，之後每 10 分鐘自動把兩個人的班別、共同休假和行程，放進 Google 行事曆的「'+'我們的班表'+'」。班表沒開著也會更新。</div>'+
+    '<ol class="gc-steps">'+
+      '<li>按下面的「複製程式碼」（已經填好你們的同步代碼 <b>'+syncCode+'</b>）</li>'+
+      '<li><b>用電腦</b>打開 <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>，按「新專案」，把裡面原本的字全部刪掉、貼上，按 💾 儲存</li>'+
+      '<li>上方的函式選 <code>setup</code>，按「▶ 執行」，照畫面允許存取<br><span>看到「Google 尚未驗證這個應用程式」：按「進階」→「前往…（不安全）」→「允許」。這是你自己帳號裡的程式，只有你能用</span></li>'+
+      '<li>打開 Google 行事曆，會多一個「我們的班表」🎉</li>'+
+      '<li>想讓對方也看到：Google 行事曆「我們的班表」旁的 ⋮ →「設定和共用」→「與特定使用者共用」→ 加對方的 Gmail（一個人設定就好）</li>'+
+    '</ol>'+
+    '<div class="sync-warn" id="gcWarn" style="min-height:0;margin:0 0 8px"></div>'+
+    '<button class="fr-btn" id="gcCopy" disabled>📋 複製程式碼</button>'+
+    '<button class="fr-btn2" id="gcClose">關閉</button>'+
+    '<div class="gc-note">只會動「我們的班表」這個行事曆，不會改到你其他的行程。是單向的：班表改了，最晚約 10 分鐘 Google 行事曆跟著變；在 Google 行事曆改的不會回到班表。想停止：同一個專案選 <code>stop</code> 執行。</div>';
+  function close(){ov.style.display='none';ov.style.alignItems='';ov.style.overflowY='';}
+  document.getElementById('gcClose').onclick=close;
+  document.getElementById('gcCopy').onclick=function(){if(!code){toast('程式碼還在載入，等一下再按');return;}copyText(code);toast('✓ 已複製程式碼，到 script.google.com 貼上');};
 }
 
 function showSyncSetup(){
