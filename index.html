@@ -226,6 +226,26 @@ button.sc{font-family:inherit;color:var(--t);}
 /* 自訂行程：某天的行程列表＋新增／編輯表單 */
 .day-info{margin:0 14px 10px;padding:10px 12px;border-radius:16px;background:var(--paper2);display:flex;flex-wrap:wrap;gap:6px;}
 .ev-item{cursor:pointer;}
+.upc{margin:14px 10px 0;padding:12px 12px 4px;background:var(--paper);border:var(--lw) solid var(--ink);border-radius:20px;box-shadow:0 3px 0 var(--ink);}
+.upc[hidden]{display:none;}
+.upc.soon{background:linear-gradient(180deg,#FFF9E6,#FDF2D2);}
+.upc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 10px;font-size:15px;color:var(--t);}
+.upc-h small{font-size:12px;color:var(--t3);white-space:nowrap;}
+.upc-it{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;margin:0 0 8px;border:var(--lw2) solid var(--ink);border-radius:14px;background:#FFFCF6;text-align:left;font:inherit;color:var(--t);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.upc-it:active{transform:scale(.98);}
+.upc-d{flex:none;width:40px;text-align:center;line-height:1.15;}
+.upc-d b{display:block;font-size:19px;font-weight:normal;}
+.upc-d span{font-size:10.5px;color:var(--t2);white-space:nowrap;}
+.upc-e{flex:none;width:24px;font-size:20px;text-align:center;}
+.upc-mn{flex:1;min-width:0;}
+.upc-t{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.upc-m{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;}
+.upc-m span:last-child{overflow:hidden;text-overflow:ellipsis;}
+.upc-who{flex:none;padding:0 7px;border-radius:999px;font-size:11px;line-height:18px;}
+.upc-cd{flex:none;padding:3px 9px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFFCF6;font-size:12px;white-space:nowrap;}
+.upc-cd.now{background:var(--ling-bg);color:var(--ling-t);}
+.upc-empty{padding:4px 0 12px;font-size:13px;color:var(--t3);text-align:center;}
+.upc-more{display:block;width:100%;margin:0 0 8px;padding:7px;border:var(--lw2) dashed var(--ink);border-radius:14px;background:transparent;font:inherit;font-size:13px;color:var(--t2);cursor:pointer;}
 .ev-item:active{transform:scale(.97);}
 .ev-item.ro{cursor:default;}
 .ev-emoji{font-size:22px;width:28px;text-align:center;flex-shrink:0;}
@@ -1041,6 +1061,8 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
   </div>
   <input type="file" id="photoInp" accept="image/*" hidden>
 </div>
+<!-- 7 天內的行程：提前提醒（沒有就不出現） -->
+<div class="upc soon" id="soon" hidden></div>
 
 <!-- Expandable legend -->
 <div class="lgd-wrap">
@@ -1062,6 +1084,8 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
   <div class="cg" id="cg"></div>
 </div>
 <div class="sm" id="sm"></div>
+<!-- 下個月的行程預覽（不含班別） -->
+<div class="upc" id="upc"></div>
 <div class="ht"><span id="hintText"></span></div>
 <!-- 頁尾小插圖：三隻寵物的家（點左邊貓跳台開貓咪、中間狗屋開薩摩耶、右邊冰屋開企鵝的狀態卡） -->
 <div class="scene" id="scene" role="button" aria-label="寵物狀態">
@@ -1264,7 +1288,7 @@ function isOff(uid,idx){var s=shifts(uid)[idx-1];return !!(isEnabledShift(s)&&s.
 function isOffAt(uid,idx){var s=shifts(uid)[idx-1];return !!(isEnabledShift(s)&&s.off);}
 
 var tT;
-function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.className='toast on';clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';},2400);}
+function toast(msg,ms){var t=document.getElementById('toast');t.textContent=msg;t.className='toast on';clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';},ms||2400);}
 function setDot(state){var d=document.getElementById('syncDot');d.className='sdot'+(state?' '+state:'');}
 function genCode(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';var c='';for(var i=0;i<8;i++)c+=chars[Math.floor(Math.random()*chars.length)];return c;}
 function safeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -1331,7 +1355,7 @@ function startListener(code){
       var sig=docSig(raw);
       if(sig!==lastDocSig){lastDocSig=sig;isRemoteUpdate=true;readRemoteDocData(raw);saveLocalOnly();render();isRemoteUpdate=false;}
     }
-    petFromRemote(raw);
+    petFromRemote(raw);armSoon();
     // 雲端還沒有行程：把這支手機之前加的行程傳上去
     if((!raw||raw.events===undefined)&&Object.keys(calEvents).length)uploadAllEvents();
     setDot('ok');
@@ -1607,6 +1631,67 @@ function findNextCommonRest(){
   return null;
 }
 
+/* ── 首頁：🔔 快到了（7 天內的行程，提前提醒）＋ 📅 下個月預覽；只有行程、不含班別，過了的不顯示 ── */
+var SOON_DAYS=7,upcOpen=false;
+// from～to 每天有哪些行程：同一次（好幾天的、每年的）只算一筆
+function evOccList(from,to){
+  var out=[],seen={};
+  for(var day=from,i=0;day<=to&&i<400;day=addDays(day,1),i++){
+    var p=evParts(day);
+    eventsOn(p.y,p.m,p.d).forEach(function(e){
+      var os=evOccStart(e,day),k=os+'|'+e.id;if(!os||seen[k])return;seen[k]=1;
+      var span=evSpan(e);out.push({e:e,os:os,span:span,last:addDays(os,span)});
+    });
+  }
+  return out.sort(function(a,b){return a.os.localeCompare(b.os)||(a.e.time||'').localeCompare(b.e.time||'')||a.e.title.localeCompare(b.e.title);});
+}
+function hm2min(t){return +t.slice(0,2)*60+ +t.slice(3,5);}
+// 已經過了：最後一天在今天以前；或今天有時間、結束時間已經過了（沒寫結束就當一小時）
+function evOccOver(o){
+  var today=catToday();
+  if(o.last<today)return true;
+  if(o.last>today||!o.e.time)return false;
+  var e=o.e,end=e.etime&&(o.span||e.etime>e.time)?hm2min(e.etime):(o.span?1440:hm2min(e.time)+60),n=new Date();
+  return n.getHours()*60+n.getMinutes()>=end;
+}
+function evOccWhen(o){
+  var today=catToday();
+  if(o.os<today)return '進行中';
+  var n=dayDiff(today,o.os);return n===0?'今天':n===1?'明天':n===2?'後天':n+' 天後';
+}
+function upcItem(o,soon){
+  var e=o.e,w=WHO[e.who]||WHO.both,p=evParts(o.os),dw=DOW[new Date(p.y,p.m-1,p.d).getDay()],today=catToday();
+  var meta=[o.span?evMD(o.os)+'～'+evMD(o.last)+'（'+(o.span+1)+' 天）':'',evTimeText(e)||(o.span?'':'整天'),e.yearly?'每年':''].filter(Boolean).join('・');
+  var go=o.os<today?today:o.os,cd=soon?evOccWhen(o):'';
+  return '<button type="button" class="upc-it" data-go="'+go+'"><div class="upc-d"><b>'+p.d+'</b><span>'+p.m+'月・'+dw+'</span></div><div class="upc-e">'+safeHtml(e.emoji||'📌')+'</div>'+
+    '<div class="upc-mn"><div class="upc-t">'+safeHtml(e.title)+'</div><div class="upc-m"><span class="upc-who" style="background:'+w.bg+';color:'+w.t+'">'+w.label+'</span><span>'+safeHtml(meta)+'</span></div></div>'+
+    (cd?'<span class="upc-cd'+(cd==='今天'||cd==='進行中'?' now':'')+'">'+cd+'</span>':'')+'</button>';
+}
+function soonList(){var t=catToday();return evOccList(t,addDays(t,SOON_DAYS)).filter(function(o){return !evOccOver(o);});}
+function paintUpcoming(){
+  var sEl=document.getElementById('soon'),uEl=document.getElementById('upc');if(!sEl||!uEl)return;
+  var today=catToday(),tp=evParts(today),ny=tp.m===12?tp.y+1:tp.y,nm=tp.m===12?1:tp.m+1,ndim=new Date(ny,nm,0).getDate();
+  // 🔔 快到了
+  var soon=soonList();
+  sEl.hidden=!soon.length;
+  sEl.innerHTML=soon.length?'<div class="upc-h"><span>🔔 快到了</span><small>'+SOON_DAYS+' 天內・'+soon.length+' 個行程</small></div>'+soon.map(function(o){return upcItem(o,true);}).join(''):'';
+  // 📅 下個月預覽
+  var nx=evOccList(evDateStr(ny,nm,1),evDateStr(ny,nm,ndim)).filter(function(o){return !evOccOver(o);}),MAX=5,more=nx.length-MAX;
+  uEl.innerHTML='<div class="upc-h"><span>📅 下個月預覽・'+nm+' 月</span><small>'+(nx.length?nx.length+' 個行程':'')+'</small></div>'+
+    (nx.length?(upcOpen||more<=1?nx:nx.slice(0,MAX)).map(function(o){return upcItem(o,false);}).join('')+(more>1?'<button type="button" class="upc-more" id="upcMore">'+(upcOpen?'收起來':'再看 '+more+' 個')+'</button>':'')
+      :'<div class="upc-empty">'+nm+' 月還沒有行程</div>');
+  [sEl,uEl].forEach(function(box){box.querySelectorAll('.upc-it').forEach(function(b){b.onclick=function(){var q=evParts(b.getAttribute('data-go'));showDaySheet(q.y,q.m,q.d,!calMode);};});});
+  var mb=document.getElementById('upcMore');if(mb)mb.onclick=function(){upcOpen=!upcOpen;paintUpcoming();};
+}
+// 一天提醒一次：打開班表時，7 天內有行程就跳通知
+var soonArmed=false;
+function armSoon(){if(soonArmed)return;soonArmed=true;setTimeout(soonToast,2200);setInterval(paintUpcoming,300000);}
+function soonToast(){
+  var t=catToday();if(lsGet('soonToastDay')===t)return;
+  var soon=soonList();if(!soon.length)return;
+  var o=soon[0];lsSet('soonToastDay',t);
+  toast('🔔 '+(soon.length>1?SOON_DAYS+' 天內有 '+soon.length+' 個行程，最近：':'')+(o.e.emoji?o.e.emoji+' ':'')+o.e.title+'（'+evOccWhen(o)+(o.e.time&&o.os>=t?' '+o.e.time:'')+'）',4800);
+}
 function renderNextCard(){
   var nxt=findNextCommonRest();
   var card=document.getElementById('nxtCard');
@@ -2096,6 +2181,7 @@ function render(){
   document.getElementById('ml').textContent=curY+'年'+curM+'月';
   renderLegendPanels();
   renderNextCard();
+  paintUpcoming();
   var cg=document.getElementById('cg');cg.innerHTML='';
   // 只有換月份那次加動畫 class；之後點日期重畫時要拿掉，不然每次都整片重彈
   cg.classList.remove('in-next','in-prev','in-pop');
@@ -4241,7 +4327,7 @@ function petInit(){
   // 一律載入 Firebase：本機模式的新手機也能在設定裡輸入同步代碼加入
   initFirebase().then(function(){
     if(cloudOn()){startListener(syncCode);return;}
-    setDot('');
+    setDot('');armSoon();
     // 連不上雲端：寵物先用這支手機的資料
     if(!petSynced){petSynced=true;petReady();}
     if(FIREBASE_READY&&lsGet('skipJoin')!=='1')showJoinPrompt();
