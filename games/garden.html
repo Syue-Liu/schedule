@@ -628,7 +628,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=flora-20261207"></script>
-<script src="garden3d.js?v=pets-20261207"></script>
+<script src="garden3d.js?v=scene5-fuji-20261211"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -1189,7 +1189,8 @@ function merge(a,b){for(var k in b){var v=b[k];if(v&&typeof v==='object'&&!Array
 function obj(k,v){var o={};o[k]=v;return o;}
 
 /* ── 讀寫：雲端（兩支手機同步）或這支手機 ── */
-var FLORA_PREVIEW=/[?&]preview=(flora|cat|pg|dg)/.test(location.search);
+var FLORA_PREVIEW=/[?&]preview=(flora|decor|cat|pg|dg)/.test(location.search);
+var DECOR_PREVIEW=/[?&]preview=decor/.test(location.search);
 var PET_PREVIEW=(location.search.match(/[?&]preview=(cat|pg|dg)/)||[])[1]||'';
 var PREVIEW_SEASON=(location.search.match(/[?&]season=(spring|summer|autumn|winter)/)||[])[1]||'spring';
 function startFloraPreview(){
@@ -1198,6 +1199,15 @@ function startFloraPreview(){
   var trs=['cherry','wisteria','maple','orange','ginkgo','willow','pine','bamboo','palm','goldshower','jacaranda','apple'];
   fls.forEach(function(sp,i){var id='pf'+i,nd=(SP[sp]&&SP[sp].need)||14;D.plants[id]={id:id,sp:sp,slot:i,at:now-864e5*5,by:'syue',w:{syue:{'2026-04-01':nd}}};});
   trs.forEach(function(sp,i){var id='pt'+i,nd=(SP[sp]&&SP[sp].need)||50;D.plants[id]={id:id,sp:sp,slot:0,at:now-864e5*(20+i),done:now-864e5*(10+i),by:i%2?'ling':'syue',w:{syue:{'2026-03-01':nd}}};});
+  if(DECOR_PREVIEW){
+    [
+      ['arch',-3.1,4.9,0],['lantern',-1.4,5.4,0],['mailbox',1.7,5.2,0],['fountain',-5.9,2.1,0],
+      ['well',5.9,-1.8,0],['picnic',-4.3,3.3,0],['bench',3.4,4.5,0],['lights',.2,-5.6,0],
+      ['swingchair',4.8,-4.5,0],['tent',-6.8,-1.3,0],['doghouse',-5.1,-3.1,0],['piano',5.5,1.8,0],
+      ['mushroom',-2.6,3.7,0],['birdhouse',3.6,-2.9,0],['skylantern',2.4,-5.4,0],['photoframe',6.3,3.7,0],
+      ['stonelantern',-6.2,4.4,0],['flowerbed',2.4,3.7,0]
+    ].forEach(function(d,i){D.decor['pd'+i]={k:d[0],x:d[1],z:d[2],rot:d[3],by:'syue',at:now-1000*(i+1)};});
+  }
   norm();first=false;ready();
 }
 function connect(){
