@@ -2963,7 +2963,8 @@ function petCleanStat(o,t){
 function petClean(o){
   var r=petNewRec();
   if(!o||typeof o!=='object')return r;
-  ['pts','kib','can','fish','squid','tix','u','b'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)r[k]=v;});
+  ['pts','tix','u','b'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)r[k]=v;});
+  BAG_FOODS.forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=-9999)r[k]=Math.round(v);});
   petCleanStat(o,r);
   if(o.acc&&typeof o.acc==='object')Object.keys(o.acc).forEach(function(id){var v=+o.acc[id];if(/^[a-z0-9-]{1,24}$/.test(id)&&isFinite(v)&&v>0)r.acc[id]=Math.floor(v);});
   if(o.eq&&typeof o.eq==='object')Object.keys(o.eq).forEach(function(key){var e=o.eq[key];if(/^(cat|pg|dg)\.(head|neck|back|body|feet|prop|aura|skin)$/.test(key)&&Array.isArray(e)&&typeof e[0]==='string'&&isFinite(+e[1]))r.eq[key]=[e[0].slice(0,24),+e[1]];});
@@ -2989,6 +2990,12 @@ function petClean(o){
 }
 // 這隻寵物在某人紀錄裡的親密度／飽足度／名字：貓在最外層、企鵝在 pg
 function ps(r,k){return k==='cat'?r:r[k];}
+// 零食背包兩個人共用：各自的紀錄只記「自己拿到的減掉自己餵掉的」（可以是負的），背包顯示兩個人加起來
+// 這樣兩支手機各寫各的，不會互相蓋掉
+var BAG_FOODS=['kib','can','fish','squid'];
+function petBag(f){var n=0;['syue','ling'].forEach(function(u){var r=petData[u];if(r)n+=+r[f]||0;});return Math.max(0,n);}
+// 背包數字就地更新（對方餵了、撿到東西時，開著的狀態卡跟著變）
+function petBagPaint(){document.querySelectorAll('#popupCard [data-bag]').forEach(function(b){var f=b.getAttribute('data-bag'),n=petBag(f),x=b.querySelector('.bag-n');if(x)x.textContent='×'+n;if(b.hasAttribute('data-feed'))b.classList.toggle('off',!n);});}
 // 新手機第一次收到雲端資料時：本機先玩到的跟雲端的合在一起，不會蓋掉雲端的點數
 function petMerge(a,b){
   var m=petClean(b);
@@ -3098,7 +3105,7 @@ function petFromRemote(raw){
   lsSet('catV1',JSON.stringify(petData));
   accApply();
   if(!petSynced){petSynced=true;petReady();}
-  else{petCheckLevel();petUpdMark();}
+  else{petCheckLevel();petUpdMark();petBagPaint();}
 }
 // 資料準備好了（本機模式一開始；雲端模式收到第一筆）
 // 小遊戲玩完先把獎勵排在這支手機（gameRewards），回到班表時收進寵物紀錄：飼料加進背包、分數放進排行榜，再照平常同步
@@ -3785,7 +3792,7 @@ function petOpenMenu(p,skills){
     var q=r&&r.d.q,def=q&&petQuestDef(q.id);
     // 從最上面順時針：摸摸、糧食、技能、合體、配件、狀態、睡覺
     btn('data-a="pet"','🐾','摸摸');
-    p.def.foods.forEach(function(f){btn('data-food="'+f+'"'+(r&&r[f]?'':' class="off"'),CAT_ART[f],FOODS[f].name,r?'<span class="n">'+r[f]+'</span>':'');});
+    p.def.foods.forEach(function(f){var n=petBag(f);btn('data-food="'+f+'"'+(r&&n?'':' class="off"'),CAT_ART[f],FOODS[f].name,r?'<span class="n">'+n+'</span>':'');});
     btn('data-a="sk"','✨','技能');btn('data-a="combo"','💞','合體');btn('data-a="game"','🎮','冒險');
     btn('data-a="acc"','🎀','配件',r&&r.tix?'<span class="n hot">'+r.tix+'</span>':'');btn('data-a="info"','📋','狀態');
     btn('data-a="sleep"','💤','睡覺');
@@ -3870,7 +3877,7 @@ function petOpenMenu(p,skills){
 function petFeed(p,food){
   var me=petWho();if(!me){petOpenSheet(p.k);return false;}
   var r=petDay(me),F=FOODS[food],full=petFull(p.k);
-  if(!r[food]){petSay(p,'沒有'+F.name+'了…');toast('完成今日支線、撿寵物找到的東西，就有糧食');return false;}
+  if(!petBag(food)){petSay(p,'沒有'+F.name+'了…');toast('背包沒有'+F.name+'了：完成今日支線、撿寵物找到的東西，就有糧食');return false;}
   if(full>=92){petSay(p,p.def.say.full);petMeow(p);return false;}
   if(p.act||p.pet)return false;
   r[food]--;
@@ -3959,12 +3966,12 @@ function petOpenSheet(k,keep){
   // 照顧：背包（糧食）、親密度
   var care='';
   if(me){
-    care+='<div class="cs-sec"><div class="cs-h"><span>'+USERS[me].label+' 的背包</span><b>點牠吃的就能餵</b></div><div class="cs-bag">'+
-      ['kib','can','fish','squid'].map(function(f){
-        var eats=p.def.foods.indexOf(f)>-1,n=r[f];
-        return '<button class="cs-slot'+(eats?'':' other')+(eats&&!n?' off':'')+'"'+(eats?' data-feed="'+f+'"':' disabled')+'>'+CAT_ART[f]+'<span class="cs-slot-n">'+FOODS[f].name+'</span><b>×'+n+'</b>'+(eats?'<span class="cs-slot-go">餵</span>':'<span class="cs-slot-for">'+(FOODS[f].pet==='pg'?'給企鵝':'給貓狗')+'</span>')+'</button>';
+    care+='<div class="cs-sec"><div class="cs-h"><span>我們的背包</span><b>學和綾一起用・點牠吃的就能餵</b></div><div class="cs-bag">'+
+      BAG_FOODS.map(function(f){
+        var eats=p.def.foods.indexOf(f)>-1,n=petBag(f);
+        return '<button class="cs-slot'+(eats?'':' other')+(eats&&!n?' off':'')+'" data-bag="'+f+'"'+(eats?' data-feed="'+f+'"':' disabled')+'>'+CAT_ART[f]+'<span class="cs-slot-n">'+FOODS[f].name+'</span><b class="bag-n">×'+n+'</b>'+(eats?'<span class="cs-slot-go">餵</span>':'<span class="cs-slot-for">'+(FOODS[f].pet==='pg'?'給企鵝':'給貓狗')+'</span>')+'</button>';
       }).join('')+'</div></div>';
-  }else care+='<div class="cs-sec"><div class="cs-note" style="margin:0">先在上面選你是誰，才看得到你的糧食。</div></div>';
+  }else care+='<div class="cs-sec"><div class="cs-note" style="margin:0">先在上面選你是誰，就能用兩個人一起的背包餵牠。</div></div>';
   care+='<div class="cs-sec"><div class="cs-h"><span>親密度</span></div>';
   ['syue','ling'].forEach(function(u){
     care+='<div class="cs-aff"><span class="cs-who" style="background:var(--'+u+')">'+USERS[u].label+'</span><div class="cs-bar"><i style="width:'+Math.round(aff[u]/mx*100)+'%;background:var(--'+u+')"></i></div><span class="cs-num">'+aff[u]+' ♥'+(fav===u?' 👑':'')+'</span></div>';
