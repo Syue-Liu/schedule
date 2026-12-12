@@ -226,26 +226,49 @@ button.sc{font-family:inherit;color:var(--t);}
 /* 自訂行程：某天的行程列表＋新增／編輯表單 */
 .day-info{margin:0 14px 10px;padding:10px 12px;border-radius:16px;background:var(--paper2);display:flex;flex-wrap:wrap;gap:6px;}
 .ev-item{cursor:pointer;}
-.upc{margin:14px 10px 0;padding:12px 12px 4px;background:var(--paper);border:var(--lw) solid var(--ink);border-radius:20px;box-shadow:0 3px 0 var(--ink);}
+/* 快到了（7 天內提前提醒）＋ 下個月預覽：手帳貼紙風精緻卡片 */
+.upc{position:relative;margin:14px 10px 0;padding:14px 12px 6px;background:linear-gradient(180deg,#FFFCF6 0%,#F8F4EB 100%);border:var(--lw) solid var(--ink);border-radius:22px;box-shadow:0 3px 0 var(--ink);overflow:hidden;}
+.upc::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,#A8D3E6 0 10px,#DCEFF8 10px 20px);border-bottom:1.5px solid var(--ink);}
 .upc[hidden]{display:none;}
-.upc.soon{background:linear-gradient(180deg,#FFF9E6,#FDF2D2);}
-.upc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 10px;font-size:15px;color:var(--t);}
-.upc-h small{font-size:12px;color:var(--t3);white-space:nowrap;}
-.upc-it{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;margin:0 0 8px;border:var(--lw2) solid var(--ink);border-radius:14px;background:#FFFCF6;text-align:left;font:inherit;color:var(--t);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.upc-it:active{transform:scale(.98);}
-.upc-d{flex:none;width:40px;text-align:center;line-height:1.15;}
-.upc-d b{display:block;font-size:19px;font-weight:normal;}
-.upc-d span{font-size:10.5px;color:var(--t2);white-space:nowrap;}
-.upc-e{flex:none;width:24px;font-size:20px;text-align:center;}
+.upc.soon{background:linear-gradient(180deg,#FFFBF0 0%,#FDF1CF 100%);}
+.upc.soon::before{background:repeating-linear-gradient(-45deg,#F2A497 0 10px,#F6D27A 10px 20px);}
+.upc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 2px 11px;font-size:15px;color:var(--t);}
+.upc-hl{display:flex;align-items:center;gap:8px;min-width:0;}
+.upc-hic{width:30px;height:30px;border-radius:50%;border:var(--lw2) solid var(--ink);background:#FFFCF6;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1.5px 0 var(--ink);}
+.upc.soon .upc-hic{background:#FFF4DC;}
+.upc.soon.has-now .upc-hic .ic-svg{animation:upcBell 2.4s ease-in-out infinite;transform-origin:50% 18%;}
+@keyframes upcBell{0%,72%,100%{transform:rotate(0);}78%{transform:rotate(13deg);}84%{transform:rotate(-11deg);}90%{transform:rotate(7deg);}95%{transform:rotate(-4deg);}}
+.upc-hic .ic-svg{width:18px;height:18px;vertical-align:0;}
+.upc-ht{display:flex;align-items:center;gap:6px;font-size:15.5px;letter-spacing:.3px;min-width:0;}
+.upc-mon{padding:1px 8px;border:1.5px solid var(--ink);border-radius:999px;background:#E4F2F8;font-size:11.5px;color:var(--t);line-height:18px;}
+.upc-cnt{flex:none;padding:2px 9px;border:1.5px solid var(--ink);border-radius:999px;background:#FFFCF6;font-size:11.5px;color:var(--t2);white-space:nowrap;}
+.upc.soon .upc-cnt{background:#FFF8E6;}
+.upc-it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin:0 0 9px;border:var(--lw2) solid var(--ink);border-radius:16px;background:#FFFCF6;box-shadow:0 2px 0 rgba(62,58,57,.14);text-align:left;font:inherit;color:var(--t);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,background .16s ease;-webkit-tap-highlight-color:transparent;}
+.upc-it:hover{background:#FFFDF9;box-shadow:0 2.5px 0 rgba(62,58,57,.22);}
+.upc-it:active{transform:translateY(1px) scale(.985);box-shadow:0 1px 0 rgba(62,58,57,.14);}
+.upc-d{flex:none;width:50px;border:1.8px solid var(--ink);border-radius:11px;background:#FFFCF6;overflow:hidden;text-align:center;line-height:1;box-shadow:0 1.5px 0 rgba(62,58,57,.16);}
+.upc-d span{display:block;padding:3px 2px 2.5px;font-size:9.5px;letter-spacing:-.2px;color:var(--t);background:#DCEFF8;border-bottom:1.5px solid var(--ink);white-space:nowrap;}
+.upc.soon .upc-d span{background:#FDE4B8;}
+.upc-it.is-now .upc-d span{background:#F9CFC7;}
+.upc-d b{display:block;padding:4px 0 4.5px;font-size:18px;font-weight:normal;color:var(--t);}
+.upc-e{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(62,58,57,.24);background:var(--paper2);display:inline-flex;align-items:center;justify-content:center;}
+.upc.soon .upc-e{background:#FFF5E2;}
+.upc-e .ic-svg{width:19px;height:19px;vertical-align:0;}
 .upc-mn{flex:1;min-width:0;}
-.upc-t{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.upc-m{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;}
+.upc-t{font-size:14.5px;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px;}
+.upc-m{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;color:var(--t3);white-space:nowrap;overflow:hidden;}
 .upc-m span:last-child{overflow:hidden;text-overflow:ellipsis;}
-.upc-who{flex:none;padding:0 7px;border-radius:999px;font-size:11px;line-height:18px;}
-.upc-cd{flex:none;padding:3px 9px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFFCF6;font-size:12px;white-space:nowrap;}
-.upc-cd.now{background:var(--ling-bg);color:var(--ling-t);}
-.upc-empty{padding:4px 0 12px;font-size:13px;color:var(--t3);text-align:center;}
-.upc-more{display:block;width:100%;margin:0 0 8px;padding:7px;border:var(--lw2) dashed var(--ink);border-radius:14px;background:transparent;font:inherit;font-size:13px;color:var(--t2);cursor:pointer;}
+.upc-who{flex:none;padding:0 7px;border:1.2px solid rgba(62,58,57,.22);border-radius:999px;font-size:10.5px;line-height:17px;}
+.upc-cd{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3.5px 9px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#EEF7FB;color:#355B70;font-size:11.5px;white-space:nowrap;box-shadow:0 1.5px 0 rgba(62,58,57,.16);}
+.upc-cd.near{background:#FDF0C4;color:#74541C;}
+.upc-cd.now{background:#FCE0DA;color:#9A4338;}
+.upc-cd.now::before{content:'';width:6px;height:6px;border-radius:50%;background:#E2675A;animation:upcPulse 1.6s ease-in-out infinite;}
+@keyframes upcPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.35);opacity:.55;}}
+.upc-empty{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px 14px;margin:0 0 8px;border:1.5px dashed rgba(62,58,57,.28);border-radius:14px;background:rgba(255,252,246,.72);font-size:13px;color:var(--t2);}
+.upc-empty .ic-svg{width:19px;height:19px;vertical-align:0;}
+.upc-more{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin:0 0 8px;padding:8px 12px;border:var(--lw2) dashed var(--ink);border-radius:14px;background:rgba(255,252,246,.7);font:inherit;font-size:13px;color:var(--t2);cursor:pointer;transition:background .15s ease;}
+.upc-more:active{background:var(--press);}
+.upc-more .ic-svg{width:15px;height:15px;vertical-align:0;}
 .ev-item:active{transform:scale(.97);}
 .ev-item.ro{cursor:default;}
 .ev-emoji{font-size:22px;width:28px;text-align:center;flex-shrink:0;}
@@ -263,8 +286,33 @@ button.sc{font-family:inherit;color:var(--t);}
 .ev-inp[type=date],.ev-inp[type=time]{-webkit-appearance:none;appearance:none;max-width:100%;}
 .ev-inp::-webkit-date-and-time-value{text-align:left;}
 .ev-emojis{display:flex;flex-wrap:wrap;gap:6px;}
-.ev-emo{width:40px;height:40px;border-radius:14px;border:var(--lw2) solid transparent;background:var(--paper2);font-size:20px;cursor:pointer;}
+.ev-emo{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:14px;border:var(--lw2) solid transparent;background:var(--paper2);font-size:20px;cursor:pointer;}
 .ev-emo.on{border-color:var(--ink);background:var(--mizu);animation:cellPop .4s var(--pop);}
+.ic-svg{display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em;vertical-align:-.18em;flex-shrink:0;}
+.ic-svg svg{display:block;width:100%;height:100%;overflow:visible;}
+.ic-svg.sm{width:14px;height:14px;vertical-align:-2px;}
+.ic-svg.md{width:18px;height:18px;vertical-align:-3px;}
+.ic-svg.lg{width:24px;height:24px;vertical-align:-5px;}
+.fr-icon .ic-svg{width:48px;height:48px;vertical-align:0;}
+.ev-emo .ic-svg,.ev-emoji .ic-svg{width:22px;height:22px;vertical-align:0;}
+.pw-item .ic .ic-svg{width:22px;height:22px;vertical-align:0;}
+.cs-sk .ic .ic-svg{width:24px;height:24px;vertical-align:0;}
+.cs-ic .ic-svg{width:17px;height:17px;vertical-align:0;}
+.cs-pages button span .ic-svg{width:15px;height:15px;vertical-align:-2px;}
+.vs-go{display:inline-flex;align-items:center;gap:6px;}
+.vs-go .ic-svg{width:17px;height:17px;vertical-align:0;}
+.upd-pill{display:inline-flex;align-items:center;gap:6px;}
+.sync-title{display:flex;align-items:center;gap:6px;}
+.wd-open,.wd-spin,.fr-btn,.fr-btn2,.popup-title{display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.fr-btn,.fr-btn2{display:flex;width:100%;}
+.popup-title{justify-content:flex-start;}
+.cs-acts .wd-open{display:flex;}
+.wd-spin{display:flex;}
+.pw-full b{display:inline-flex;align-items:center;gap:3px;}
+.pw-full b .ic-svg{width:13px;height:13px;vertical-align:0;}
+.cat-menu-h span{display:inline-flex;align-items:center;gap:5px;}
+.cat-menu-q .qt{display:inline-flex;align-items:center;gap:4px;}
+.adventure-heading>div{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;}
 .ev-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 .ev-seg button{height:40px;border-radius:14px;border:var(--lw2) solid var(--ink);background:var(--paper);font-size:14px;color:var(--t);cursor:pointer;}
 .ev-check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t);cursor:pointer;}
@@ -281,7 +329,9 @@ button.sc{font-family:inherit;color:var(--t);}
 .smenu-name{flex:1;}
 .smenu-ck{font-size:13px;}
 .ht{text-align:center;font-size:12px;color:var(--t3);padding:12px 16px 0;line-height:1.7;}
-.toast{position:fixed;bottom:98px;left:50%;transform:translateX(-50%) translateY(12px) scale(.9);background:var(--paper);color:var(--t);border:var(--lw) solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:14px;padding:8px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s,transform .4s var(--pop);white-space:nowrap;z-index:200;}
+.toast{position:fixed;bottom:98px;left:50%;transform:translateX(-50%) translateY(12px) scale(.92);display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);background:linear-gradient(180deg,#FFFCF6,#FDF6E7);color:var(--t);border:var(--lw) solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:13.5px;line-height:1.4;padding:9px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s,transform .4s var(--pop);z-index:200;}
+.toast .toast-ic{width:17px;height:17px;vertical-align:0;}
+.toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}
 
 /* 變更通知列 */
@@ -632,6 +682,7 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 /* 分頁：照顧、技能、支線、設定 */
 .cs-pages{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 0;padding:4px;border:var(--lw2) solid var(--ink);border-radius:16px;background:var(--paper2);}
 .cs-pages button{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:36px;border:0;border-radius:12px;background:none;font-size:13px;color:var(--t2);cursor:pointer;}
+.cs-pages button>span{display:inline-flex;align-items:center;justify-content:center;}
 .cs-pages button.on{background:var(--paper);color:var(--t);box-shadow:inset 0 0 0 var(--lw2) var(--ink),0 2px 0 var(--ink);}
 .cs-dot{position:absolute;top:5px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--coral);border:1.5px solid var(--ink);}
 .cs-panel{display:none;}
@@ -1056,7 +1107,7 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
       <div class="nxt-countdown" id="nxtCountdown"></div>
     </div>
     <div class="nxt-actions">
-      <button class="ical-btn" id="icalBtn" title="匯出到行事曆">📅 匯出</button>
+  <button class="ical-btn" id="icalBtn" title="匯出到行事曆"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="3.5" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2"/><path d="M2.5 8.8h15" stroke="#3E3A39" stroke-width="2"/><path d="M7 2.3v3.4M13 2.3v3.4" stroke="#3E3A39" stroke-width="2" stroke-linecap="round"/></svg><span>匯出</span></button>
     </div>
   </div>
   <input type="file" id="photoInp" accept="image/*" hidden>
@@ -1211,23 +1262,100 @@ var USERS = {
   syue:{id:'syue',label:'學',title:'學的班表',color:'var(--syue)',store:'xd7_syue',pin:'pin_syue'},
   ling:{id:'ling',label:'綾',title:'綾的班表',color:'var(--ling)',store:'xd7_ling',pin:'pin_ling'}
 };
-// 預設班別配色（只影響新手機；已存過的顏色可在 ⚙️ 設定裡改）
+// 預設班別配色（只影響新手機；已存過的顏色可在設定裡改）
 var DEF_SHIFTS = {
   syue:[
-    {name:'學休',emoji:'🟢',bg:'#E7F2DF',border:'#B9DAA5',txt:'#3E3A39',bdg:'#B9DAA5',off:true},
-    {name:'休＋加班',emoji:'🟡',bg:'#FDF2D2',border:'#F6D27A',txt:'#3E3A39',bdg:'#F6D27A',off:false},
-    {name:'學巡檢',emoji:'🟣',bg:'#FCE6E1',border:'#F2A497',txt:'#3E3A39',bdg:'#F2A497',off:false},
-    {name:'學晚班',emoji:'🔵',bg:'#E4F2F8',border:'#A8D3E6',txt:'#3E3A39',bdg:'#A8D3E6',off:false}
+    {name:'學休',emoji:'dot-green',bg:'#E7F2DF',border:'#B9DAA5',txt:'#3E3A39',bdg:'#B9DAA5',off:true},
+    {name:'休＋加班',emoji:'dot-yellow',bg:'#FDF2D2',border:'#F6D27A',txt:'#3E3A39',bdg:'#F6D27A',off:false},
+    {name:'學巡檢',emoji:'dot-purple',bg:'#FCE6E1',border:'#F2A497',txt:'#3E3A39',bdg:'#F2A497',off:false},
+    {name:'學晚班',emoji:'dot-blue',bg:'#E4F2F8',border:'#A8D3E6',txt:'#3E3A39',bdg:'#A8D3E6',off:false}
   ],
   ling:[
-    {name:'綾休',emoji:'🌸',bg:'#FCE6E1',border:'#F2A497',txt:'#3E3A39',bdg:'#F2A497',off:true},
-    {name:'綾晚班',emoji:'🌙',bg:'#E4F2F8',border:'#A8D3E6',txt:'#3E3A39',bdg:'#A8D3E6',off:false},
+    {name:'綾休',emoji:'sakura',bg:'#FCE6E1',border:'#F2A497',txt:'#3E3A39',bdg:'#F2A497',off:true},
+    {name:'綾晚班',emoji:'moon',bg:'#E4F2F8',border:'#A8D3E6',txt:'#3E3A39',bdg:'#A8D3E6',off:false},
     {name:'',emoji:'',bg:'#FDF2D2',border:'#F6D27A',txt:'#3E3A39',bdg:'#F6D27A',off:false},
     {name:'',emoji:'',bg:'#E7F2DF',border:'#B9DAA5',txt:'#3E3A39',bdg:'#B9DAA5',off:false}
   ]
 };
 
-/* ── 插圖（自己畫的 SVG，平塗＋墨線） ── */
+/* ── 插圖與統一手繪 SVG 圖示集（平塗＋暖墨線，全站零 Emoji） ── */
+var IC={
+  bell:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4.2L4.2 16a1 1 0 0 0 .8 1.6h14a1 1 0 0 0 .8-1.6L18 13.2V9a6 6 0 0 0-6-6Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><path d="M9.6 17.8a2.5 2.5 0 0 0 4.8 0" fill="#F2A497" stroke="#3E3A39" stroke-width="2" stroke-linecap="round"/><path d="M12 2v1.3" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.1"/><path d="M3 9.8h18V9a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.1"/><path d="M8 3v3.6M16 3v3.6" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="14.5" r="1.4" fill="#F2A497"/><circle cx="15" cy="14.5" r="1.4" fill="#B9DAA5"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V21" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="9" r="5.5" fill="#F2A497" stroke="#3E3A39" stroke-width="2.1"/><circle cx="10.2" cy="7.3" r="1.5" fill="#FFFCF6"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5.8 16 3 12.8 3 9.2 3 6.4 5.1 4.5 7.6 4.5c1.8 0 3.3 1 4.4 2.6 1.1-1.6 2.6-2.6 4.4-2.6 2.5 0 4.6 1.9 4.6 4.7 0 3.6-2.8 6.8-9 11.3Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><path d="M7.2 8.8a2 2 0 0 1 1.9-1.8" fill="none" stroke="#FFFCF6" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  cake:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2.5" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2.1"/><path d="M4 14.2c2 1.6 4 1.6 6 0s4-1.6 6 0 2.5 1.2 4 0V11H4Z" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 7.5V11" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><path d="M12 3.2c1.4 1.5 1.7 2.8 0 4-1.7-1.2-1.4-2.5 0-4Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  party:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 9.2 7.8l7 7Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><path d="M7.5 12.2l4.2 4.2" stroke="#F2A497" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.5" cy="5.5" r="1.6" fill="#F2A497"/><circle cx="19.5" cy="10" r="1.5" fill="#A8D3E6"/><path d="M12.5 5.2l1.8-1.6M18 6.5l2-1.2" stroke="#B9DAA5" stroke-width="2" stroke-linecap="round"/></svg>',
+  dining:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="7.5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.1"/><circle cx="12" cy="12.5" r="4.2" fill="#FDF2D2" stroke="#3E3A39" stroke-width="1.6"/><path d="M3.5 5v6.5M5.5 5v6.5M4.5 11.5V20M20.5 5v15" stroke="#3E3A39" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  movie:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.1"/><path d="M3.5 9 19 4.5l1.2 3.8L4.7 12.8Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 7.5l1.4 3.4M13.8 6l1.4 3.4" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  plane:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.2c.8.8.4 2.6-1 4l-3.6 3.6 1.5 7.2-2.2 1.2-2.8-5.2-3.4 3.4.3 2.5-1.7.9-1.5-3.2-3.2-1.5.9-1.7 2.5.3 3.4-3.4-5.2-2.8 1.2-2.2 7.2 1.5 3.6-3.6c1.4-1.4 3.2-1.8 4-1Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="1.9" stroke-linejoin="round"/></svg>',
+  shop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.2 11a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><path d="M8.8 8.5V6.8a3.2 3.2 0 0 1 6.4 0v1.7" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/></svg>',
+  clinic:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="14.5" rx="3.2" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.1"/><path d="M9 5.5V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v1.5" fill="none" stroke="#3E3A39" stroke-width="2"/><path d="M12 9.2v7M8.5 12.7h7" stroke="#E2675A" stroke-width="2.8" stroke-linecap="round"/></svg>',
+  work:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12.5" rx="3" fill="#D5B895" stroke="#3E3A39" stroke-width="2.1"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2" fill="none" stroke="#3E3A39" stroke-width="2"/><path d="M3.5 12.5h17" stroke="#3E3A39" stroke-width="1.9"/><rect x="10.4" y="11" width="3.2" height="3" rx=".8" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.6"/></svg>',
+  'dot-green':'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2"/></svg>',
+  'dot-yellow':'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#F6D27A" stroke="#3E3A39" stroke-width="2"/></svg>',
+  'dot-purple':'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#D6C2EE" stroke="#3E3A39" stroke-width="2"/></svg>',
+  'dot-blue':'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2"/></svg>',
+  sakura:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#F8C8D4" stroke="#3E3A39" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="6.8" r="3.4"/><circle cx="16.9" cy="10.4" r="3.4"/><circle cx="15" cy="16.2" r="3.4"/><circle cx="9" cy="16.2" r="3.4"/><circle cx="7.1" cy="10.4" r="3.4"/></g><circle cx="12" cy="12" r="2.6" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.6"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.6 14.8A7.5 7.5 0 0 1 9.2 5.4a7.5 7.5 0 1 0 9.4 9.4Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.1"/><path d="M4 7l8 6 8-6" fill="none" stroke="#3E3A39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15.8c-1.8-1.2-2.6-2.1-2.6-3.1a1.4 1.4 0 0 1 2.6-.6 1.4 1.4 0 0 1 2.6.6c0 1-.8 1.9-2.6 3.1Z" fill="#F2A497"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .5-8.4A5.5 5.5 0 0 0 7.1 8.8 4.4 4.4 0 0 0 7.5 18.5Z" fill="#DCEFF8" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="#3E3A39" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="5.5" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.1"/><circle cx="12" cy="12" r="2.1" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  sparkle:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.3 9.2 21 11.5 14.3 13.8 12 20.5 9.7 13.8 3 11.5 9.7 9.2Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><circle cx="18.8" cy="5.2" r="1.5" fill="#F2A497"/></svg>',
+  star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 14.7 8.8 21.4 9.5 16.3 13.9 17.8 20.5 12 17 6.2 20.5 7.7 13.9 2.6 9.5 9.3 8.8Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/></svg>',
+  star2:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 14.7 8.8 21.4 9.5 16.3 13.9 17.8 20.5 12 17 6.2 20.5 7.7 13.9 2.6 9.5 9.3 8.8Z" fill="#FFE082" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><circle cx="19.5" cy="4.5" r="1.4" fill="#F2A497"/><circle cx="4.5" cy="19.5" r="1.3" fill="#A8D3E6"/></svg>',
+  save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 20V5.5A1.5 1.5 0 0 1 5 4Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><rect x="7.5" y="4" width="7" height="5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/><rect x="7" y="13.5" width="10" height="7" rx="1" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.2 19 12 7 18.8Z" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="11" height="14" rx="2.5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2"/><path d="M6.5 8H5.5A1.5 1.5 0 0 0 4 9.5v9A1.5 1.5 0 0 0 5.5 20h8a1.5 1.5 0 0 0 1.5-1.5V18" fill="none" stroke="#3E3A39" stroke-width="2" stroke-linecap="round"/><path d="M11 8.5h5M11 12h5" stroke="#A8D3E6" stroke-width="2" stroke-linecap="round"/></svg>',
+  paw:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-3 0-5.2 2.4-5.2 4.8 0 1.7 1.3 2.7 3 2.7 1 0 1.6-.4 2.2-.4s1.2.4 2.2.4c1.7 0 3-1 3-2.7 0-2.4-2.2-4.8-5.2-4.8Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2"/><circle cx="6.2" cy="10.2" r="2.1" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/><circle cx="10.1" cy="7.2" r="2.2" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/><circle cx="14.5" cy="7.2" r="2.2" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/><circle cx="18.1" cy="10.2" r="2.1" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/></svg>',
+  ribbon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.5 5 6.8a1.6 1.6 0 0 0-2.4 1.4v6.6a1.6 1.6 0 0 0 2.4 1.4ZM12 11.5l7-4.7a1.6 1.6 0 0 1 2.4 1.4v6.6a1.6 1.6 0 0 1-2.4 1.4Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M10.5 13.5 8 20.2M13.5 13.5 16 20.2" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="11.5" r="2.8" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2"/></svg>',
+  mirror:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10.5" rx="6.2" ry="7.8" fill="#DCEFF8" stroke="#3E3A39" stroke-width="2.1"/><path d="M9.5 7.5l2.5-2.5M9 12.2l5-5" stroke="#FFFCF6" stroke-width="1.8" stroke-linecap="round"/><path d="M12 18.5v3M8.5 21.5h7" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/></svg>',
+  wheel:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2.1"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18" stroke="#3E3A39" stroke-width="1.5"/><circle cx="12" cy="12" r="2.8" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/></svg>',
+  game:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5.5" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.1"/><path d="M8.5 10v5M6 12.5h5" stroke="#3E3A39" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="11.2" r="1.2" fill="#F2A497"/><circle cx="17.8" cy="13.5" r="1.2" fill="#F6D27A"/></svg>',
+  meat:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="13.8" cy="10.2" rx="6.2" ry="4.8" transform="rotate(-32 13.8 10.2)" fill="#E69A7E" stroke="#3E3A39" stroke-width="2.1"/><path d="M9 14.8 5.2 18.6" stroke="#FFFCF6" stroke-width="3.6" stroke-linecap="round"/><path d="M9 14.8 5.2 18.6" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/><circle cx="4.5" cy="17.6" r="1.6" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.6"/><circle cx="6.4" cy="19.5" r="1.6" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.6"/></svg>',
+  crown:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5 5 8l4.5 4L12 6.5 14.5 12 19 8l1.5 9.5Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="17.5" width="16" height="2.6" rx="1.2" fill="#F2A497" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  list:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.1"/><rect x="8.8" y="2.8" width="6.4" height="3.2" rx="1.4" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.8"/><path d="M8.5 10.5h7M8.5 14.2h7M8.5 17.6h4.5" stroke="#3E3A39" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  scroll:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a2.5 2.5 0 0 1 2.5 2.5v2H8V7a2.5 2.5 0 0 0-2.5-2.5h1Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2"/><path d="M5 7a2.5 2.5 0 0 1 2.5-2.5h9V17a2.5 2.5 0 0 1-2.5 2.5H5.5a2 2 0 0 1-2-2V16h11.5" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10h5.5M8.5 13.2h4" stroke="#3E3A39" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  sleep:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.6A6.8 6.8 0 0 1 9.4 6.5a6.8 6.8 0 1 0 8.1 8.1Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M14.5 5h4.2l-4.2 4.2h4.2" fill="none" stroke="#3E3A39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  gift:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10.5" rx="2" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2.1"/><rect x="3" y="7" width="18" height="3.8" rx="1.4" fill="#F2A497" stroke="#3E3A39" stroke-width="2"/><path d="M12 7v13.5" stroke="#3E3A39" stroke-width="2.2"/><path d="M12 7C10.5 4 7 4 7.5 6.5c.3 1.2 2.2 1 4.5.5Zm0 0C13.5 4 17 4 16.5 6.5c-.3 1.2-2.2 1-4.5.5Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="#E8DFD2" stroke="#3E3A39" stroke-width="2.1"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.4" fill="#3E3A39"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.1"/><path d="M12 7.5v5.5" stroke="#3E3A39" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1.3" fill="#3E3A39"/></svg>',
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2.1"/><path d="m8.2 12.2 2.6 2.6 5.2-5.4" fill="none" stroke="#3E3A39" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  combo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18.8C5 15.5 3 13 3 10.2c0-2 1.5-3.4 3.4-3.4 1.3 0 2.4.7 3.1 1.9.7-1.2 1.8-1.9 3.1-1.9 1.9 0 3.4 1.4 3.4 3.4 0 2.8-2 5.3-6.5 8.6Z" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9" stroke-linejoin="round"/><path d="M15.8 17.5c3-2.2 4.7-4 4.7-6.2 0-1.5-1.1-2.6-2.5-2.6-1 0-1.8.5-2.3 1.4" fill="#F8C8D4" stroke="#3E3A39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  snow:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="#79B4D4" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  cat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5 6 4.5 10 8h4l4-3.5 1 6a6.8 6.8 0 0 1-14 0Z" fill="#FFF7EB" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><circle cx="9.6" cy="12.5" r="1.1" fill="#3E3A39"/><circle cx="14.4" cy="12.5" r="1.1" fill="#3E3A39"/><path d="M11 14.5q1 1 2 0" fill="none" stroke="#3E3A39" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  penguin:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="8" fill="#6D7C8C" stroke="#3E3A39" stroke-width="2"/><ellipse cx="12" cy="14.2" rx="4.4" ry="5.5" fill="#FFFCF6"/><circle cx="9.8" cy="11" r="1.1" fill="#3E3A39"/><circle cx="14.2" cy="11" r="1.1" fill="#3E3A39"/><path d="M10.4 13.2h3.2l-1.6 2Z" fill="#F6B868" stroke="#3E3A39" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  dog:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5 6 4.2l4 3.3h4l4-3.3-.5 5.3a6.5 6.5 0 0 1-11 0Z" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><circle cx="9.8" cy="12.4" r="1.1" fill="#3E3A39"/><circle cx="14.2" cy="12.4" r="1.1" fill="#3E3A39"/><ellipse cx="12" cy="14.2" rx="1.4" ry="1" fill="#3E3A39"/></svg>',
+  stretch:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c2.5-5.5 6.5-8 10.5-6 2.2 1.1 3.5 3.3 4.5 6" fill="none" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="2.6" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.8"/></svg>',
+  roll:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6" fill="none" stroke="#A8D3E6" stroke-width="2.6" stroke-linecap="round"/><path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6" fill="none" stroke="#3E3A39" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  jump:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17c1.5-6 4.5-9.5 6-11.5 1.5 2 4.5 5.5 6 11.5" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5.5v13" stroke="#B9DAA5" stroke-width="2.6" stroke-linecap="round"/><path d="m8.2 9.2 3.8-4 3.8 4" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  flip:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 12a5.8 5.8 0 1 1-2-4.4" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round"/><path d="M15.8 4.4 18.8 8l-4.5.4Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  wave:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6.8a1.5 1.5 0 0 1 3 0V11m0-3.5a1.5 1.5 0 0 1 3 0V11m0-2.5a1.5 1.5 0 0 1 3 0v5.2a5.5 5.5 0 0 1-5.5 5.5H10a4.5 4.5 0 0 1-4.5-4.5V11a1.5 1.5 0 0 1 2.5-1.1" fill="#FDF2D2" stroke="#3E3A39" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  spin:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8.5" ry="4" transform="rotate(-22 12 12)" fill="none" stroke="#3E3A39" stroke-width="2"/><path d="M17.8 6.8 19 9.2 21.5 9.6 19.6 11.2 20 13.7 17.8 12.5 15.6 13.7 16 11.2 14.1 9.6 16.6 9.2Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  yarn:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#F2A497" stroke="#3E3A39" stroke-width="2.1"/><path d="M5.5 8.5c4 1 9 5.5 11 11M8.5 4.8c3.8 2.8 8.2 8 9.2 13M4 13c2.8 0 6.5 2.5 8.2 6.8" fill="none" stroke="#3E3A39" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  dance:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.5V7l8-2v9.5" fill="none" stroke="#3E3A39" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="17" r="2.6" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9"/><circle cx="15.5" cy="15" r="2.6" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.9"/></svg>',
+  slide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5h13a3 3 0 0 0 3-3" fill="none" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 12h9v3.5h-9Z" fill="#F2A497" stroke="#3E3A39" stroke-width="1.9" stroke-linejoin="round"/><path d="M5 18.5h14" stroke="#A8D3E6" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  shake:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c2.8 3.6 4.2 6.2 4.2 8.2a4.2 4.2 0 1 1-8.4 0c0-2 1.4-4.6 4.2-8.2Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><circle cx="18.2" cy="7.5" r="1.5" fill="#A8D3E6" stroke="#3E3A39" stroke-width="1.3"/></svg>',
+  wind:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h10.5a2.2 2.2 0 1 0-2.2-2.2M4 13.5h13.5a2.3 2.3 0 1 1-2.3 2.3M4 17.5h7.5" fill="none" stroke="#79B4D4" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  bow:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2" fill="#FDF2D2" stroke="#3E3A39" stroke-width="2"/><path d="M6.5 19.5c1-3.4 3-5.2 5.5-5.2s4.5 1.8 5.5 5.2" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2" stroke-linecap="round"/></svg>',
+  sprout:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V11" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12C7 12 4.5 9 4.5 5.5 9 5.5 12 7.5 12 12Z" fill="#B9DAA5" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5c4.5 0 7.5-2.5 7.5-6-4 0-7.5 2-7.5 6Z" fill="#9CCB85" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/></svg>',
+  chevDown:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.8 4.5-4.8" fill="none" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chevUp:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 12.5 4.5-4.8 4.5 4.8" fill="none" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+// 兼容舊資料裡存的 Emoji，全部自動轉成對應的手繪 SVG 圖示
+var EMOJI_TO_IC={
+  '\uD83D\uDCCC':'pin','\u2764\uFE0F':'heart','\u2764':'heart','\u2665':'heart','\uD83C\uDF82':'cake','\uD83C\uDF89':'party',
+  '\uD83C\uDF7D\uFE0F':'dining','\uD83C\uDF7D':'dining','\uD83C\uDFAC':'movie','\u2708\uFE0F':'plane','\u2708':'plane',
+  '\uD83D\uDED2':'shop','\uD83C\uDFE5':'clinic','\uD83D\uDCBC':'work','\uD83D\uDFE2':'dot-green','\uD83D\uDFE1':'dot-yellow',
+  '\uD83D\uDFE3':'dot-purple','\uD83D\uDD35':'dot-blue','\uD83C\uDF38':'sakura','\uD83C\uDF19':'moon','\uD83D\uDD14':'bell',
+  '\uD83D\uDCC5':'cal','\uD83D\uDC8C':'mail','\u2601\uFE0F':'cloud','\u2601':'cloud','\u2699\uFE0F':'gear','\u2699':'gear',
+  '\u2728':'sparkle','\u2B50':'star','\uD83C\uDF1F':'star2','\uD83D\uDC3E':'paw','\uD83C\uDF80':'ribbon','\uD83E\uDE9E':'mirror',
+  '\uD83C\uDFA1':'wheel','\uD83C\uDFAE':'game','\uD83C\uDF56':'meat','\uD83D\uDC51':'crown','\uD83D\uDCCB':'list','\uD83D\uDCDC':'scroll',
+  '\uD83D\uDCA4':'sleep','\uD83C\uDF81':'gift','\uD83D\uDD12':'lock','\u2757':'alert','\uD83D\uDC97':'heart','\uD83D\uDC96':'heart',
+  '\uD83D\uDC9E':'combo','\u2744\uFE0F':'snow','\u2744':'snow','\uD83D\uDC31':'cat','\uD83D\uDC27':'penguin','\uD83D\uDC36':'dog'
+};
+function icKey(v){if(!v)return '';var s=String(v).trim();return IC[s]?s:(EMOJI_TO_IC[s]||'');}
+function ico(v,cls){var k=icKey(v);if(k)return '<span class="ic-svg'+(cls?' '+cls:'')+'" aria-hidden="true">'+IC[k]+'</span>';return v?safeHtml(String(v)):'';}
 var ART={
   heart:'<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 22.5C6 17.5 3 14 3 10 3 7 5.3 5 8 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 2.7 0 5 2 5 5 0 4-3 7.5-10 12.5Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/><path d="M7.6 9.6a2.4 2.4 0 0 1 2.2-2" fill="none" stroke="#FFFCF6" stroke-width="1.8" stroke-linecap="round"/></svg>',
   star:'<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2.5 15.8 9.1 23 9.8 17.6 14.5 19.2 21.5 13 17.8 6.8 21.5 8.4 14.5 3 9.8 10.2 9.1Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/></svg>',
@@ -1288,7 +1416,7 @@ function isOff(uid,idx){var s=shifts(uid)[idx-1];return !!(isEnabledShift(s)&&s.
 function isOffAt(uid,idx){var s=shifts(uid)[idx-1];return !!(isEnabledShift(s)&&s.off);}
 
 var tT;
-function toast(msg,ms){var t=document.getElementById('toast');t.textContent=msg;t.className='toast on';clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';},ms||2400);}
+function toast(msg,ms,ic){var t=document.getElementById('toast');t.innerHTML=(ic?ico(ic,'toast-ic'):'')+'<span>'+safeHtml(msg)+'</span>';t.className='toast on';clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';},ms||2400);}
 function setDot(state){var d=document.getElementById('syncDot');d.className='sdot'+(state?' '+state:'');}
 function genCode(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';var c='';for(var i=0;i<8;i++)c+=chars[Math.floor(Math.random()*chars.length)];return c;}
 function safeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -1383,13 +1511,13 @@ function vsPaint(){
   var el=document.getElementById('vsPill');
   if(!game){if(el)el.remove();var mp0=document.getElementById('mailPill');if(mp0)mp0.classList.remove('low');return;}
   if(!el){el=document.createElement('div');el.id='vsPill';el.className='vs-pill';document.body.appendChild(el);}
-  el.innerHTML='<button class="vs-go">💌 '+USERS[op].label+' 在'+VS_GAMES[game]+'等你對戰！加入 →</button><button class="vs-x" aria-label="關閉">✕</button>';
+  el.innerHTML='<button class="vs-go">'+ico('mail')+'<span>'+USERS[op].label+' 在'+VS_GAMES[game]+'等你對戰！加入 →</span></button><button class="vs-x" aria-label="關閉">✕</button>';
   el.querySelector('.vs-go').onclick=function(){location.href='games/'+game+'.html?vs=1';};
   el.querySelector('.vs-x').onclick=function(){vsHide=o.sid;el.remove();};
   var mp=document.getElementById('mailPill');if(mp)mp.classList.add('low');
 }
 setInterval(function(){if(unsubVs)vsPaint();},5000);
-/* ── 記憶小森林的信：另一半寄了還沒看的信，班表上面跳出「💌 去看看」（打開、回到 App、每 2 分鐘看一次；
+/* ── 記憶小森林的信：另一半寄了還沒看的信，班表上面跳出提示（打開、回到 App、每 2 分鐘看一次；
    只讀一次文件，不一直監聽，因為對方在花園裡每 20 秒會報到一次） ── */
 let mailCode='',mailN=0,mailFrom='',mailTop='',mailHide='';
 function startMailCheck(code){mailCode=db&&code&&code!=='LOCAL'?code:'';mailN=0;mailPaint();mailCheck();}
@@ -1406,7 +1534,7 @@ function mailPaint(){
   if(!mailN||mailHide===mailTop||!USERS[mailFrom]){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='mailPill';el.className='vs-pill mail-pill';document.body.appendChild(el);}
   el.classList.toggle('low',!!document.getElementById('vsPill'));
-  el.innerHTML='<button class="vs-go">💌 '+USERS[mailFrom].label+(mailN>1?' 寄了 '+mailN+' 封信給你':' 寄了一封信給你')+'，去看看 →</button><button class="vs-x" aria-label="關閉">✕</button>';
+  el.innerHTML='<button class="vs-go">'+ico('mail')+'<span>'+USERS[mailFrom].label+(mailN>1?' 寄了 '+mailN+' 封信給你':' 寄了一封信給你')+'，去看看 →</span></button><button class="vs-x" aria-label="關閉">✕</button>';
   el.querySelector('.vs-go').onclick=function(){location.href='games/garden.html?mail=1';};
   el.querySelector('.vs-x').onclick=function(){mailHide=mailTop;el.remove();};
 }
@@ -1484,16 +1612,16 @@ function buildChangeMsg(){
     if(!groups[k]){groups[k]=[];order.push(k);}
     groups[k].push(c);
   });
-  var msg='📢 班表更新通知\n';
+  var msg='【班表更新通知】\n';
   order.forEach(function(k){
     var arr=groups[k],f=arr[0];
-    if(f.kind==='ev'){msg+='\n📅 行程（'+f.y+'年'+f.m+'月）\n';}
-    else{var who=f.uid?USERS[f.uid].label:'';msg+='\n✏️ '+who+'（'+f.y+'年'+f.m+'月）\n';}
+    if(f.kind==='ev'){msg+='\n[行程] '+f.y+'年'+f.m+'月\n';}
+    else{var who=f.uid?USERS[f.uid].label:'';msg+='\n['+who+'] '+f.y+'年'+f.m+'月\n';}
     arr.forEach(function(c){
       msg+='  '+c.m+'/'+c.d+'（'+c.dow+'）'+(c.kind==='ev'?c.text:c.oldName+' → '+c.newName)+'\n';
     });
   });
-  msg+='\n⏰ 更新時間：'+pendingChanges[pendingChanges.length-1].time;
+  msg+='\n更新時間：'+pendingChanges[pendingChanges.length-1].time;
   return msg;
 }
 
@@ -1523,7 +1651,7 @@ window.togglePanel = function(uid){
 window.toggleCard = function(){};
 function buildPopupCopyText(key,arr){
   var title=key==='syue'?'學的班表':key==='ling'?'綾的班表':'共同休假';
-  var msg='📅 '+curY+'年'+curM+'月 '+title+'\n────────────────\n';
+  var msg='【'+curY+'年'+curM+'月 '+title+'】\n────────────────\n';
   if(!arr.length)return msg+'（本月尚未設定）\n────────────────';
   for(var i=0;i<arr.length;i++){
     var it=arr[i], day=curM+'/'+it.d+'（'+it.dow+'）';
@@ -1556,7 +1684,7 @@ window.showPopup = function(key){
       if(key==='common'){
         h+='<div class="popup-item" style="animation-delay:'+delay+'s"><div class="popup-item-date">'+curM+'/'+it.d+'</div><div class="popup-item-dow">'+it.dow+'</div><div style="flex:1"></div><div class="popup-item-badge" style="background:var(--common);color:var(--t)">共同休假</div></div>';
       }else{
-        h+='<div class="popup-item" style="animation-delay:'+delay+'s"><div class="popup-item-date">'+curM+'/'+it.d+'</div><div class="popup-item-dow">'+it.dow+'</div><div style="flex:1"></div><div class="popup-item-badge" style="background:'+it.sh.bdg+';color:'+it.sh.txt+'">'+it.sh.emoji+' '+safeHtml(it.sh.name)+'</div></div>';
+        h+='<div class="popup-item" style="animation-delay:'+delay+'s"><div class="popup-item-date">'+curM+'/'+it.d+'</div><div class="popup-item-dow">'+it.dow+'</div><div style="flex:1"></div><div class="popup-item-badge" style="background:'+it.sh.bdg+';color:'+it.sh.txt+'">'+ico(it.sh.emoji,'sm')+' '+safeHtml(it.sh.name)+'</div></div>';
       }
     }
     h+='</div>';
@@ -1631,7 +1759,7 @@ function findNextCommonRest(){
   return null;
 }
 
-/* ── 首頁：🔔 快到了（7 天內的行程，提前提醒）＋ 📅 下個月預覽；只有行程、不含班別，過了的不顯示 ── */
+/* ── 首頁：快到了（7 天內的行程，提前提醒）＋ 下個月預覽；只有行程、不含班別，過了的不顯示 ── */
 var SOON_DAYS=7,upcOpen=false;
 // from～to 每天有哪些行程：同一次（好幾天的、每年的）只算一筆
 function evOccList(from,to){
@@ -1663,23 +1791,28 @@ function upcItem(o,soon){
   var e=o.e,w=WHO[e.who]||WHO.both,p=evParts(o.os),dw=DOW[new Date(p.y,p.m-1,p.d).getDay()],today=catToday();
   var meta=[o.span?evMD(o.os)+'～'+evMD(o.last)+'（'+(o.span+1)+' 天）':'',evTimeText(e)||(o.span?'':'整天'),e.yearly?'每年':''].filter(Boolean).join('・');
   var go=o.os<today?today:o.os,cd=soon?evOccWhen(o):'';
-  return '<button type="button" class="upc-it" data-go="'+go+'"><div class="upc-d"><b>'+p.d+'</b><span>'+p.m+'月・'+dw+'</span></div><div class="upc-e">'+safeHtml(e.emoji||'📌')+'</div>'+
+  var isNow=cd==='今天'||cd==='進行中',isNear=cd==='明天'||cd==='後天';
+  return '<button type="button" class="upc-it'+(isNow?' is-now':'')+'" data-go="'+go+'">'+
+    '<div class="upc-d"><span>'+p.m+'月・'+dw+'</span><b>'+p.d+'</b></div>'+
+    '<div class="upc-e">'+ico(e.emoji||'pin')+'</div>'+
     '<div class="upc-mn"><div class="upc-t">'+safeHtml(e.title)+'</div><div class="upc-m"><span class="upc-who" style="background:'+w.bg+';color:'+w.t+'">'+w.label+'</span><span>'+safeHtml(meta)+'</span></div></div>'+
-    (cd?'<span class="upc-cd'+(cd==='今天'||cd==='進行中'?' now':'')+'">'+cd+'</span>':'')+'</button>';
+    (cd?'<span class="upc-cd'+(isNow?' now':isNear?' near':'')+'">'+cd+'</span>':'')+'</button>';
 }
 function soonList(){var t=catToday();return evOccList(t,addDays(t,SOON_DAYS)).filter(function(o){return !evOccOver(o);});}
 function paintUpcoming(){
   var sEl=document.getElementById('soon'),uEl=document.getElementById('upc');if(!sEl||!uEl)return;
   var today=catToday(),tp=evParts(today),ny=tp.m===12?tp.y+1:tp.y,nm=tp.m===12?1:tp.m+1,ndim=new Date(ny,nm,0).getDate();
-  // 🔔 快到了
+  // 快到了（7 天內提前提醒）
   var soon=soonList();
   sEl.hidden=!soon.length;
-  sEl.innerHTML=soon.length?'<div class="upc-h"><span>🔔 快到了</span><small>'+SOON_DAYS+' 天內・'+soon.length+' 個行程</small></div>'+soon.map(function(o){return upcItem(o,true);}).join(''):'';
-  // 📅 下個月預覽
+  var hasNow=soon.some(function(o){var w=evOccWhen(o);return w==='今天'||w==='進行中';});
+  sEl.classList.toggle('has-now',hasNow);
+  sEl.innerHTML=soon.length?'<div class="upc-h"><div class="upc-hl"><span class="upc-hic">'+ico('bell')+'</span><span class="upc-ht">快到了</span></div><span class="upc-cnt">'+SOON_DAYS+' 天內・'+soon.length+' 個行程</span></div>'+soon.map(function(o){return upcItem(o,true);}).join(''):'';
+  // 下個月預覽
   var nx=evOccList(evDateStr(ny,nm,1),evDateStr(ny,nm,ndim)).filter(function(o){return !evOccOver(o);}),MAX=5,more=nx.length-MAX;
-  uEl.innerHTML='<div class="upc-h"><span>📅 下個月預覽・'+nm+' 月</span><small>'+(nx.length?nx.length+' 個行程':'')+'</small></div>'+
-    (nx.length?(upcOpen||more<=1?nx:nx.slice(0,MAX)).map(function(o){return upcItem(o,false);}).join('')+(more>1?'<button type="button" class="upc-more" id="upcMore">'+(upcOpen?'收起來':'再看 '+more+' 個')+'</button>':'')
-      :'<div class="upc-empty">'+nm+' 月還沒有行程</div>');
+  uEl.innerHTML='<div class="upc-h"><div class="upc-hl"><span class="upc-hic">'+ico('cal')+'</span><span class="upc-ht">下個月預覽<span class="upc-mon">'+nm+' 月</span></span></div>'+(nx.length?'<span class="upc-cnt">'+nx.length+' 個行程</span>':'')+'</div>'+
+    (nx.length?(upcOpen||more<=1?nx:nx.slice(0,MAX)).map(function(o){return upcItem(o,false);}).join('')+(more>1?'<button type="button" class="upc-more" id="upcMore">'+ico(upcOpen?'chevUp':'chevDown','sm')+'<span>'+(upcOpen?'收起來':'再看 '+more+' 個')+'</span></button>':'')
+      :'<div class="upc-empty">'+ico('sprout')+'<span>'+nm+' 月還沒有行程・點「行事曆」可新增</span></div>');
   [sEl,uEl].forEach(function(box){box.querySelectorAll('.upc-it').forEach(function(b){b.onclick=function(){var q=evParts(b.getAttribute('data-go'));showDaySheet(q.y,q.m,q.d,!calMode);};});});
   var mb=document.getElementById('upcMore');if(mb)mb.onclick=function(){upcOpen=!upcOpen;paintUpcoming();};
 }
@@ -1690,7 +1823,7 @@ function soonToast(){
   var t=catToday();if(lsGet('soonToastDay')===t)return;
   var soon=soonList();if(!soon.length)return;
   var o=soon[0];lsSet('soonToastDay',t);
-  toast('🔔 '+(soon.length>1?SOON_DAYS+' 天內有 '+soon.length+' 個行程，最近：':'')+(o.e.emoji?o.e.emoji+' ':'')+o.e.title+'（'+evOccWhen(o)+(o.e.time&&o.os>=t?' '+o.e.time:'')+'）',4800);
+  toast((soon.length>1?SOON_DAYS+' 天內有 '+soon.length+' 個行程，最近：':'')+o.e.title+'（'+evOccWhen(o)+(o.e.time&&o.os>=t?' '+o.e.time:'')+'）',4800,'bell');
 }
 function renderNextCard(){
   var nxt=findNextCommonRest();
@@ -1706,7 +1839,7 @@ function renderNextCard(){
   card.className='nxt-card';icon.innerHTML=nxt.daysAway===0?ART.star:ART.heart;
   var dow=DOW[nxt.date.getDay()];
   dateEl.textContent=nxt.m+'/'+nxt.d+'（'+dow+'）';
-  if(nxt.daysAway===0)countEl.textContent='就是今天！好好享受 ❤️';
+  if(nxt.daysAway===0)countEl.innerHTML='就是今天！好好享受 '+ico('heart','sm');
   else if(nxt.daysAway===1)countEl.textContent='就是明天！';
   else countEl.textContent='還有 '+nxt.daysAway+' 天';
 }
@@ -1804,7 +1937,7 @@ var WHO={
   ling:{label:'綾',c:'var(--ling)',t:'var(--ling-t)',bg:'var(--ling-bg)'}
 };
 var WHO_KEYS=['both','syue','ling'];
-var EV_EMOJIS=['📌','❤️','🎂','🎉','🍽️','🎬','✈️','🛒','🏥','💼'];
+var EV_EMOJIS=['pin','heart','cake','party','dining','movie','plane','shop','clinic','work'];
 function newEvId(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function evDateStr(y,m,d){return y+'-'+pad2(m)+'-'+pad2(d);}
 function evParts(s){return {y:+s.slice(0,4),m:+s.slice(5,7),d:+s.slice(8,10)};}
@@ -1854,7 +1987,7 @@ function eventsByDay(y,m){
 }
 // 時間：10:00～12:00（沒有結束時間就只寫開始）
 function evTimeText(ev){return ev.time?ev.time+(ev.etime?'～'+ev.etime:''):'';}
-function evText(ev){return (ev.emoji?ev.emoji+' ':'')+ev.title+(ev.end?' '+evMD(ev.date)+(ev.time?' '+ev.time:'')+'～'+evMD(ev.end)+(ev.etime?' '+ev.etime:''):(ev.time?' '+evTimeText(ev):''))+(ev.who!=='both'?'（'+WHO[ev.who].label+'）':'');}
+function evText(ev){return ev.title+(ev.end?' '+evMD(ev.date)+(ev.time?' '+ev.time:'')+'～'+evMD(ev.end)+(ev.etime?' '+ev.etime:''):(ev.time?' '+evTimeText(ev):''))+(ev.who!=='both'?'（'+WHO[ev.who].label+'）':'');}
 function evLabels(list){
   if(!list||!list.length)return '';
   var h='',n=list.length,show=n>2?1:n;
@@ -1916,7 +2049,7 @@ function showDaySheet(y,m,d,readOnly){
       var di=span?dayDiff(os,key):0,tt=!span?(evTimeText(e)||'整天'):'';
       var rng=span?evMD(os)+(e.time?' '+e.time:'')+'～'+evMD(addDays(os,span))+(e.etime?' '+e.etime:'')+'（第'+(di+1)+'/'+(span+1)+'天）':'';
       var meta=[rng,tt,e.yearly?'每年':'',e.note].filter(Boolean).join('・');
-      h+='<div class="popup-item ev-item'+(readOnly?' ro':'')+'" data-id="'+safeHtml(e.id)+'" style="animation-delay:'+(i*0.05)+'s"><div class="ev-emoji">'+safeHtml(e.emoji||'📌')+'</div><div class="ev-main"><div class="ev-title">'+safeHtml(e.title)+'</div><div class="ev-meta">'+safeHtml(meta)+'</div></div><div class="popup-item-badge" style="background:'+w.c+';color:var(--t)">'+w.label+'</div></div>';
+      h+='<div class="popup-item ev-item'+(readOnly?' ro':'')+'" data-id="'+safeHtml(e.id)+'" style="animation-delay:'+(i*0.05)+'s"><div class="ev-emoji">'+ico(e.emoji||'pin')+'</div><div class="ev-main"><div class="ev-title">'+safeHtml(e.title)+'</div><div class="ev-meta">'+safeHtml(meta)+'</div></div><div class="popup-item-badge" style="background:'+w.c+';color:var(--t)">'+w.label+'</div></div>';
     });
     h+='</div>';
   }
@@ -1934,12 +2067,12 @@ function showDaySheet(y,m,d,readOnly){
 // 新增／編輯行程。fromKey＝從哪一天點進來的，存完回到那天
 function showEventForm(fromKey,id){
   var ev=id&&calEvents[id]?calEvents[id]:null;
-  var cur=ev||{title:'',emoji:'📌',date:fromKey,end:'',time:'',etime:'',who:'both',yearly:false,note:''};
-  var sel={emoji:cur.emoji||'📌',who:cur.who};
+  var cur=ev||{title:'',emoji:'pin',date:fromKey,end:'',time:'',etime:'',who:'both',yearly:false,note:''};
+  var sel={emoji:icKey(cur.emoji)||'pin',who:cur.who};
   var h='<div class="popup-grabber"></div><div class="popup-top"><div class="popup-dot" style="background:var(--ev)"></div><div class="popup-title">'+(ev?'編輯行程':'新增行程')+'</div><button class="popup-close" id="evBack">✕</button></div>';
   h+='<div class="popup-body"><div class="ev-form">';
   h+='<div><label class="ev-lbl" for="evTitle">標題</label><input class="ev-inp" id="evTitle" maxlength="20" placeholder="例如：看電影、晚餐約會" autocomplete="off" value="'+safeHtml(cur.title)+'"></div>';
-  h+='<div><div class="ev-lbl">圖示</div><div class="ev-emojis">'+EV_EMOJIS.map(function(e){return '<button type="button" class="ev-emo'+(e===sel.emoji?' on':'')+'" data-emo="'+e+'">'+e+'</button>';}).join('')+'</div></div>';
+  h+='<div><div class="ev-lbl">圖示</div><div class="ev-emojis">'+EV_EMOJIS.map(function(e){return '<button type="button" class="ev-emo'+(e===sel.emoji?' on':'')+'" data-emo="'+e+'">'+ico(e)+'</button>';}).join('')+'</div></div>';
   // 結束日期跟開始同一天＝一天的行程
   h+='<div class="ev-2col"><div><label class="ev-lbl" for="evDate">開始日期</label><input class="ev-inp" type="date" id="evDate" value="'+safeHtml(cur.date)+'"></div><div><label class="ev-lbl" for="evEnd">結束日期<span class="ev-days" id="evDays"></span></label><input class="ev-inp" type="date" id="evEnd" value="'+safeHtml(cur.end||cur.date)+'"></div></div>';
   h+='<div class="ev-2col"><div><label class="ev-lbl" for="evTime">開始時間（可不填）</label><input class="ev-inp" type="time" id="evTime" value="'+safeHtml(cur.time||'')+'"></div><div><label class="ev-lbl" for="evEtime">結束時間（可不填）</label><input class="ev-inp" type="time" id="evEtime" value="'+safeHtml(cur.etime||'')+'"></div></div>';
@@ -2038,7 +2171,7 @@ function customEventsICS(uid){
       // 多天的行程匯出成一筆跨天的，不要每天一筆
       var os=evOccStart(e,day),span=evSpan(e),key=os.replace(/-/g,'')+'-'+e.id;
       if(seen[key])return;seen[key]=1;
-      var summary=(e.emoji?e.emoji+' ':'')+(e.who!=='both'?WHO[e.who].label+' ':'')+e.title,p=evParts(os),np=evParts(addDays(os,span+1));
+      var summary=(e.who!=='both'?WHO[e.who].label+' ':'')+e.title,p=evParts(os),np=evParts(addDays(os,span+1));
       var lp=evParts(addDays(os,span));
       if(e.time&&(!span||e.etime))out.push(veventTimed(p.y,p.m,p.d,e.time,summary,e.note,key,e.etime,lp.y,lp.m,lp.d));
       else out.push(vevent(icsDateStr(p.y,p.m,p.d),icsDateStr(np.y,np.m,np.d),summary,[e.time?e.time+' 開始':'',e.note].filter(Boolean).join('\n'),key));
@@ -2061,7 +2194,7 @@ function exportICal(){
       var lingSh=lingIdx?shifts('ling')[lingIdx-1]:null;
       var isCommon=isOff('syue',syueIdx)&&isOff('ling',lingIdx);
       if(isCommon){
-        events.push(vevent(start,end,'❤️ 共同休假','學：'+(syueSh?syueSh.name:'上班')+'\n綾：'+(lingSh?lingSh.name:'上班'),start+'-common'));
+        events.push(vevent(start,end,'共同休假','學：'+(syueSh?syueSh.name:'上班')+'\n綾：'+(lingSh?lingSh.name:'上班'),start+'-common'));
       }else{
         if(syueSh){
           events.push(vevent(start,end,'學 '+syueSh.name,'',start+'-syue'));
@@ -2308,7 +2441,7 @@ function showUserPicker(){
       <button class="person-card ${currentUser==='syue'?'on':''}" id="pickSyue" style="display:flex;align-items:center;justify-content:center;gap:10px"><span class="pick-dot" style="background:var(--syue)"></span>編輯 學 的班表</button>
       <button class="person-card ${currentUser==='ling'?'on':''}" id="pickLing" style="display:flex;align-items:center;justify-content:center;gap:10px"><span class="pick-dot" style="background:var(--ling)"></span>編輯 綾 的班表</button>
     </div>
-    ${FIREBASE_READY&&!cloudOn()?'<button class="fr-btn2" id="pickJoin" style="margin-top:12px">☁️ 輸入同步代碼（班表是空的？）</button>':''}
+    ${FIREBASE_READY&&!cloudOn()?'<button class="fr-btn2" id="pickJoin" style="margin-top:12px">'+ico('cloud')+'<span>輸入同步代碼（班表是空的？）</span></button>':''}
     <div style="font-size:11px;color:var(--t3);margin-top:12px;text-align:center;line-height:1.6">總表模式只看不能改<br>點學／綾的班別狀態即可編輯該人的班表<br>選「行事曆」可新增約會、生日等行程</div>`;
   if(document.getElementById('pickJoin'))document.getElementById('pickJoin').onclick=function(){closeOv('ovS');showJoinPrompt();};
   document.getElementById('pickOverview').onclick=function(){activateMode('');};
@@ -2383,9 +2516,9 @@ document.getElementById('bs').onclick=function(){
   };
   document.getElementById('switchLogin').onclick=function(){showLogin(otherUser(currentUser));};
   document.getElementById('backOverview').onclick=function(){setMode('');closeOv('ovS');render();toast('已切換為總表瀏覽');};
-  var syncHtml='<div class="sync-div"><div class="sync-title">☁️ 雲端同步</div>';
+  var syncHtml='<div class="sync-div"><div class="sync-title">'+ico('cloud')+'<span>雲端同步</span></div>';
   if(!FIREBASE_READY){syncHtml+='<div class="sync-sub" style="color:#D85A30;">目前無法連線同步，仍可在本機新增班表。</div>';}
-  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div><button class="fr-btn2" id="gcalBtn" style="margin:4px 0 16px">📅 同步到 Google 行事曆</button>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
+  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div><button class="fr-btn2" id="gcalBtn" style="margin:4px 0 16px">'+ico('cal')+'<span>同步到 Google 行事曆</span></button>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
   syncHtml+='</div>';body.insertAdjacentHTML('beforeend',syncHtml);
   if(FIREBASE_READY){
     if(cloudOn())document.getElementById('cpCodeBtn').onclick=function(){copyText(syncCode);toast('✓ 已複製代碼 '+syncCode);};
@@ -2405,7 +2538,7 @@ function joinLink(){return location.origin+location.pathname+'?code='+encodeURIC
 function showJoinPrompt(){
   var box=document.getElementById('frBox');
   document.getElementById('frOv').style.display='flex';
-  box.innerHTML=`<div class="fr-icon">☁️</div><div class="fr-t">輸入同步代碼</div><div class="fr-s">這支手機還沒連上雲端，所以班表是空的。<br>輸入另一支手機「⚙️ 設定 → 雲端同步」裡的代碼，就會載入同一份班表。</div><input class="fr-inp" id="frInp" maxlength="20" placeholder="同步代碼" autocomplete="off" autocapitalize="characters"><div class="sync-warn" id="frWarn" style="min-height:18px;margin:6px 0 10px"></div><button class="fr-btn" id="frJoin">加入</button><button class="fr-btn2" id="frLocal">先用這支手機自己的班表</button>`;
+  box.innerHTML=`<div class="fr-icon">${ico('cloud')}</div><div class="fr-t">輸入同步代碼</div><div class="fr-s">這支手機還沒連上雲端，所以班表是空的。<br>輸入另一支手機「${ico('gear','sm')} 設定 → 雲端同步」裡的代碼，就會載入同一份班表。</div><input class="fr-inp" id="frInp" maxlength="20" placeholder="同步代碼" autocomplete="off" autocapitalize="characters"><div class="sync-warn" id="frWarn" style="min-height:18px;margin:6px 0 10px"></div><button class="fr-btn" id="frJoin">加入</button><button class="fr-btn2" id="frLocal">先用這支手機自己的班表</button>`;
   function close(){document.getElementById('frOv').style.display='none';}
   document.getElementById('frJoin').onclick=async function(){
     var v=normalizeCode(document.getElementById('frInp').value),warn=document.getElementById('frWarn');
@@ -2416,7 +2549,7 @@ function showJoinPrompt(){
     catch(e){console.error(e);warn.textContent='連不上雲端，請確認網路後再試';return;}
     lsSet('skipJoin','');applySyncCode(v);close();toast('✓ 已連上代碼 '+v);
   };
-  document.getElementById('frLocal').onclick=function(){lsSet('skipJoin','1');close();toast('之後可在 ⚙️ 輸入同步代碼');};
+  document.getElementById('frLocal').onclick=function(){lsSet('skipJoin','1');close();toast('之後可在設定輸入同步代碼',2600,'gear');};
   document.getElementById('frInp').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('frJoin').click();});
 }
 
@@ -2429,17 +2562,17 @@ function showGcalGuide(){
     code=t.replace('__SYNC_CODE__',syncCode).replace('__PROJECT__',FIREBASE_CONFIG.projectId).replace('__API_KEY__',FIREBASE_CONFIG.apiKey);
     var b=document.getElementById('gcCopy');if(b)b.disabled=false;
   }).catch(function(){var w=document.getElementById('gcWarn');if(w)w.textContent='程式碼載入失敗，確認網路後重新打開';});
-  box.innerHTML='<div class="fr-icon" style="margin:6px 0 10px">📅</div><div class="fr-t">同步到 Google 行事曆</div>'+
+  box.innerHTML='<div class="fr-icon" style="margin:6px 0 10px">'+ico('cal')+'</div><div class="fr-t">同步到 Google 行事曆</div>'+
     '<div class="fr-s" style="margin-bottom:14px">設定一次，之後每 10 分鐘自動把兩個人的班別、共同休假和行程，放進 Google 行事曆的「'+'我們的班表'+'」。班表沒開著也會更新。</div>'+
     '<ol class="gc-steps">'+
       '<li>按下面的「複製程式碼」（已經填好你們的同步代碼 <b>'+syncCode+'</b>）</li>'+
-      '<li><b>用電腦</b>打開 <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>，按「新專案」，把裡面原本的字全部刪掉、貼上，按 💾 儲存</li>'+
-      '<li>上方的函式選 <code>setup</code>，按「▶ 執行」，照畫面允許存取<br><span>看到「Google 尚未驗證這個應用程式」：按「進階」→「前往…（不安全）」→「允許」。這是你自己帳號裡的程式，只有你能用</span></li>'+
-      '<li>打開 Google 行事曆，會多一個「我們的班表」🎉</li>'+
+      '<li><b>用電腦</b>打開 <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>，按「新專案」，把裡面原本的字全部刪掉、貼上，按 '+ico('save','sm')+' 儲存</li>'+
+      '<li>上方的函式選 <code>setup</code>，按「'+ico('play','sm')+' 執行」，照畫面允許存取<br><span>看到「Google 尚未驗證這個應用程式」：按「進階」→「前往…（不安全）」→「允許」。這是你自己帳號裡的程式，只有你能用</span></li>'+
+      '<li>打開 Google 行事曆，會多一個「我們的班表」'+ico('party','sm')+'</li>'+
       '<li>想讓對方也看到：Google 行事曆「我們的班表」旁的 ⋮ →「設定和共用」→「與特定使用者共用」→ 加對方的 Gmail（一個人設定就好）</li>'+
     '</ol>'+
     '<div class="sync-warn" id="gcWarn" style="min-height:0;margin:0 0 8px"></div>'+
-    '<button class="fr-btn" id="gcCopy" disabled>📋 複製程式碼</button>'+
+    '<button class="fr-btn" id="gcCopy" disabled>'+ico('copy')+'<span>複製程式碼</span></button>'+
     '<button class="fr-btn2" id="gcClose">關閉</button>'+
     '<div class="gc-note">只會動「我們的班表」這個行事曆，不會改到你其他的行程。是單向的：班表改了，最晚約 10 分鐘 Google 行事曆跟著變；在 Google 行事曆改的不會回到班表。想停止：同一個專案選 <code>stop</code> 執行。</div>';
   function close(){ov.style.display='none';ov.style.alignItems='';ov.style.overflowY='';}
@@ -2451,11 +2584,11 @@ function showSyncSetup(){
   var box=document.getElementById('frBox'), newCode=genCode();
   document.getElementById('frOv').style.display='flex';
   if(!FIREBASE_READY){
-    box.innerHTML=`<div class="fr-icon">☁️</div><div class="fr-t">先用本機班表</div><div class="fr-s">Firebase 沒有設定時，仍可在這台手機使用雙人班表；之後補上設定就能同步。</div><button class="fr-btn" id="localGo">開始使用</button>`;
+    box.innerHTML=`<div class="fr-icon">${ico('cloud')}</div><div class="fr-t">先用本機班表</div><div class="fr-s">Firebase 沒有設定時，仍可在這台手機使用雙人班表；之後補上設定就能同步。</div><button class="fr-btn" id="localGo">開始使用</button>`;
     document.getElementById('localGo').onclick=function(){syncCode='LOCAL';lsSet('syncCode','LOCAL');document.getElementById('frOv').style.display='none';showLogin('syue');};
     return;
   }
-  box.innerHTML=`<div class="fr-icon">☁️</div><div class="fr-t">設定同步代碼</div><div class="fr-s">你和老婆的手機輸入同一組代碼，就會看到同一份雙人班表。</div><input class="fr-inp" id="frInp" maxlength="20" placeholder="例如 SYUEHOME" autocomplete="off"><button class="fr-btn" id="frUseCustom">使用這組代碼</button><button class="fr-btn2" id="frUseRandom">用隨機代碼（${newCode}）</button>`;
+  box.innerHTML=`<div class="fr-icon">${ico('cloud')}</div><div class="fr-t">設定同步代碼</div><div class="fr-s">你和老婆的手機輸入同一組代碼，就會看到同一份雙人班表。</div><input class="fr-inp" id="frInp" maxlength="20" placeholder="例如 SYUEHOME" autocomplete="off"><button class="fr-btn" id="frUseCustom">使用這組代碼</button><button class="fr-btn2" id="frUseRandom">用隨機代碼（${newCode}）</button>`;
   document.getElementById('frUseCustom').onclick=function(){var v=normalizeCode(document.getElementById('frInp').value);if(v.length<2){toast('代碼至少 2 個字');return;}applySyncCode(v);document.getElementById('frOv').style.display='none';showLogin('syue');};
   document.getElementById('frUseRandom').onclick=function(){applySyncCode(newCode);document.getElementById('frOv').style.display='none';showLogin('syue');};
   document.getElementById('frInp').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('frUseCustom').click();});
@@ -2471,27 +2604,27 @@ var PET_LV=[0,12,35,70,120,190,280,400,550]; // 第 i 格＝升到 Lv(i+1) 要�
 var PET_KEYS=['cat','pg','dg'];
 var PET_SKILLS={
   cat:[
-    {id:'stretch',lv:1,name:'伸懶腰',ic:'🙆'},
-    {id:'roll',lv:2,name:'打滾',ic:'🌀'},
-    {id:'jump',lv:3,name:'跳高高',ic:'⤴️'},
-    {id:'flip',lv:4,name:'翻跟斗',ic:'🤸'},
-    {id:'wave',lv:5,name:'招財貓',ic:'👋'},
-    {id:'spin',lv:6,name:'轉圈圈',ic:'💫'},
-    {id:'yarn',lv:7,name:'玩毛線球',ic:'🧶'},
-    {id:'love',lv:8,name:'愛心光波',ic:'💖'}
+    {id:'stretch',lv:1,name:'伸懶腰',ic:'stretch'},
+    {id:'roll',lv:2,name:'打滾',ic:'roll'},
+    {id:'jump',lv:3,name:'跳高高',ic:'jump'},
+    {id:'flip',lv:4,name:'翻跟斗',ic:'flip'},
+    {id:'wave',lv:5,name:'招財貓',ic:'wave'},
+    {id:'spin',lv:6,name:'轉圈圈',ic:'spin'},
+    {id:'yarn',lv:7,name:'玩毛線球',ic:'yarn'},
+    {id:'love',lv:8,name:'愛心光波',ic:'heart'}
   ],
   pg:[
-    {id:'flap',lv:1,name:'拍翅膀',ic:'🐧'},
-    {id:'dance',lv:2,name:'搖擺舞',ic:'💃'},
-    {id:'jump',lv:3,name:'跳高高',ic:'⤴️'},
-    {id:'slide',lv:4,name:'肚子滑行',ic:'🛷'},
-    {id:'salute',lv:5,name:'舉手打招呼',ic:'🙋'},
-    {id:'spin',lv:6,name:'轉圈圈',ic:'💫'},
-    {id:'flip',lv:7,name:'後空翻',ic:'🤸'},
-    {id:'love',lv:8,name:'愛心光波',ic:'💖'}
+    {id:'flap',lv:1,name:'拍翅膀',ic:'penguin'},
+    {id:'dance',lv:2,name:'搖擺舞',ic:'dance'},
+    {id:'jump',lv:3,name:'跳高高',ic:'jump'},
+    {id:'slide',lv:4,name:'肚子滑行',ic:'slide'},
+    {id:'salute',lv:5,name:'舉手打招呼',ic:'wave'},
+    {id:'spin',lv:6,name:'轉圈圈',ic:'spin'},
+    {id:'flip',lv:7,name:'後空翻',ic:'flip'},
+    {id:'love',lv:8,name:'愛心光波',ic:'heart'}
   ]
 };
-PET_SKILLS.dg=[{id:'paw',lv:1,name:'握手',ic:'🐾'},{id:'wag',lv:2,name:'搖尾歡迎',ic:'🐕'},{id:'shake',lv:3,name:'甩甩毛',ic:'💦'},{id:'howl',lv:4,name:'仰頭嗷嗚',ic:'🎵'},{id:'bow',lv:5,name:'邀玩鞠躬',ic:'🙇'},{id:'chase',lv:6,name:'追尾巴',ic:'🌀'},{id:'zoom',lv:7,name:'快樂小碎步',ic:'💨'},{id:'cloud',lv:8,name:'棉花糖風暴',ic:'☁️'}];
+PET_SKILLS.dg=[{id:'paw',lv:1,name:'握手',ic:'paw'},{id:'wag',lv:2,name:'搖尾歡迎',ic:'dog'},{id:'shake',lv:3,name:'甩甩毛',ic:'shake'},{id:'howl',lv:4,name:'仰頭嗷嗚',ic:'dance'},{id:'bow',lv:5,name:'邀玩鞠躬',ic:'bow'},{id:'chase',lv:6,name:'追尾巴',ic:'roll'},{id:'zoom',lv:7,name:'快樂小碎步',ic:'wind'},{id:'cloud',lv:8,name:'棉花糖風暴',ic:'cloud'}];
 var PET_SK_MS={
   cat:{stretch:3000,roll:2300,jump:1300,flip:1700,wave:2600,spin:1800,yarn:2600,love:2200,groom:2400},
   pg:{flap:2300,dance:2600,jump:1300,slide:2200,salute:2400,spin:1800,flip:1700,love:2200,preen:2400}
@@ -2511,21 +2644,21 @@ var PET_QUESTS=[
 ];
 var FOODS={
   kib:{name:'飼料',pet:'cat',full:30,aff:2,eat:'開動～',done:'好飽～'},
-  can:{name:'罐頭',pet:'cat',full:60,aff:6,eat:'罐罐！！',done:'最喜歡罐罐了♥'},
-  fish:{name:'小魚',pet:'pg',full:35,aff:3,eat:'有魚！嘎！',done:'好好吃～嘎♥'},
-  squid:{name:'透抽',pet:'pg',full:60,aff:6,eat:'透抽！！嘎！',done:'最喜歡透抽了♥'}
+  can:{name:'罐頭',pet:'cat',full:60,aff:6,eat:'罐罐！！',done:'最喜歡罐罐了～'},
+  fish:{name:'小魚',pet:'pg',full:35,aff:3,eat:'有魚！嘎！',done:'好好吃～嘎！'},
+  squid:{name:'透抽',pet:'pg',full:60,aff:6,eat:'透抽！！嘎！',done:'最喜歡透抽了～'}
 };
 var PET_DEF={
-  cat:{name:'Pillow',ic:'🐱',W:112,H:94,hide:'catHide',foods:['kib','can'],idle:'groom',
-    say:{tap:['喵～','喵？','喵嗚'],fav:['喵♥','最喜歡你了','（蹭蹭）'],aloof:['哼～','（假裝沒看到）','喵。'],hungry:['肚子餓了…','想吃罐罐','（肚子咕嚕咕嚕）'],
+  cat:{name:'Pillow',ic:'cat',W:112,H:94,hide:'catHide',foods:['kib','can'],idle:'groom',
+    say:{tap:['喵～','喵？','喵嗚'],fav:['喵嗚～','最喜歡你了','（蹭蹭）'],aloof:['哼～','（假裝沒看到）','喵。'],hungry:['肚子餓了…','想吃罐罐','（肚子咕嚕咕嚕）'],
       idle:['喵～','（發呆）','喵？','（盯）'],pet:['呼嚕呼嚕～','好舒服～','再摸一下'],busy:['（看你排班）','我陪你～','加油喵'],
       wake:'喵…？（被吵醒）',sleepy:'嗯…呼嚕…',weak:'太餓了，沒力氣…',full:'吃不下了～',back:'喵～我回來了',meet:'喵？',jump:['嘿咻！','看我的！']}},
-  pg:{name:'雪球',ic:'🐧',W:86,H:86,hide:'pgHide',foods:['fish','squid'],idle:'preen',
-    say:{tap:['嘎！','嘎？','（歪頭）'],fav:['嘎♥','最喜歡你了','（拍拍翅膀）'],aloof:['哼～','（轉身）','嘎。'],hungry:['想吃魚…','肚子餓扁了','（盯著魚看）'],
+  pg:{name:'雪球',ic:'penguin',W:86,H:86,hide:'pgHide',foods:['fish','squid'],idle:'preen',
+    say:{tap:['嘎！','嘎？','（歪頭）'],fav:['嘎嘎～','最喜歡你了','（拍拍翅膀）'],aloof:['哼～','（轉身）','嘎。'],hungry:['想吃魚…','肚子餓扁了','（盯著魚看）'],
       idle:['嘎～','（發呆）','（左看右看）'],pet:['嘎嘎～','好舒服～','再摸一下'],busy:['（陪你排班）','嘎！加油','（站好）'],
       wake:'嘎…？（被吵醒）',sleepy:'嘎…呼…',weak:'太餓了，走不動…',full:'吃不下了嘎～',back:'嘎！我回來了',meet:'嘎！',jump:['嘎！','看我的！']}}
 };
-PET_DEF.dg={name:'薩摩耶',species:'薩摩耶',ic:'🐶',W:126,H:105,hide:'dgHide',foods:['kib','can'],idle:'wag',say:{tap:['汪～','嘿嘿～','（瞇眼傻笑）'],fav:['汪♥','最喜歡你了','（搖尾巴）'],aloof:['（歪頭）','汪？','（看看你）'],hungry:['想吃點心…','肚子咕嚕嚕','有飼料嗎？'],idle:['（瞇眼笑）','（搖搖尾巴）','嘿嘿～'],pet:['好舒服～','再摸一下～','（尾巴停不下來）'],busy:['我陪你排班～','加油汪！','（乖乖坐好）'],wake:'汪…？睡醒了',sleepy:'呼…好想睡…',weak:'好餓…先吃飯好嗎？',full:'吃飽飽了～',back:'汪！我回來啦！',meet:'一起玩！',jump:['汪！','嘿咻！']}};
+PET_DEF.dg={name:'薩摩耶',species:'薩摩耶',ic:'dog',W:126,H:105,hide:'dgHide',foods:['kib','can'],idle:'wag',say:{tap:['汪～','嘿嘿～','（瞇眼傻笑）'],fav:['汪汪～','最喜歡你了','（搖尾巴）'],aloof:['（歪頭）','汪？','（看看你）'],hungry:['想吃點心…','肚子咕嚕嚕','有飼料嗎？'],idle:['（瞇眼笑）','（搖搖尾巴）','嘿嘿～'],pet:['好舒服～','再摸一下～','（尾巴停不下來）'],busy:['我陪你排班～','加油汪！','（乖乖坐好）'],wake:'汪…？睡醒了',sleepy:'呼…好想睡…',weak:'好餓…先吃飯好嗎？',full:'吃飽飽了～',back:'汪！我回來啦！',meet:'一起玩！',jump:['汪！','嘿咻！']}};
 PET_DEF.cat.species='貓咪';PET_DEF.pg.species='企鵝';
 // 每人每天的上限，避免一直點同一格刷點數
 var PET_DAY_PTS=30,PET_DAY_MIN=30,PET_DAY_PET=10,PET_DAY_DROP=3,PET_DAY_EV=3;
@@ -2912,7 +3045,7 @@ function accOpenWardrobe(k,keep){
   // 分類：全部、已擁有（抽到的＋免費的）、或某個部位
   var mine=accWardrobeFilter==='owned',all=accWardrobeFilter==='all'||mine;
   var items=ACC_LIST.filter(function(a){return mine?!!own[a.id]:all||a.slot===accWardrobeFilter;}),have=items.filter(function(a){return own[a.id];}).length;
-  var h='<div class="popup-grabber"></div><div class="popup-top wd-header"><button type="button" class="wd-back" id="wdBack" aria-label="返回'+safeHtml(petName(k))+'的寵物狀態" title="返回寵物狀態"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>狀態</button><div class="popup-title">'+(trial?'🪞 ':'🎀 ')+safeHtml(petName(k))+(trial?' 的試衣間':' 的衣櫃')+'</div><button class="popup-close" onclick="closePopup()">✕</button></div><div class="popup-body" data-wardrobe-pet="'+k+'">';
+  var h='<div class="popup-grabber"></div><div class="popup-top wd-header"><button type="button" class="wd-back" id="wdBack" aria-label="返回'+safeHtml(petName(k))+'的寵物狀態" title="返回寵物狀態"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>狀態</button><div class="popup-title">'+ico(trial?'mirror':'ribbon')+'<span>'+safeHtml(petName(k))+(trial?' 的試衣間':' 的衣櫃')+'</span></div><button class="popup-close" onclick="closePopup()">✕</button></div><div class="popup-body" data-wardrobe-pet="'+k+'">';
   h+='<div class="cs-tabs">'+PET_KEYS.map(function(x){return '<button type="button" data-pk="'+x+'" aria-pressed="'+(x===k)+'"'+(x===k?' class="on"':'')+'><img class="cs-tab-pet" src="assets/pets/'+{cat:'snowball',pg:'dudu',dg:'samoyed'}[x]+'-idle.svg" alt=""><span class="cs-tab-name">'+safeHtml(petName(x))+'</span></button>';}).join('')+'</div>';
   
   if(trial)h+='<div class="wd-try-note">全部 '+ACC_LIST.length+' 款都能試戴，效果只在這台裝置顯示。離開試衣間或重新整理會恢復原本造型。</div>';
@@ -2925,7 +3058,7 @@ function accOpenWardrobe(k,keep){
     var a=ACC_BY[accDisplayed(k,slot)];
     h+='<div class="wd-slot"><span class="wd-slot-name">'+ACC_SLOT[slot]+'</span>'+(a?'<div class="wd-slot-detail"><img src="'+a.img+'" alt=""><span>'+safeHtml(a.name)+'</span></div><button data-off="'+slot+'">卸下</button>':'<span class="wd-empty">還沒戴</span>')+'</div>';
   });
-  h+='<button class="wd-spin" id="wdSpin">'+(trial?'‹ 回到我的收藏':'🎡 轉盤抽配件<b>券 ×'+tix+'</b>')+'</button></div></div>';
+  h+='<button class="wd-spin" id="wdSpin">'+(trial?'‹ 回到我的收藏':ico('wheel')+'<span>轉盤抽配件</span><b>券 ×'+tix+'</b>')+'</button></div></div>';
   h+='<div class="wd-filters">'+['all','owned'].concat(ACC_SLOT_KEYS).map(function(slot){return '<button data-slot-filter="'+slot+'" class="'+(accWardrobeFilter===slot?'on':'')+'">'+(slot==='all'?'全部':slot==='owned'?'已擁有':ACC_SLOT[slot])+'</button>';}).join('')+'</div>';
   h+='<div class="cs-sec"><div class="cs-h"><span>'+(mine?'已擁有的配件':trial?'所有配件・自由試戴':'我們的收藏')+'</span><b>'+(mine?have+' / '+ACC_LIST.length:trial?items.length+' 款':have+' / '+items.length)+'</b></div><div class="wd-grid">';
   items.forEach(function(a){
@@ -2971,7 +3104,7 @@ var accSpinning=false,accWheelAngle=0;
 function accOpenWheel(k){
   var me=petWho();if(!me){toast('先在狀態卡選你是誰');return;}
   var r=petDay(me);
-  var h='<div class="popup-grabber"></div><div class="popup-top"><div class="popup-dot" style="background:var(--yellow)"></div><div class="popup-title">🎡 配件轉盤</div><button class="popup-close" onclick="closePopup()">✕</button></div><div class="popup-body">';
+  var h='<div class="popup-grabber"></div><div class="popup-top"><div class="popup-dot" style="background:var(--yellow)"></div><div class="popup-title">'+ico('wheel')+'<span>配件轉盤</span></div><button class="popup-close" onclick="closePopup()">✕</button></div><div class="popup-body">';
   h+='<div class="wheel-wrap"><button class="wheel-btn" id="wheelGo" aria-label="轉轉盤">'+accWheelSvg()+'</button></div>';
   h+='<div class="wheel-tix" id="wheelTix">'+USERS[me].label+' 的轉盤券 ×'+r.tix+'</div>';
   h+='<div class="wheel-odds">普通 62.5%・稀有 25%・傳說 12.5%・抽到重複的會換成罐頭和透抽</div><div id="wheelOut"></div>';
@@ -3012,7 +3145,7 @@ function accSpin(k){
       var x=b.getAttribute('data-wear');
       if(accSetWorn(x,a.slot,a.id)){toast(petName(x)+' 戴上了'+a.name);var p=pets[x];if(p&&!petHidden(p)){petSay(p,'好看嗎？',1800);petHearts(p,3);}accOpenWardrobe(x);}
     };});
-    if(a.rare===3)catFx('🎉','',window.innerWidth/2-10,window.innerHeight/2-40,0,-80);
+    if(a.rare===3)catFx(ico('party','lg'),'',window.innerWidth/2-10,window.innerHeight/2-40,0,-80);
   },catReduce?300:3700);
 }
 
@@ -3065,7 +3198,7 @@ function catPick(a){return a[Math.floor(Math.random()*a.length)];}
 function catClamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function catHash(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
 function catToday(){var t=new Date();return evDateStr(t.getFullYear(),t.getMonth()+1,t.getDate());}
-function petNewStat(){return {aff:0,fedAt:0,fedFull:0,name:'',nameAt:0};}
+function petNewStat(){return {aff:0,fedAt:0,fedFull:0,name:'',nameAt:0,hide:0,hideAt:0,sleepUntil:0,sleepAt:0};}
 // 小遊戲換季：紀錄上的 gsv 不是這一季的，飼料回到起始的 3 包、排行榜清空（兩支手機各自讀到就會重設，不會被舊資料蓋回去）
 // 這個時間以前排隊、還沒交給班表的遊戲結果也不算
 var GAME_SEASON=2,GAME_RESET_AT=1793016000000;
@@ -3078,7 +3211,8 @@ function petTop5(list){
     .sort(function(a,b){return b.s-a.s||(a.d<b.d?-1:a.d>b.d?1:0);}).slice(0,5);
 }
 function petCleanStat(o,t){
-  ['aff','fedAt','fedFull','nameAt'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)t[k]=v;});
+  ['aff','fedAt','fedFull','nameAt','hideAt','sleepUntil','sleepAt'].forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)t[k]=v;});
+  t.hide=o.hide?1:0;
   if(typeof o.name==='string')t.name=o.name.slice(0,8);
 }
 function petClean(o){
@@ -3128,6 +3262,8 @@ function petMerge(a,b){
     y.aff=Math.max(x.aff,y.aff);
     if(x.fedAt>y.fedAt){y.fedAt=x.fedAt;y.fedFull=x.fedFull;}
     if(x.nameAt>y.nameAt){y.name=x.name;y.nameAt=x.nameAt;}
+    if(x.hideAt>y.hideAt){y.hide=x.hide;y.hideAt=x.hideAt;}
+    if(x.sleepAt>y.sleepAt){y.sleepUntil=x.sleepUntil;y.sleepAt=x.sleepAt;}
   });
   if(a.last>m.last)m.last=a.last;
   if(a.d&&(!m.d||a.d.day>m.d.day))m.d=a.d;
@@ -3165,6 +3301,35 @@ function petName(k){
   var a=petData.syue&&ps(petData.syue,k),b=petData.ling&&ps(petData.ling,k),ta=a&&a.name?a.nameAt:-1,tb=b&&b.name?b.nameAt:-1;
   if(ta<0&&tb<0)return PET_DEF[k].name;
   return ta>=tb?a.name:b.name;
+}
+// 寵物出現／去睡覺狀態同步：兩支手機誰最後改過就以誰為準（舊版尚未記錄時沿用本機）
+function petSyncHide(k){
+  var a=petData.syue&&ps(petData.syue,k),b=petData.ling&&ps(petData.ling,k),ta=a?+a.hideAt||0:0,tb=b?+b.hideAt||0:0;
+  if(!ta&&!tb)return lsGet(PET_DEF[k].hide)==='1';
+  return ta>=tb?!!a.hide:!!b.hide;
+}
+function petSyncSleep(k){
+  var a=petData.syue&&ps(petData.syue,k),b=petData.ling&&ps(petData.ling,k),ta=a?+a.sleepAt||0:0,tb=b?+b.sleepAt||0:0;
+  if(!ta&&!tb)return {until:0,at:0};
+  var win=ta>=tb?a:b;return {until:+win.sleepUntil||0,at:+win.sleepAt||0};
+}
+function petApplySyncState(){
+  PET_KEYS.forEach(function(k){
+    var p=pets[k];if(!p||!p.el)return;
+    var wantHide=petSyncHide(k),isHide=p.el.classList.contains('hide');
+    lsSet(p.def.hide,wantHide?'1':'');
+    if(wantHide!==isHide)petSetResting(p,wantHide,true);
+    if(wantHide)return;
+    var sl=petSyncSleep(k),nowMs=Date.now(),isSl=p.el.classList.contains('sleep');
+    if(sl.at>(p._syncSleepAt||0)){
+      p._syncSleepAt=sl.at;
+      if(sl.until>nowMs+800){if(!isSl&&!p.menu&&!p.pet&&!p.act)petSleep(p,sl.until-nowMs,true);}
+      else if(isSl){petWake(p,true);}
+    }
+  });
+  petUpdHome();
+  var hb=document.getElementById('csHide'),sp=document.querySelector('#popupCard [data-sheet-pet]');
+  if(hb&&sp){var pk=sp.getAttribute('data-sheet-pet'),pp=pets[pk];if(pp){var nm=petName(pk);hb.textContent=petHidden(pp)?'叫'+nm+'出來':'讓'+nm+'去休息（隱藏）';}}
 }
 // 飽足度：誰最後餵的就從那次開始算，每小時少 4
 function petFull(k){
@@ -3225,6 +3390,7 @@ function petFromRemote(raw){
   });
   lsSet('catV1',JSON.stringify(petData));
   accApply();
+  petApplySyncState();
   if(!petSynced){petSynced=true;petReady();}
   else{petCheckLevel();petUpdMark();petBagPaint();}
 }
@@ -3247,11 +3413,12 @@ function petApplyGames(){
     if(isFinite(+it.score)&&/^\d{4}-\d{2}-\d{2}$/.test(it.day||''))r.gs[it.game]=petTop5((r.gs[it.game]||[]).concat([{s:+it.score,d:it.day}]));
   });
   lsSet('gameRewards',JSON.stringify(keep));petSave();
-  if(kib)toast('🎮 冒險帶回飼料 ×'+kib+'，放進背包了');
+  if(kib)toast('冒險帶回飼料 ×'+kib+'，放進背包了',2800,'game');
 }
 function petReady(){
   var me=petWho();
   if(me){petDay(me);petApplyGames();petSave();if(cloudOn())petFlush();}
+  petApplySyncState();
   petCheckLevel();petUpdMark();
   setTimeout(petGreet,900);
 }
@@ -3270,7 +3437,7 @@ function petGain(kind,key){
   petQuest(kind,1);
   petSave();
   var sp=petShown()[0];
-  if(p&&sp)petFloat(sp,'+'+p+' ⭐');
+  if(p&&sp)catFx('+'+p+' '+ico('star','sm'),'pt',sp.x+sp.def.W/2-26,sp.y-14,0,-44);
   petCheckLevel();
 }
 function petQuest(k,n){
@@ -3285,7 +3452,7 @@ function petQuest(k,n){
     setTimeout(function(){
       var sp=petShown()[0];
       if(sp){petSay(sp,'支線完成！',2200);petFloat(sp,'+ '+petRewardTxt(def.r)+'、轉盤券');}
-      toast('🎁 今日支線完成：獲得 '+petRewardTxt(def.r)+'、轉盤券 ×1');
+      toast('今日支線完成：獲得 '+petRewardTxt(def.r)+'、轉盤券 ×1',3400,'gift');
     },500);
   }
   petUpdMark();
@@ -3306,7 +3473,7 @@ function petCheckLevel(){
   lsSet('catLvSeen',lv);
   var learn=PET_KEYS.map(function(k){var sk=PET_SKILLS[k].filter(function(s){return s.lv===lv;})[0];return sk?{k:k,sk:sk}:null;}).filter(Boolean);
   // 晚一點再跳，免得被「已新增」之類的提示蓋掉
-  setTimeout(function(){toast('🎉 升到 Lv'+lv+(learn.length?'！'+learn.map(function(x){return petName(x.k)+'學會「'+x.sk.name+'」';}).join('、'):''));},900);
+  setTimeout(function(){toast('升到 Lv'+lv+(learn.length?'！'+learn.map(function(x){return petName(x.k)+'學會「'+x.sk.name+'」';}).join('、'):''),3600,'party');},900);
   petShown().forEach(function(p,i){
     petSay(p,'升到 Lv'+lv+'！',2600);petBurst(p,ART.star,8);
     var x=learn.filter(function(l){return l.k===p.k;})[0];
@@ -3318,7 +3485,7 @@ function petUpdMark(){
   petList().forEach(function(p){p.el.classList.toggle('has-q',on);});
 }
 function petGreet(){
-  var sh=petShown();if(!sh.length)return;
+  var sh=petShown().filter(function(p){return !p.el.classList.contains('sleep');});if(!sh.length)return;
   var me=petWho();
   if(petGift&&me){
     petGift=false;
@@ -3328,14 +3495,14 @@ function petGreet(){
   }
   sh.forEach(function(p,i){
     setTimeout(function(){
-      if(me&&petFav(p.k)===me){petSay(p,catPick(['歡迎回來♥','等你好久了～',catPick(p.def.say.fav)]),2200);petHearts(p,3);}
+      if(me&&petFav(p.k)===me){petSay(p,catPick(['歡迎回來～','等你好久了～',catPick(p.def.say.fav)]),2200);petHearts(p,3);}
       else petSay(p,catPick(p.def.say.tap));
     },i*600);
   });
 }
 
 /* ── 畫面上的寵物 ── */
-function petHidden(p){return lsGet(p.def.hide)==='1';}
+function petHidden(p){return petSyncHide(p.k);}
 function petBounds(p){
   var vw=window.innerWidth,vh=window.innerHeight,hdr=document.querySelector('.hdr').getBoundingClientRect().bottom;
   var bar=document.getElementById('chgBar').classList.contains('show')?100:12;
@@ -3464,10 +3631,10 @@ function petTouching(a,b){
   return feet<Math.min(a.def.H,b.def.H)*.55&&a.x+a.def.W+8>=b.x&&b.x+b.def.W+8>=a.x;
 }
 var PET_COMBOS={
-  'cat+pg':{name:'冰雪愛心陣',kind:'ice',say:{cat:'冰雪愛心陣！',pg:'一起上！'},particles:['❄',ART.heart]},
-  'cat+dg':{name:'雲朵擊掌',kind:'cloud',say:{cat:'雲朵擊掌！',dg:'汪！接住！'},particles:['☁','🐾',ART.heart]},
-  'dg+pg':{name:'極光雪橇',kind:'aurora',say:{pg:'極光雪橇！',dg:'汪！出發！'},particles:['❄','✦','✨']},
-  all:{name:'三重奏・星光大冒險',kind:'all',say:{cat:'一起閃耀！',pg:'嘎！冰晶！',dg:'汪！衝呀！'},particles:['❄','☁',ART.heart,'✦']}
+  'cat+pg':{name:'冰雪愛心陣',kind:'ice',say:{cat:'冰雪愛心陣！',pg:'一起上！'},particles:[ico('snow','md'),ART.heart]},
+  'cat+dg':{name:'雲朵擊掌',kind:'cloud',say:{cat:'雲朵擊掌！',dg:'汪！接住！'},particles:[ico('cloud','md'),ico('paw','md'),ART.heart]},
+  'dg+pg':{name:'極光雪橇',kind:'aurora',say:{pg:'極光雪橇！',dg:'汪！出發！'},particles:[ico('snow','md'),ART.star,ico('sparkle','md')]},
+  all:{name:'三重奏・星光大冒險',kind:'all',say:{cat:'一起閃耀！',pg:'嘎！冰晶！',dg:'汪！衝呀！'},particles:[ico('snow','md'),ico('cloud','md'),ART.heart,ico('sparkle','md')]}
 };
 function petComboKey(list){return list.length===3?'all':list.map(function(p){return p.k;}).sort().join('+');}
 function petConnected(list){
@@ -3589,7 +3756,7 @@ function petAdventureMarkup(scene){
     stars+='<i class="adventure-star" style="left:'+((i*37+11)%97)+'%;top:'+((i*19+7)%56)+'%;--delay:-'+(i*.23).toFixed(2)+'s;--size:'+(i%3?3:6)+'px"></i>';
   }
   return petCostumeEffects(scene)+'<div class="adventure-sparkles" aria-hidden="true">'+stars+'</div>'+
-    '<div class="adventure-heading"><span>一起出發吧！</span><strong>'+safeHtml(scene.title)+'</strong><div>❄　✦　☁　✦　❄</div></div>'+
+    '<div class="adventure-heading"><span>一起出發吧！</span><strong>'+safeHtml(scene.title)+'</strong><div>'+ico('snow','sm')+ico('sparkle','sm')+ico('cloud','sm')+ico('sparkle','sm')+ico('snow','sm')+'</div></div>'+
     '<div class="adventure-stage"><div class="adventure-convoy"><div class="adventure-dialogues"><div class="sled-speech penguin">'+safeHtml(scene.say.pg)+'</div><div class="sled-speech pillow">'+safeHtml(scene.say.cat)+'</div><div class="sled-speech samoyed">'+safeHtml(scene.say.dg)+'</div></div><div class="adventure-team">'+team+'</div><div class="adventure-powder"></div></div></div>'+
     '<button type="button" class="adventure-skip">略過動畫 ✕</button>';
 }
@@ -3738,11 +3905,24 @@ function petThink(p){
   if(r<.86)petSay(p,catPick(S.idle));
   petNext(p);
 }
-function petSleep(p,ms){
-  petStop(p);petMode(p,'sleep');petSay(p,'Zzz…',2000);
-  p.sleepT=setTimeout(function(){petWake(p);},ms);
+function petSleep(p,ms,fromRemote){
+  petStop(p);petMode(p,'sleep');if(!fromRemote)petSay(p,'Zzz…',2000);
+  if(!fromRemote){
+    var me=petWho(),nowMs=Date.now();
+    if(me){var st=ps(petRec(me),p.k);st.sleepUntil=nowMs+ms;st.sleepAt=nowMs;p._syncSleepAt=nowMs;petSave();if(cloudOn())petFlush();}
+  }
+  p.sleepT=setTimeout(function(){petWake(p,true);},ms);
 }
-function petWake(p){clearTimeout(p.sleepT);if(p.el.classList.contains('sleep'))petMode(p,'');petNext(p);}
+function petWake(p,fromRemote){
+  clearTimeout(p.sleepT);
+  var wasSleep=p.el.classList.contains('sleep');
+  if(wasSleep)petMode(p,'');
+  if(!fromRemote&&wasSleep){
+    var me=petWho(),nowMs=Date.now();
+    if(me){var st=ps(petRec(me),p.k);st.sleepUntil=0;st.sleepAt=nowMs;p._syncSleepAt=nowMs;petSave();if(cloudOn())petFlush();}
+  }
+  petNext(p);
+}
 function petSay(p,t,ms){
   if(p.act==='combo')return;
   var s=p.el.querySelector('.cat-say');s.textContent=t;
@@ -3789,7 +3969,7 @@ function petDo(p,id,fromUser,force){
   if(id==='love')p.bookTimers.push(setTimeout(function(){petBurst(p,ART.heart,10);},500));
   if(id==='yarn')catYarn(p);
   if(p.k==='dg'&&['shake','howl','cloud'].indexOf(id)>-1){
-    var token=id==='howl'?'♪':id==='cloud'?'☁':'✦';
+    var token=id==='howl'?ico('dance','md'):id==='cloud'?ico('cloud','md'):ico('sparkle','md');
     [500,1100,1700].forEach(function(t){p.bookTimers.push(setTimeout(function(){if(p.act===id&&!catReduce)petBurst(p,token,id==='cloud'?9:4);},t));});
   }
   if(id==='flip'||id==='jump')p.bookTimers.push(setTimeout(function(){petSay(p,catPick(p.def.say.jump),1200);},100));
@@ -3815,7 +3995,7 @@ function catYarn(p){
 var PET_BLISS_MS=5000,PET_BLISS={
   cat:{poses:['love','roll'],ms:1100,say:['呼嚕呼嚕…','翻肚肚給你摸～','（舒服到瞇起眼睛）']},
   pg:{poses:['love','flap-up','happy'],ms:520,say:['嘎嘎！最喜歡被摸了！','（開心到停不下來地拍翅膀）']},
-  dg:{poses:['beg','paw'],ms:700,say:['汪♥ 還要還要～','（伸出手手）再摸一下嘛']}
+  dg:{poses:['beg','paw'],ms:700,say:['汪汪～還要還要～','（伸出手手）再摸一下嘛']}
 };
 function petBliss(p){
   if(!p.pet)return;
@@ -3899,27 +4079,27 @@ function petOpenMenu(p,skills){
   // badge 是右上角的數字（糧食剩幾個、轉盤券幾張）
   function btn(attr,ic,label,badge){items.push([attr,ic,label,badge||'']);}
   if(skills==='combo'){
-    info+='<div class="cat-menu-h"><span>💞 找誰一起合體？</span></div>';
-    PET_KEYS.filter(function(k){return k!==p.k;}).forEach(function(k){btn('data-combo="'+k+'" data-cd="'+petComboKey([p,pets[k]])+'"',PET_DEF[k].ic,safeHtml(petName(k)),'<span class="cd"></span>');});
-    btn('data-combo="all" data-cd="all"','🌟','三隻一起','<span class="cd"></span>');
+    info+='<div class="cat-menu-h"><span>'+ico('combo','sm')+'找誰一起合體？</span></div>';
+    PET_KEYS.filter(function(k){return k!==p.k;}).forEach(function(k){btn('data-combo="'+k+'" data-cd="'+petComboKey([p,pets[k]])+'"',ico(PET_DEF[k].ic),safeHtml(petName(k)),'<span class="cd"></span>');});
+    btn('data-combo="all" data-cd="all"',ico('star2'),'三隻一起','<span class="cd"></span>');
     btn('data-a="back"','‹','返回');
   }else if(skills){
-    info+='<div class="cat-menu-h"><span>✨ '+safeHtml(petName(p.k))+' 的技能</span></div>';
-    petSkills(p.k).forEach(function(s){btn('data-sk="'+s.id+'" data-cd="'+p.k+':'+s.id+'"',s.ic,s.name,'<span class="cd"></span>');});
+    info+='<div class="cat-menu-h"><span>'+ico('sparkle','sm')+safeHtml(petName(p.k))+' 的技能</span></div>';
+    petSkills(p.k).forEach(function(s){btn('data-sk="'+s.id+'" data-cd="'+p.k+':'+s.id+'"',ico(s.ic),s.name,'<span class="cd"></span>');});
     btn('data-a="back"','‹','返回');
     var nx=PET_SKILLS[p.k].filter(function(s){return s.lv>petLevel(petPts());})[0];
     if(nx)info+='<div class="cat-menu-tip">Lv'+nx.lv+' 會學「'+nx.name+'」・維護班表可以升級</div>';
   }else{
     var q=r&&r.d.q,def=q&&petQuestDef(q.id);
     // 從最上面順時針：摸摸、糧食、技能、合體、配件、狀態、睡覺
-    btn('data-a="pet"','🐾','摸摸');
+    btn('data-a="pet"',ico('paw'),'摸摸');
     p.def.foods.forEach(function(f){var n=petBag(f);btn('data-food="'+f+'"'+(r&&n?'':' class="off"'),CAT_ART[f],FOODS[f].name,r?'<span class="n">'+n+'</span>':'');});
-    btn('data-a="sk"','✨','技能');btn('data-a="combo"','💞','合體');btn('data-a="game"','🎮','冒險');
-    btn('data-a="acc"','🎀','配件',r&&r.tix?'<span class="n hot">'+r.tix+'</span>':'');btn('data-a="info"','📋','狀態');
-    btn('data-a="sleep"','💤','睡覺');
+    btn('data-a="sk"',ico('sparkle'),'技能');btn('data-a="combo"',ico('combo'),'合體');btn('data-a="game"',ico('game'),'冒險');
+    btn('data-a="acc"',ico('ribbon'),'配件',r&&r.tix?'<span class="n hot">'+r.tix+'</span>':'');btn('data-a="info"',ico('list'),'狀態');
+    btn('data-a="sleep"',ico('sleep'),'睡覺');
     if(def){
       var qn=Math.min(q.p,def.n);
-      info+='<div class="cat-menu-q'+(q.done?' done':'')+'"><span class="qt">'+(q.done?'✓':'❗')+' 今日支線：'+safeHtml(def.t)+'</span><span class="qn">'+(q.done?'完成':qn+'/'+def.n)+'</span>'+
+      info+='<div class="cat-menu-q'+(q.done?' done':'')+'"><span class="qt">'+ico(q.done?'check':'alert','sm')+'今日支線：'+safeHtml(def.t)+'</span><span class="qn">'+(q.done?'完成':qn+'/'+def.n)+'</span>'+
         (q.done?'':'<span class="qbar"><i style="width:'+Math.round(qn/def.n*100)+'%"></i></span>')+
         '<span class="qr">'+(q.done?'已領取：':'獎勵：')+petRewardTxt(def.r)+'・轉盤券 ×1</span></div>';
     }
@@ -3930,7 +4110,7 @@ function petOpenMenu(p,skills){
   // 中間放這隻寵物（穿著現在的配件），點一下關掉
   var full=Math.round(petFull(p.k)),hungry=full<40,fullTxt=full>=80?'飽飽的':full>=40?'還好':full>=15?'有點餓':'好餓…';
   m.innerHTML=petWheelSvg(n)+'<button class="pw-hub" aria-label="關閉選單">'+accPreview(p.k)+'<span>'+safeHtml(petName(p.k))+'</span>'+
-    '<span class="pw-full'+(hungry?' hungry':'')+'" title="肚子 '+full+'%"><b>🍖 '+fullTxt+'</b><i><em style="width:'+full+'%;background:'+(full<30?'var(--coral)':full<60?'var(--yellow)':'var(--wakatake)')+'"></em></i></span></button>'+items.map(function(it,i){
+    '<span class="pw-full'+(hungry?' hungry':'')+'" title="肚子 '+full+'%"><b>'+ico('meat','sm')+fullTxt+'</b><i><em style="width:'+full+'%;background:'+(full<30?'var(--coral)':full<60?'var(--yellow)':'var(--wakatake)')+'"></em></i></span></button>'+items.map(function(it,i){
     var a=(-90+i*step)*Math.PI/180,o=(PW_POP-1)*rm;
     return '<button class="pw-item" data-i="'+i+'" '+it[0]+' style="left:'+(D/2+rm*Math.cos(a)).toFixed(1)+'px;top:'+(D/2+rm*Math.sin(a)).toFixed(1)+'px;--ox:'+(o*Math.cos(a)).toFixed(1)+'px;--oy:'+(o*Math.sin(a)).toFixed(1)+'px"><span class="ic">'+it[1]+'</span><span class="lb">'+it[2]+'</span>'+it[3]+'</button>';
   }).join('');
@@ -4071,18 +4251,18 @@ function petOpenSheet(k,keep){
   h+='<div class="cs-hero"><div class="cs-portrait">'+accPreview(k)+'</div><div class="cs-info">'+
     '<div class="cs-nameline"><button class="cs-name" id="csName">'+safeHtml(name)+' <span>✎</span></button><span class="cs-lv">Lv '+lv+'</span></div>'+
     '<div class="cs-species">'+PET_DEF[k].species+'・'+(fav==='syue'||fav==='ling'?'最黏 '+USERS[fav].label:fav==='both'?'兩個人一樣喜歡':'還在認識你們')+'</div>'+
-    '<div class="cs-stat" title="升級點數（兩人一起）"><span class="cs-ic">⭐</span><div class="cs-bar"><i style="width:'+(nx?Math.round((pts-prev)/(nx-prev)*100):100)+'%;background:var(--yellow)"></i></div><span class="cs-val">'+pts+(nx?'/'+nx:'')+'</span></div>'+
-    '<div class="cs-stat" title="肚子"><span class="cs-ic">🍖</span><div class="cs-bar"><i style="width:'+full+'%;background:'+(full<30?'var(--coral)':'var(--wakatake)')+'"></i></div><span class="cs-val">'+fullTxt+'</span></div>'+
-    '<div class="cs-stat" title="親密度"><span class="cs-ic">💗</span><span class="cs-affs"><span>學 '+aff.syue+(fav==='syue'?' 👑':'')+'</span><span>綾 '+aff.ling+(fav==='ling'?' 👑':'')+'</span></span></div>'+
+    '<div class="cs-stat" title="升級點數（兩人一起）"><span class="cs-ic">'+ico('star')+'</span><div class="cs-bar"><i style="width:'+(nx?Math.round((pts-prev)/(nx-prev)*100):100)+'%;background:var(--yellow)"></i></div><span class="cs-val">'+pts+(nx?'/'+nx:'')+'</span></div>'+
+    '<div class="cs-stat" title="肚子"><span class="cs-ic">'+ico('meat')+'</span><div class="cs-bar"><i style="width:'+full+'%;background:'+(full<30?'var(--coral)':'var(--wakatake)')+'"></i></div><span class="cs-val">'+fullTxt+'</span></div>'+
+    '<div class="cs-stat" title="親密度"><span class="cs-ic">'+ico('heart')+'</span><span class="cs-affs"><span>學 '+aff.syue+(fav==='syue'?' '+ico('crown','sm'):'')+'</span><span>綾 '+aff.ling+(fav==='ling'?' '+ico('crown','sm'):'')+'</span></span></div>'+
     '</div></div>';
   h+='<div class="cs-next">'+(nx?'再 <b>'+(nx-pts)+'</b> 點升到 Lv'+(lv+1)+(nsk?'，會學「'+nsk.name+'」':''):'已經是最高等級，所有技能都學會了！')+'</div>';
-  h+='<div class="cs-acts"><button class="wd-open" id="csAcc">🎀 衣櫃・轉盤'+(me&&petData[me]&&petData[me].tix?'<b>券 ×'+petData[me].tix+'</b>':'')+'</button><button class="wd-open cs-adv" id="csAdv">🎮 一起冒險</button></div>';
+  h+='<div class="cs-acts"><button class="wd-open" id="csAcc">'+ico('ribbon')+'<span>衣櫃・轉盤</span>'+(me&&petData[me]&&petData[me].tix?'<b>券 ×'+petData[me].tix+'</b>':'')+'</button><button class="wd-open cs-adv" id="csAdv">'+ico('game')+'<span>一起冒險</span></button></div>';
   if(!me){
     h+='<div class="cs-sec"><div class="cs-h"><span>你是誰？</span></div><div class="cs-note" style="margin:0 0 10px">寵物要記得是誰在照顧牠們，點數和糧食會算在你身上。</div><div class="cs-seg"><button data-me="syue">我是 學</button><button data-me="ling">我是 綾</button></div></div>';
   }
   // 分頁
-  var tabs=[['care','🍖','照顧'],['skill','✨','技能'],['quest','📜','支線'],['set','⚙️','設定']];
-  h+='<div class="cs-pages" role="tablist">'+tabs.map(function(t){return '<button role="tab" data-cst="'+t[0]+'"'+(t[0]===petSheetTab?' class="on" aria-selected="true"':' aria-selected="false"')+'><span>'+t[1]+'</span>'+t[2]+(t[0]==='quest'&&q&&!q.done?'<i class="cs-dot"></i>':'')+'</button>';}).join('')+'</div>';
+  var tabs=[['care','meat','照顧'],['skill','sparkle','技能'],['quest','scroll','支線'],['set','gear','設定']];
+  h+='<div class="cs-pages" role="tablist">'+tabs.map(function(t){return '<button role="tab" data-cst="'+t[0]+'"'+(t[0]===petSheetTab?' class="on" aria-selected="true"':' aria-selected="false"')+'><span>'+ico(t[1],'sm')+'</span>'+t[2]+(t[0]==='quest'&&q&&!q.done?'<i class="cs-dot"></i>':'')+'</button>';}).join('')+'</div>';
   function panel(id,html){return '<div class="cs-panel'+(id===petSheetTab?' on':'')+'" data-csp="'+id+'">'+html+'</div>';}
   // 照顧：背包（糧食）、親密度
   var care='';
@@ -4095,7 +4275,7 @@ function petOpenSheet(k,keep){
   }else care+='<div class="cs-sec"><div class="cs-note" style="margin:0">先在上面選你是誰，就能用兩個人一起的背包餵牠。</div></div>';
   care+='<div class="cs-sec"><div class="cs-h"><span>親密度</span></div>';
   ['syue','ling'].forEach(function(u){
-    care+='<div class="cs-aff"><span class="cs-who" style="background:var(--'+u+')">'+USERS[u].label+'</span><div class="cs-bar"><i style="width:'+Math.round(aff[u]/mx*100)+'%;background:var(--'+u+')"></i></div><span class="cs-num">'+aff[u]+' ♥'+(fav===u?' 👑':'')+'</span></div>';
+    care+='<div class="cs-aff"><span class="cs-who" style="background:var(--'+u+')">'+USERS[u].label+'</span><div class="cs-bar"><i style="width:'+Math.round(aff[u]/mx*100)+'%;background:var(--'+u+')"></i></div><span class="cs-num">'+aff[u]+' '+ico('heart','sm')+(fav===u?' '+ico('crown','sm'):'')+'</span></div>';
   });
   care+='<div class="cs-note">常來看牠、常維護班表、摸摸和餵食，牠就會比較黏你。</div></div>';
   h+='<div class="cs-panels">'+panel('care',care);
@@ -4103,7 +4283,7 @@ function petOpenSheet(k,keep){
   var sk='<div class="cs-sec"><div class="cs-h"><span>'+safeHtml(name)+' 的技能</span><b>點一下讓牠表演</b></div><div class="cs-skills">';
   PET_SKILLS[k].forEach(function(s){
     var ok=s.lv<=lv;
-    sk+='<button class="cs-sk'+(ok?'':' lock')+'"'+(ok?' data-sk="'+s.id+'" data-cd="'+k+':'+s.id+'"':'')+'><span class="ic">'+(ok?s.ic:'🔒')+'</span>'+(ok?s.name:'Lv'+s.lv)+'<span class="cd"></span></button>';
+    sk+='<button class="cs-sk'+(ok?'':' lock')+'"'+(ok?' data-sk="'+s.id+'" data-cd="'+k+':'+s.id+'"':'')+'><span class="ic">'+ico(ok?s.ic:'lock')+'</span>'+(ok?s.name:'Lv'+s.lv)+'<span class="cd"></span></button>';
   });
   sk+='</div><div class="cs-note">技能用過要等 10 秒冷卻；升級會學到新技能。</div></div>';
   h+=panel('skill',sk);
@@ -4116,7 +4296,7 @@ function petOpenSheet(k,keep){
       '<div class="cs-quest'+(q.done?' done':'')+'">'+CAT_ART[rk]+'<div class="q-main">'+safeHtml(def.t)+(q.done?'':'<div class="cs-bar q-bar"><i style="width:'+Math.round(qn/def.n*100)+'%;background:var(--yellow)"></i></div>')+'<div class="q-sub">獎勵：'+petRewardTxt(def.r)+'・轉盤券 ×1</div></div></div></div>';
   }else qu+='<div class="cs-sec"><div class="cs-note" style="margin:0">'+(me?'今天的支線還沒出現，晚點再來看看。':'先在上面選你是誰，才看得到今天的支線。')+'</div></div>';
   qu+='<div class="cs-sec"><div class="cs-h"><span>怎麼讓寵物升級</span></div><div class="cs-rules">'+
-    '改一天班表 +1⭐・新增／修改行程 +3⭐・傳變更通知 +2⭐<br>（每人每天最多 '+PET_DAY_PTS+'⭐，同一天改來改去只算一次）<br>'+
+    '改一天班表 +1'+ico('star','sm')+'・新增／修改行程 +3'+ico('star','sm')+'・傳變更通知 +2'+ico('star','sm')+'<br>（每人每天最多 '+PET_DAY_PTS+ico('star','sm')+'，同一天改來改去只算一次）<br>'+
     '每天第一次來送飼料和小魚・完成今日支線拿糧食<br>飼料、罐頭給貓咪和薩摩耶，小魚、透抽給企鵝<br>畫面上偶爾會冒出糧食，看到記得點一下撿起來</div></div>';
   h+=panel('quest',qu);
   // 設定
@@ -4162,8 +4342,8 @@ function petOpenSheet(k,keep){
     var st=ps(petRec(petWho()),k);st.name=v;st.nameAt=Date.now();petSave();petOpenSheet(k,'.cs-hero');
   };
 }
-// 點寵物選單或狀態卡都使用同一個休息開關，重新整理後也保留。
-function petSetResting(p,hide){
+// 點寵物選單或狀態卡都使用同一個休息開關，重新整理與雙機同步皆保留。
+function petSetResting(p,hide,fromRemote){
   petEndCombo();
   petCloseMenu();petStop(p);clearTimeout(p.sleepT);clearTimeout(p.sayT);
   clearTimeout(p.skillT);p.skillT=0;
@@ -4171,13 +4351,17 @@ function petSetResting(p,hide){
   if(p.yarnEl){p.yarnEl.remove();p.yarnEl=null;}
   p.el.querySelector('.cat-say').classList.remove('on');
   lsSet(p.def.hide,hide?'1':'');
+  if(!fromRemote){
+    var me=petWho(),nowMs=Date.now();
+    if(me){var st=ps(petRec(me),p.k);st.hide=hide?1:0;st.hideAt=nowMs;st.sleepUntil=0;st.sleepAt=nowMs;p._syncSleepAt=nowMs;petSave();if(cloudOn())petFlush();}
+  }
   p.el.classList.toggle('hide',hide);petMode(p,'');petUpdHome();
   if(!hide){
     var b=petBounds(p),x0=catClamp(p.x,b.x0,b.x1);p.y=b.y1;p.x=x0;
     // 回來的時候找一個沒有別隻站著的位置
     for(var d=0;d<=b.x1-b.x0;d+=12){var c=[x0+d,x0-d].filter(function(x){return x>=b.x0&&x<=b.x1&&!petBlocker(p,x,p.y);})[0];if(c!=null){p.x=c;break;}}
-    petPlace(p);petNext(p,800);petSay(p,p.def.say.back);
-  }else toast(petName(p.k)+'回去睡覺了，點頁尾的牠就能叫醒');
+    petPlace(p);petNext(p,800);if(!fromRemote)petSay(p,p.def.say.back);
+  }else if(!fromRemote)toast(petName(p.k)+'回去睡覺了，點頁尾的牠就能叫醒');
 }
 // 頁尾設施：寵物去休息時，貓睡在跳台上、企鵝在冰屋門口打瞌睡
 function petUpdHome(){
@@ -4252,7 +4436,7 @@ function petInit(){
     var c=petShown().filter(function(p){return petIdle(p)&&petFav(p.k)===me;});
     if(!c.length)return;
     var p=catPick(c),x=e.clientX,y=e.clientY;
-    setTimeout(function(){if(petIdle(p))petWalkTo(p,x-p.def.W/2+(x>p.x?-30:30),y-p.def.H+10,95,function(){petSay(p,'♥');petNext(p);});},250);
+    setTimeout(function(){if(petIdle(p))petWalkTo(p,x-p.def.W/2+(x>p.x?-30:30),y-p.def.H+10,95,function(){petHearts(p,2);petNext(p);});},250);
   },{passive:true});
   window.addEventListener('resize',function(){petEndCombo();petList().forEach(function(p){var b=petBounds(p);p.x=catClamp(p.x,b.x0,b.x1);p.y=catClamp(p.y,b.y0,b.y1);petPlace(p);});});
   document.addEventListener('visibilitychange',function(){if(document.hidden){petEndCombo();petFlush();}else if(petSynced)petApplyGames();});
@@ -4358,7 +4542,7 @@ function petInit(){
   }
   function offer(remote){
     if(document.getElementById('updPill'))return;
-    var b=document.createElement('button');b.id='updPill';b.className='upd-pill';b.type='button';b.textContent='✨ 有新版本・點一下更新';
+    var b=document.createElement('button');b.id='updPill';b.className='upd-pill';b.type='button';b.innerHTML=ico('sparkle','sm')+'<span>有新版本・點一下更新</span>';
     b.onclick=function(){reload(remote);};document.body.appendChild(b);
   }
   function check(){
