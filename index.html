@@ -290,9 +290,9 @@ button.sc{font-family:inherit;color:var(--t);}
 .ev-emo.on{border-color:var(--ink);background:var(--mizu);animation:cellPop .4s var(--pop);}
 .ic-svg{display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em;vertical-align:-.18em;flex-shrink:0;}
 .ic-svg svg{display:block;width:100%;height:100%;overflow:visible;}
-.ic-svg.sm{width:14px;height:14px;vertical-align:-2px;}
-.ic-svg.md{width:18px;height:18px;vertical-align:-3px;}
-.ic-svg.lg{width:24px;height:24px;vertical-align:-5px;}
+.ic-svg.ic-sm{width:14px;height:14px;vertical-align:-2px;}
+.ic-svg.ic-md{width:18px;height:18px;vertical-align:-3px;}
+.ic-svg.ic-lg{width:24px;height:24px;vertical-align:-5px;}
 .fr-icon .ic-svg{width:48px;height:48px;vertical-align:0;}
 .ev-emo .ic-svg,.ev-emoji .ic-svg{width:22px;height:22px;vertical-align:0;}
 .pw-item .ic .ic-svg{width:22px;height:22px;vertical-align:0;}
@@ -596,8 +596,9 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 @keyframes pwHungry{to{transform:scale(1.12);}}
 .cat-menu .pw-hub span{max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cat-menu .pw-item .cd{top:-2px;right:2px;}
-.cat-menu .ic{font-size:20px;line-height:1;height:22px;display:flex;align-items:center;}
-.cat-menu .ic svg{width:22px;height:22px;}
+.cat-menu .ic{font-size:20px;line-height:1;height:26px;display:flex;align-items:center;justify-content:center;}
+.cat-menu .ic svg{width:23px;height:23px;}
+.cat-menu [data-food] .ic svg{width:29px;height:29px;}
 .cat-menu .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;}
 .cat-menu .n{position:absolute;top:-6px;right:2px;min-width:20px;height:20px;padding:0 5px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);font-size:11px;line-height:16px;text-align:center;}
 .cat-menu .n.hot{background:var(--yellow);}
@@ -613,21 +614,57 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 .cat-menu-q .qbar{grid-column:1/-1;height:7px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);overflow:hidden;}
 .cat-menu-q .qbar i{display:block;height:100%;background:var(--yellow);}
 .cat-menu-q .qr{grid-column:1/-1;font-size:11px;color:var(--t2);}
-/* 地上的貓糧、碗、毛線球 */
-.cat-drop{position:fixed;z-index:26;width:42px;height:42px;padding:0;border:none;background:none;cursor:pointer;animation:dropIn .6s var(--pop),dropBob 1.6s ease-in-out .6s infinite alternate;}
-.cat-drop svg{width:100%;height:100%;}
-.cat-drop.bye{transition:opacity .4s;opacity:0;}
+/* 地上的零食掉落、陶瓷餐碗、企鵝吃魚／透抽、碎屑與毛線球 */
+.cat-drop{position:fixed;z-index:26;width:50px;height:50px;padding:0;border:none;background:none;cursor:pointer;filter:drop-shadow(0 4px 5px rgba(90,66,46,.22));animation:dropIn .6s var(--pop),dropBob 1.6s ease-in-out .6s infinite alternate;}
+.cat-drop::before{content:'';position:absolute;inset:-5px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,180,.78) 0%,rgba(255,226,154,.24) 55%,rgba(255,226,154,0) 76%);pointer-events:none;animation:dropGlow 1.9s ease-in-out infinite alternate;}
+.cat-drop svg{position:relative;z-index:1;width:100%;height:100%;display:block;}
+.cat-drop.bye{transition:opacity .4s,transform .4s;opacity:0;transform:scale(.7);}
 @keyframes dropIn{from{transform:translateY(-40px) scale(.4);opacity:0;}to{transform:none;opacity:1;}}
-@keyframes dropBob{from{transform:translateY(0) rotate(-6deg);}to{transform:translateY(-5px) rotate(6deg);}}
-.cat-bowl{position:fixed;z-index:24;width:36px;height:20px;pointer-events:none;animation:dropIn .4s var(--pop);}
-.cat-bowl svg,.cat-yarn svg{width:100%;height:100%;display:block;}
-.pet-snack{position:fixed;z-index:26;width:24px;height:24px;pointer-events:none;animation:snackEat 2.6s ease-in forwards;}
+@keyframes dropBob{from{transform:translateY(0) rotate(-6deg);}to{transform:translateY(-6px) rotate(6deg);}}
+@keyframes dropGlow{from{transform:scale(.92);opacity:.65;}to{transform:scale(1.12);opacity:1;}}
+.cat-bowl{position:fixed;z-index:24;width:54px;height:38px;pointer-events:none;transform-origin:50% 85%;filter:drop-shadow(0 3px 3px rgba(62,58,57,.18));animation:bowlLand .48s cubic-bezier(.22,1.25,.38,1) forwards;}
+.cat-bowl.chomp{animation:bowlChomp .26s cubic-bezier(.3,1.2,.4,1);}
+.cat-bowl.bye{animation:bowlBye .34s ease-in forwards;}
+.cat-bowl svg,.cat-yarn svg{width:100%;height:100%;display:block;overflow:visible;}
+.cat-bowl .b-l1,.cat-bowl .b-l2,.cat-bowl .b-l3{transform-origin:29px 17px;transition:transform .24s cubic-bezier(.4,0,.2,1),opacity .22s ease;}
+.cat-bowl.b1 .b-l3{opacity:0;transform:translateY(3px) scale(.6);}
+.cat-bowl.b2 .b-l3,.cat-bowl.b2 .b-l2{opacity:0;transform:translateY(4px) scale(.5);}
+.cat-bowl.b3 .b-l3,.cat-bowl.b3 .b-l2,.cat-bowl.b3 .b-l1{opacity:0;transform:translateY(5px) scale(.4);}
+.cat-bowl .b-steam path{animation:bowlSteam 1.4s ease-in-out infinite;transform-origin:50% 100%;}
+.cat-bowl .b-steam path:nth-child(2){animation-delay:.35s;}
+.cat-bowl .b-steam path:nth-child(3){animation-delay:.7s;}
+.cat-bowl.b3 .b-steam{opacity:0;transition:opacity .25s ease;}
+.cat-bowl .b-shine{opacity:0;transform-origin:29px 14px;}
+.cat-bowl.b3 .b-shine{animation:bowlShine .5s ease-out forwards;}
+@keyframes bowlLand{0%{transform:translateY(-34px) scale(.5,.65);opacity:0;}60%{transform:translateY(2px) scale(1.1,.88);opacity:1;}82%{transform:translateY(-2px) scale(.96,1.04);}100%{transform:none;opacity:1;}}
+@keyframes bowlChomp{0%{transform:none;}40%{transform:translateY(1.5px) scale(1.07,.93) rotate(-3deg);}75%{transform:translateY(-.5px) scale(.98,1.02) rotate(2deg);}100%{transform:none;}}
+@keyframes bowlBye{0%{transform:scale(1);opacity:1;}35%{transform:scale(1.1) translateY(-3px);opacity:1;}100%{transform:scale(.4) translateY(-10px);opacity:0;}}
+@keyframes bowlSteam{0%{opacity:0;transform:translateY(3px) scaleY(.8);}45%{opacity:.85;}100%{opacity:0;transform:translateY(-9px) scaleY(1.15);}}
+@keyframes bowlShine{0%{opacity:0;transform:scale(.4) rotate(-25deg);}50%{opacity:1;transform:scale(1.15) rotate(8deg);}100%{opacity:0;transform:scale(1.35) rotate(20deg);}}
+.pet-snack{position:fixed;z-index:26;width:38px;height:38px;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(62,58,57,.18));}
+.pet-snack-in{width:100%;height:100%;transform-origin:50% 50%;animation:snackChomp 2.7s cubic-bezier(.3,0,.2,1) forwards;}
 /* 小魚頭朝嘴巴；透抽轉橫的，觸手在嘴裡 */
 .pet-snack.squid{transform:rotate(90deg);}
 .pet-snack.left{transform:scaleX(-1);}
 .pet-snack.left.squid{transform:scaleX(-1) rotate(90deg);}
 .pet-snack svg{width:100%;height:100%;display:block;animation:dropIn .35s var(--pop);}
-@keyframes snackEat{0%,15%{opacity:1;scale:1;}80%{opacity:1;scale:.45;}100%{opacity:0;scale:.3;}}
+@keyframes snackChomp{
+  0%{opacity:1;transform:scale(1) translateX(0) rotate(0deg);}
+  14%{opacity:1;transform:scale(1.08) translateX(2px) rotate(-10deg);}
+  26%{opacity:1;transform:scale(.94) translateX(-4px) rotate(6deg);}
+  38%{opacity:1;transform:scale(.98) translateX(-3px) rotate(-8deg);}
+  50%{opacity:1;transform:scale(.76) translateX(-7px) rotate(5deg);}
+  64%{opacity:1;transform:scale(.78) translateX(-6px) rotate(-6deg);}
+  78%{opacity:.95;transform:scale(.52) translateX(-11px) rotate(4deg);}
+  92%{opacity:.5;transform:scale(.32) translateX(-14px) rotate(-4deg);}
+  100%{opacity:0;transform:scale(.15) translateX(-16px) rotate(0deg);}
+}
+/* 進食碎屑、水花與迷你咀嚼音效泡泡 */
+.eat-crumb{position:fixed;z-index:27;pointer-events:none;border-radius:50%;border:1.5px solid var(--ink);animation:crumbPop .62s cubic-bezier(.18,.78,.36,1) forwards;}
+.eat-crumb.drop{border-radius:50% 50% 50% 0;transform:rotate(-45deg);}
+@keyframes crumbPop{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg);}55%{opacity:1;transform:translate(var(--cx1),var(--cy1)) scale(1.05) rotate(120deg);}100%{opacity:0;transform:translate(var(--cx2),var(--cy2)) scale(.35) rotate(240deg);}}
+.eat-onom{position:fixed;z-index:28;pointer-events:none;padding:2px 8px;border:1.6px solid var(--ink);border-radius:999px;background:#FFFBF0;color:var(--t);font-size:11px;line-height:1.35;white-space:nowrap;box-shadow:0 1.5px 0 rgba(62,58,57,.2);animation:onomPop .88s cubic-bezier(.2,1.15,.35,1) forwards;}
+@keyframes onomPop{0%{opacity:0;transform:translate(-50%,6px) scale(.55) rotate(-5deg);}24%{opacity:1;transform:translate(-50%,-6px) scale(1.06) rotate(3deg);}72%{opacity:1;transform:translate(-50%,-18px) scale(1) rotate(-2deg);}100%{opacity:0;transform:translate(-50%,-28px) scale(.86) rotate(2deg);}}
 .cat-yarn{position:fixed;left:0;top:0;z-index:26;width:22px;height:22px;pointer-events:none;transition:transform 1.1s cubic-bezier(.2,.7,.3,1),opacity .4s;}
 /* 貓咪狀態卡 */
 .cs-name{border:none;background:none;font-size:19px;color:var(--t);cursor:pointer;padding:0;}
@@ -690,7 +727,7 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 /* 背包：四格糧食，這隻吃的可以點來餵 */
 .cs-bag{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
 .cs-slot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 6px;border:var(--lw2) solid var(--ink);border-radius:14px;background:var(--paper);font-size:11px;color:var(--t);cursor:pointer;box-shadow:0 2px 0 var(--ink);}
-.cs-slot svg{width:30px;height:30px;}
+.cs-slot svg{width:38px;height:38px;display:block;filter:drop-shadow(0 1.5px 1px rgba(62,58,57,.12));}
 .cs-slot b{font-weight:400;font-size:13px;}
 .cs-slot:active{transform:translateY(2px);box-shadow:none;}
 .cs-slot.off{opacity:.5;}
@@ -841,11 +878,13 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
 .cat.eat .book-eat{display:inline;}
 .cat.sleep .book-frame,.cat.pg.sk-slide .book-frame{display:none;animation:none;opacity:1;}
 .cat.sleep .book-sleep,.cat.pg.sk-slide .book-sleep{display:inline;}
-.cat.eat .cat-bob{animation:bookNibble .36s ease-in-out infinite alternate;}
+.cat.eat .cat-bob{animation:bookNibble .42s cubic-bezier(.36,0,.22,1) infinite;transform-origin:50% 92%;}
+.cat.pg.eat .cat-bob{animation:pgNibble .38s cubic-bezier(.36,0,.22,1) infinite;transform-origin:50% 92%;}
 .cat.sleep .cat-bob{animation:breath 3.2s ease-in-out infinite;}
 .cat.sk-wave .book-art,.cat.pg.sk-salute .book-art{transform-origin:50% 95%;animation:bookGreeting .38s ease-in-out infinite alternate;}
 .cat.sk-groom .book-art,.cat.pg.sk-preen .book-art{transform-origin:50% 95%;animation:bookGroom .45s ease-in-out infinite alternate;}
-@keyframes bookNibble{from{transform:none;}to{transform:translateY(1.5px) scale(1.02,.98) rotate(2.2deg);}}
+@keyframes bookNibble{0%,100%{transform:translateY(0) scale(1,1) rotate(0deg);}38%{transform:translateY(3px) scale(1.05,.94) rotate(4.2deg);}68%{transform:translateY(-1.5px) scale(.975,1.03) rotate(-1.2deg);}}
+@keyframes pgNibble{0%,100%{transform:translateY(0) scale(1,1) rotate(0deg);}40%{transform:translateY(2.5px) scale(1.055,.94) rotate(-5deg);}72%{transform:translateY(-2px) scale(.97,1.035) rotate(3.5deg);}}
 @keyframes bookGreeting{from{transform:rotate(-3.5deg) scale(1.01,.99);}to{transform:rotate(3.5deg) translateY(-1.5px) scale(.99,1.015);}}
 @keyframes bookGroom{from{transform:rotate(-3.5deg);}to{transform:rotate(1.5deg) scale(1.025,.975);}}
 /* 技能專用姿勢：單幀乾淨切換（零殘影），搭配 60fps 身體彈性曲線與微彈銜接 */
@@ -1355,7 +1394,7 @@ var EMOJI_TO_IC={
   '\uD83D\uDC9E':'combo','\u2744\uFE0F':'snow','\u2744':'snow','\uD83D\uDC31':'cat','\uD83D\uDC27':'penguin','\uD83D\uDC36':'dog'
 };
 function icKey(v){if(!v)return '';var s=String(v).trim();return IC[s]?s:(EMOJI_TO_IC[s]||'');}
-function ico(v,cls){var k=icKey(v);if(k)return '<span class="ic-svg'+(cls?' '+cls:'')+'" aria-hidden="true">'+IC[k]+'</span>';return v?safeHtml(String(v)):'';}
+function ico(v,cls){var k=icKey(v);if(k){var c=cls?(cls==='sm'||cls==='md'||cls==='lg'?'ic-'+cls:cls):'';return '<span class="ic-svg'+(c?' '+c:'')+'" aria-hidden="true">'+IC[k]+'</span>';}return v?safeHtml(String(v)):'';}
 var ART={
   heart:'<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 22.5C6 17.5 3 14 3 10 3 7 5.3 5 8 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 2.7 0 5 2 5 5 0 4-3 7.5-10 12.5Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/><path d="M7.6 9.6a2.4 2.4 0 0 1 2.2-2" fill="none" stroke="#FFFCF6" stroke-width="1.8" stroke-linecap="round"/></svg>',
   star:'<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2.5 15.8 9.1 23 9.8 17.6 14.5 19.2 21.5 13 17.8 6.8 21.5 8.4 14.5 3 9.8 10.2 9.1Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/></svg>',
@@ -3161,11 +3200,13 @@ var CAT_ART={
   cat:petBookArt('snowball',384,320),
   pg:petBookArt('dudu',384,384),
   dg:petBookArt('samoyed',384,320),
-  kib:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 9h16l2 18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 9l1.5-5h13L24 9Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 19.5q5-5 9.5 0q-4.5 5-9.5 0Zm9.5 0 3-2.5v5Z" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-  can:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 10v14c0 2.5 4.5 4 10 4s10-1.5 10-4V10" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.2"/><ellipse cx="16" cy="10" rx="10" ry="4" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2.2"/><path d="M6 15.5c3 1.6 17 1.6 20 0v6c-3 1.6-17 1.6-20 0Z" fill="#F2A497" stroke="#3E3A39" stroke-width="1.8"/><path d="M11.5 18.7q3.5-3 6.5 0q-3 3-6.5 0Zm6.5 0 2.5-2v4Z" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.4" stroke-linejoin="round"/></svg>',
-  fish:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16q10-10 20 0q-10 10-20 0Zm20 0 5-5v10Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.4" fill="#3E3A39"/><path d="M13 12q2 4 0 8M17 12q2 4 0 8" fill="none" stroke="#FFFCF6" stroke-width="1.6" stroke-linecap="round"/></svg>',
-  squid:'<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#3E3A39" stroke-linejoin="round" stroke-linecap="round"><path d="M11.5 21.5q-1.5 3-.5 6.5M14.2 22v6.6M17.8 22v6.6M20.5 21.5q1.5 3 .5 6.5" fill="none" stroke-width="2"/><path d="M12 8 6.5 13l5.5 1.2ZM20 8l5.5 5-5.5 1.2Z" fill="#F8C4BA" stroke-width="2"/><path d="M16 2.5c4.6 3.6 6 10 5 19.5H11C10 12.5 11.4 6.1 16 2.5Z" fill="#F8C4BA" stroke-width="2.2"/><circle cx="14" cy="10" r="1.2" fill="#F2A497" stroke="none"/><circle cx="18.2" cy="13" r="1.4" fill="#F2A497" stroke="none"/><circle cx="15" cy="15.6" r="1" fill="#F2A497" stroke="none"/><circle cx="13.6" cy="19" r="1.3" fill="#3E3A39" stroke="none"/><circle cx="18.4" cy="19" r="1.3" fill="#3E3A39" stroke="none"/></g></svg>',
-  bowl:'<svg viewBox="0 0 40 22" aria-hidden="true"><path d="M7 8q13-8 26 0Z" fill="#E8C27A" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M3 8h34l-4 11a3 3 0 0 1-3 2H10a3 3 0 0 1-3-2Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 14q2.5 2 5 0q2.5 2 5 0" fill="none" stroke="#FFFCF6" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  // 手繪繪本風零食插圖（香脆飼料袋、豪華鮭魚罐頭、肥美小魚、Q彈小透抽、雙款陶瓷餐碗）
+  kib:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="42.5" rx="16" ry="3.2" fill="rgba(90,66,46,.14)"/><path d="M12.5 13h23l2.6 25.5a3.2 3.2 0 0 1-3.2 3.5H13.1a3.2 3.2 0 0 1-3.2-3.5Z" fill="#F8DB94" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M31.5 13h4l2.6 25.5a3.2 3.2 0 0 1-3.2 3.5h-4.5c2.2 0 3.1-1.3 2.9-3.6Z" fill="#E9BE66"/><path d="M14.2 15.5l-1.5 22.2" stroke="#FFF6DA" stroke-width="2.6" stroke-linecap="round"/><path d="M12.5 13l1.6-6.2a1.8 1.8 0 0 1 1.7-1.3h16.4a1.8 1.8 0 0 1 1.7 1.3L35.5 13Z" fill="#F2A497" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M15.8 9.2h16.4" stroke="#FFFCF6" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3"/><ellipse cx="24" cy="27.2" rx="10.2" ry="8.4" fill="#FFFCF6" stroke="#3E3A39" stroke-width="2"/><path d="M18 27.6c2.6-3.4 6.6-3.4 9.2 0-2.6 3.4-6.6 3.4-9.2 0Zm9.2 0 3.3-2.6v5.2Z" fill="#F4A89B" stroke="#3E3A39" stroke-width="1.7" stroke-linejoin="round"/><circle cx="20.8" cy="27.2" r="1" fill="#3E3A39"/><circle cx="11.2" cy="40.2" r="3.4" fill="#CE8A4A" stroke="#3E3A39" stroke-width="2"/><circle cx="16.2" cy="41.8" r="2.9" fill="#DF9E5B" stroke="#3E3A39" stroke-width="1.9"/><circle cx="37.2" cy="40.8" r="3.1" fill="#CE8A4A" stroke="#3E3A39" stroke-width="2"/><circle cx="10.2" cy="39.2" r=".9" fill="#FFF3D6"/><circle cx="36.3" cy="39.8" r=".8" fill="#FFF3D6"/></svg>',
+  can:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="42.5" rx="16.5" ry="3.4" fill="rgba(90,66,46,.14)"/><path d="M9.5 16.5v20c0 3.4 6.5 5.6 14.5 5.6s14.5-2.2 14.5-5.6v-20" fill="#A8D3E6" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M31.5 18.5v22.2c4.4-.7 7-2.2 7-4.2v-20Z" fill="#89BBD3"/><path d="M9.5 23.2c4.4 2.5 24.6 2.5 29 0v10.2c-4.4 2.5-24.6 2.5-29 0Z" fill="#F4A699" stroke="#3E3A39" stroke-width="2.1"/><path d="M31.5 24.4v10c3.6-.5 6-1.3 7-2v-9.2c-1 .5-3.4 1-7 1.2Z" fill="#E48E80"/><ellipse cx="24" cy="29.4" rx="7.6" ry="4.4" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.7"/><path d="M19.5 29.4c2.2-2.4 5.2-2.4 7.4 0-2.2 2.4-5.2 2.4-7.4 0Zm7.4 0 2.5-1.9v3.8Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="24" cy="16.5" rx="14.5" ry="5.5" fill="#EFF6FA" stroke="#3E3A39" stroke-width="2.4"/><ellipse cx="24" cy="16.5" rx="11.2" ry="3.7" fill="#F5A08F" stroke="#3E3A39" stroke-width="1.7"/><path d="M13 15.8c4.5-2.6 13.5-3.2 20-1.2-1.8-4.2-8.2-6.8-14.2-5.4-3.8.9-6 3.5-5.8 6.6Z" fill="#E6EEF2" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><ellipse cx="29.6" cy="9.4" rx="4.2" ry="2.2" transform="rotate(-18 29.6 9.4)" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.9"/><path d="M39.5 7.5 41 10l2.5.8-2.5.8-1.5 2.4-1.4-2.4-2.4-.8 2.4-.8Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+  fish:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="23" cy="40" rx="14" ry="2.8" fill="rgba(90,66,46,.12)"/><path d="M21 15c2.2-4.2 7-5.8 10.5-3.6-1.4 2.4-2 4.2-2.4 5.8Z" fill="#7ABBE0" stroke="#3E3A39" stroke-width="2.1" stroke-linejoin="round"/><path d="M23 32c1.6 3.4 5 4.4 7.6 2.8-1.1-1.6-1.6-2.8-2-4Z" fill="#7ABBE0" stroke="#3E3A39" stroke-width="2" stroke-linejoin="round"/><path d="M35.2 24 44 15.8c-.6 3.4-1.2 5.8-1.8 8.2.6 2.4 1.2 4.8 1.8 8.2Z" fill="#8BC6E6" stroke="#3E3A39" stroke-width="2.3" stroke-linejoin="round"/><path d="M5.5 24c5.4-10.5 21.2-12.5 31 0-9.8 12.5-25.6 10.5-31 0Z" fill="#8DC8E8" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M8.4 25.4c6.6 7.4 19.2 7.8 26.8-.6-6.8 3.6-18.8 3.8-26.8.6Z" fill="#FFFCF6"/><path d="M12.5 18.6c5.8-2.8 13-2.6 18.6.2" fill="none" stroke="#DDF2FA" stroke-width="2.2" stroke-linecap="round"/><path d="M15.8 19.8c1.6 2.8 1.6 5.8 0 8.4" fill="none" stroke="#F4A89B" stroke-width="2.2" stroke-linecap="round"/><path d="M21.2 18.8q2.2 4.6 0 9.4M26.2 19.2q2.2 4.4 0 8.6M31 20.6q1.6 3.2 0 6.2" fill="none" stroke="#FFFCF6" stroke-width="1.9" stroke-linecap="round"/><circle cx="12.4" cy="22.8" r="2.4" fill="#3E3A39"/><circle cx="11.7" cy="22" r=".85" fill="#FFFCF6"/><circle cx="14.5" cy="26.2" r="1.6" fill="#F8B8AE" opacity=".75"/><path d="M12 9.2 13.2 11.4l2.2.7-2.2.7L12 15l-1.1-2.2-2.2-.7 2.2-.7Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  squid:'<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#3E3A39" stroke-linejoin="round" stroke-linecap="round"><path d="M17.2 31.5c-2.6 3.8-3 8.2-.4 11.2M21 32c-1 4.4-.2 8.8 1.2 11.6M27 32c1 4.4.2 8.8-1.2 11.6M30.8 31.5c2.6 3.8 3 8.2.4 11.2M14.4 30.8c-3.4 2.4-4.6 6.2-3 9.2M33.6 30.8c3.4 2.4 4.6 6.2 3 9.2" fill="none" stroke-width="2.5"/><path d="M18.5 11.5 9.2 19l9.6 2.2ZM29.5 11.5 38.8 19l-9.6 2.2Z" fill="#F6B5A7" stroke-width="2.3"/><path d="M24 4.2c7.4 5.2 9.4 14.4 8 27.6H16c-1.4-13.2.6-22.4 8-27.6Z" fill="#FCD4CA" stroke-width="2.4"/><path d="M24 6.8c4.6 4.2 6.2 12.2 5.4 23.4h2.2c1-11.2-.8-19.6-7.6-23.4Z" fill="#F4A89B" stroke="none"/><path d="M20.5 12c-1.4 4.6-1.8 10.2-1.4 15.2" fill="none" stroke="#FFF6F2" stroke-width="2.6"/><circle cx="22.4" cy="14.5" r="1.6" fill="#F29E90" stroke="none"/><circle cx="27.8" cy="18.2" r="1.9" fill="#F29E90" stroke="none"/><circle cx="23.8" cy="21.6" r="1.3" fill="#F29E90" stroke="none"/><circle cx="20.4" cy="27.2" r="2.1" fill="#3E3A39" stroke="none"/><circle cx="27.6" cy="27.2" r="2.1" fill="#3E3A39" stroke="none"/><circle cx="19.8" cy="26.5" r=".75" fill="#FFFCF6" stroke="none"/><circle cx="27" cy="26.5" r=".75" fill="#FFFCF6" stroke="none"/><ellipse cx="17.8" cy="29.4" rx="1.9" ry="1.1" fill="#F29186" stroke="none" opacity=".75"/><ellipse cx="30.2" cy="29.4" rx="1.9" ry="1.1" fill="#F29186" stroke="none" opacity=".75"/></g></svg>',
+  bowl:'<svg viewBox="0 0 58 40" aria-hidden="true"><ellipse cx="29" cy="36.2" rx="22" ry="3.2" fill="rgba(62,58,57,.16)"/><ellipse cx="29" cy="18.5" rx="22" ry="6.2" fill="#E8D7C5" stroke="#3E3A39" stroke-width="2.3"/><g class="b-l1" stroke="#3E3A39" stroke-width="1.7"><circle cx="19" cy="18.5" r="3.4" fill="#C98344"/><circle cx="26" cy="19.2" r="3.5" fill="#DE9D5A"/><circle cx="33" cy="19" r="3.4" fill="#C98344"/><circle cx="39.5" cy="18.2" r="3.2" fill="#DE9D5A"/></g><g class="b-l2" stroke="#3E3A39" stroke-width="1.7"><circle cx="21.5" cy="14.5" r="3.5" fill="#DE9D5A"/><circle cx="28.8" cy="14.2" r="3.7" fill="#C67E3F"/><circle cx="36" cy="14.6" r="3.4" fill="#DE9D5A"/><circle cx="25" cy="16.2" r="3.2" fill="#E8AF6B"/><circle cx="32.5" cy="16" r="3.2" fill="#CE8848"/></g><g class="b-l3" stroke="#3E3A39" stroke-width="1.7"><circle cx="25.2" cy="10.6" r="3.3" fill="#CE8848"/><circle cx="32.2" cy="10.8" r="3.3" fill="#E5AA64"/><path d="M29 4.8 30.3 7.6 33.4 8 31.1 10.1 31.7 13.1 29 11.6 26.3 13.1 26.9 10.1 24.6 8 27.7 7.6Z" fill="#F6D27A" stroke-width="1.6" stroke-linejoin="round"/></g><path d="M7 18.5c4.5 4.4 39.5 4.4 44 0l-4.2 14.2a4.6 4.6 0 0 1-4.4 3.3H15.6a4.6 4.6 0 0 1-4.4-3.3Z" fill="#F4A89B" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M39.5 21.2 37.2 36h5.2a4.6 4.6 0 0 0 4.4-3.3L51 18.5c-2.5 1.8-6.4 2.4-11.5 2.7Z" fill="#E48F81"/><path d="M12.2 23.2 14.5 32" stroke="#FFF4EE" stroke-width="2.3" stroke-linecap="round"/><g fill="#FFFCF6"><circle cx="29" cy="29.4" r="2.7"/><circle cx="25.6" cy="26.4" r="1.25"/><circle cx="28" cy="25.2" r="1.25"/><circle cx="30.6" cy="25.2" r="1.25"/><circle cx="32.8" cy="26.4" r="1.25"/></g><path class="b-shine" d="M29 8 30.8 12.2 35 14 30.8 15.8 29 20 27.2 15.8 23 14 27.2 12.2Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  bowlCan:'<svg viewBox="0 0 58 40" aria-hidden="true"><ellipse cx="29" cy="36.2" rx="22" ry="3.2" fill="rgba(62,58,57,.16)"/><g class="b-steam" fill="none" stroke="#FFFCF6" stroke-width="2.1" stroke-linecap="round"><path d="M20 9c-1.5-2.2 1.5-4 0-6.2"/><path d="M29 7.5c-1.5-2.2 1.5-4 0-6.2"/><path d="M38 9c-1.5-2.2 1.5-4 0-6.2"/></g><ellipse cx="29" cy="18.5" rx="22" ry="6.2" fill="#DCECF4" stroke="#3E3A39" stroke-width="2.3"/><g class="b-l1"><ellipse cx="29" cy="18.4" rx="15" ry="4" fill="#F4A08E" stroke="#3E3A39" stroke-width="1.7"/></g><g class="b-l2"><path d="M15.5 17.8c2-5.4 25-5.4 27 0-4.2 3-22.8 3-27 0Z" fill="#F7B1A1" stroke="#3E3A39" stroke-width="1.9" stroke-linejoin="round"/><path d="M20 15.2c4.5-1.4 13.5-1.4 18 0" fill="none" stroke="#FFE4DC" stroke-width="1.9" stroke-linecap="round"/></g><g class="b-l3"><ellipse cx="29" cy="12.2" rx="10.2" ry="4.5" fill="#F29482" stroke="#3E3A39" stroke-width="1.8"/><circle cx="32.5" cy="10.8" r="3.6" fill="#FFFCF6" stroke="#3E3A39" stroke-width="1.6"/><path d="M31.6 10.8a1 1 0 1 1 1.6.8" fill="none" stroke="#F28B82" stroke-width="1.4" stroke-linecap="round"/><path d="M22.5 11.4c-2.6-2.4-1.4-4.8 1.8-4.4 1 1.8.8 3.6-1.8 4.4Z" fill="#9CCB85" stroke="#3E3A39" stroke-width="1.4" stroke-linejoin="round"/></g><path d="M7 18.5c4.5 4.4 39.5 4.4 44 0l-4.2 14.2a4.6 4.6 0 0 1-4.4 3.3H15.6a4.6 4.6 0 0 1-4.4-3.3Z" fill="#9CCEE5" stroke="#3E3A39" stroke-width="2.4" stroke-linejoin="round"/><path d="M39.5 21.2 37.2 36h5.2a4.6 4.6 0 0 0 4.4-3.3L51 18.5c-2.5 1.8-6.4 2.4-11.5 2.7Z" fill="#7FB5D1"/><path d="M12.2 23.2 14.5 32" stroke="#EAF6FC" stroke-width="2.3" stroke-linecap="round"/><g fill="#FFFCF6"><circle cx="29" cy="29.4" r="2.7"/><circle cx="25.6" cy="26.4" r="1.25"/><circle cx="28" cy="25.2" r="1.25"/><circle cx="30.6" cy="25.2" r="1.25"/><circle cx="32.8" cy="26.4" r="1.25"/></g><path class="b-shine" d="M29 8 30.8 12.2 35 14 30.8 15.8 29 20 27.2 15.8 23 14 27.2 12.2Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   yarn:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#F2A497" stroke="#3E3A39" stroke-width="2.2"/><path d="M5 8c4 1 10 6 12 12M8 4.5c4 3 9 9 10 14M3.5 13c3 0 7 3 9 7.5" fill="none" stroke="#3E3A39" stroke-width="1.5" stroke-linecap="round"/></svg>'
 };
 var petData={syue:null,ling:null},petSynced=false,petDirty=false,petWT=null,petGift=false,petBusyUntil=0,petSecs=0,petDropT=null,menuPet=null;
@@ -4175,6 +4216,41 @@ function petOpenMenu(p,skills){
     else if(a==='sleep')petSetResting(p,true);
   };
 }
+function petEatCrumbs(x,y,food,dir){
+  if(catReduce)return;
+  var cols=food==='kib'?['#DF9D58','#C98344','#F6D27A','#EBC26C']:food==='can'?['#F49A8A','#FFFCF6','#F6D27A','#9CCB85']:['#A8D3E6','#DDF2FA','#FFFCF6','#F6D27A'];
+  var isSea=food==='fish'||food==='squid';
+  for(var i=0;i<4;i++){
+    var c=document.createElement('div');
+    c.className='eat-crumb'+(isSea&&i%2?' drop':'');
+    var sz=5+Math.random()*3.5;
+    c.style.width=c.style.height=sz.toFixed(1)+'px';
+    c.style.background=cols[i%cols.length];
+    c.style.left=(x+(Math.random()-.5)*14)+'px';
+    c.style.top=(y+(Math.random()-.5)*8)+'px';
+    var vx=((Math.random()-.5)*38+dir*10),vy=-18-Math.random()*22;
+    c.style.setProperty('--cx1',(vx*.55).toFixed(1)+'px');
+    c.style.setProperty('--cy1',vy.toFixed(1)+'px');
+    c.style.setProperty('--cx2',vx.toFixed(1)+'px');
+    c.style.setProperty('--cy2',(vy*.15+16).toFixed(1)+'px');
+    document.body.appendChild(c);
+    setTimeout((function(el){return function(){el.remove();};})(c),650);
+  }
+}
+function petEatOnom(x,y,txt){
+  if(catReduce)return;
+  var el=document.createElement('div');
+  el.className='eat-onom';el.textContent=txt;
+  el.style.left=x+'px';el.style.top=y+'px';
+  document.body.appendChild(el);
+  setTimeout(function(){el.remove();},900);
+}
+function petClearEat(p){
+  if(!p||!p._eat)return;
+  p._eat.timers.forEach(clearTimeout);
+  if(p._eat.bowl)p._eat.bowl.remove();
+  p._eat=null;
+}
 function petFeed(p,food){
   var me=petWho();if(!me){petOpenSheet(p.k);return false;}
   var r=petDay(me),F=FOODS[food],full=petFull(p.k);
@@ -4184,25 +4260,52 @@ function petFeed(p,food){
   r[food]--;
   var st=ps(r,p.k);st.fedAt=Date.now();st.fedFull=Math.min(100,full+F.full);st.aff+=F.aff;
   petQuest('feed',1);petSave();
-  petStop(p);clearTimeout(p.sleepT);
-  // 面向比較有空間的那一邊（貓的碗放在前面）
+  petStop(p);clearTimeout(p.sleepT);petClearEat(p);
+  // 面向比較有空間的那一邊（貓／狗的陶瓷碗放在前面，企鵝小魚／透抽在嘴邊）
   p.dir=p.x+p.def.W/2>window.innerWidth/2?-1:1;petPlace(p);
-  p.act='eat';petMode(p,'eat happy');petSay(p,F.eat);
-  var bowl=null;
-  if(p.k==='cat'||p.k==='dg'){
-    bowl=document.createElement('div');bowl.className='cat-bowl';bowl.innerHTML=CAT_ART.bowl;
-    bowl.style.left=(p.dir>0?p.x+p.def.W-14:p.x-22)+'px';bowl.style.top=(p.y+p.def.H-17)+'px';
+  p.act='eat';petMode(p,'eat happy');petSay(p,F.eat,1400);
+  var bowl=null,isBowl=p.k==='cat'||p.k==='dg',timers=[],mx,my;
+  if(isBowl){
+    bowl=document.createElement('div');bowl.className='cat-bowl';
+    bowl.innerHTML=food==='can'?CAT_ART.bowlCan:CAT_ART.bowl;
+    var bx=p.dir>0?p.x+p.def.W-18:p.x-36,by=p.y+p.def.H-33;
+    bowl.style.left=bx+'px';bowl.style.top=by+'px';
+    mx=bx+27;my=by+12;
   }else{
-    bowl=document.createElement('div');bowl.className='pet-snack '+food+(p.dir<0?' left':'');bowl.innerHTML=CAT_ART[food];
-    bowl.style.left=(p.dir>0?p.x+p.def.W*.72:p.x+p.def.W*.28-24)+'px';bowl.style.top=(p.y+p.def.H*.5)+'px';
+    bowl=document.createElement('div');bowl.className='pet-snack '+food+(p.dir<0?' left':'');
+    bowl.innerHTML='<div class="pet-snack-in">'+CAT_ART[food]+'</div>';
+    var sx=p.dir>0?p.x+p.def.W*.66:p.x+p.def.W*.34-38,sy=p.y+p.def.H*.42;
+    bowl.style.left=sx+'px';bowl.style.top=sy+'px';
+    mx=sx+19;my=sy+14;
   }
   document.body.appendChild(bowl);
-  setTimeout(function(){
-    if(bowl)bowl.remove();
+  p._eat={bowl:bowl,timers:timers};
+  var words=food==='kib'?['喀滋','嚼嚼','酥脆～']:food==='can'?['香香～','啊嗚','超好吃']:food==='fish'?['啊嗚','鮮甜～','咕嚕']:['Q彈！','嚼嚼','咕嚕'];
+  if(!catReduce){
+    [560,1220,1880].forEach(function(ms,idx){
+      timers.push(setTimeout(function(){
+        if(!bowl.isConnected)return;
+        if(isBowl){
+          bowl.classList.remove('chomp');void bowl.offsetWidth;
+          bowl.classList.add('chomp','b'+(idx+1));
+        }
+        petEatCrumbs(mx,my,food,p.dir);
+        petEatOnom(mx+(idx%2?12:-10),my-14,words[idx]);
+        if(F.aff>=6&&idx===1)catFx(ico('sparkle','md'),'',mx-8,my-18,(Math.random()-.5)*22,-42);
+      },ms));
+    });
+    if(isBowl){
+      timers.push(setTimeout(function(){if(bowl.isConnected)bowl.classList.add('bye');},2480));
+    }
+  }
+  timers.push(setTimeout(function(){
+    petClearEat(p);
     petMode(p,'');p.act='';
-    petSay(p,F.done,2000);petHearts(p,F.aff>=6?5:2);
+    petSettle(p);
+    petSay(p,F.done,2200);petHearts(p,F.aff>=6?5:2);
+    if(F.aff>=6&&!catReduce)petBurst(p,ART.star,4);
     petNext(p,2500);
-  },catReduce?900:2600);
+  },catReduce?900:2820));
   return true;
 }
 // 偶爾：畫面上冒出飼料、小魚、罐頭或透抽；點一下就收進背包（寵物不會自己去撿），5 分鐘沒點就消失
@@ -4345,7 +4448,7 @@ function petOpenSheet(k,keep){
 // 點寵物選單或狀態卡都使用同一個休息開關，重新整理與雙機同步皆保留。
 function petSetResting(p,hide,fromRemote){
   petEndCombo();
-  petCloseMenu();petStop(p);clearTimeout(p.sleepT);clearTimeout(p.sayT);
+  petCloseMenu();petStop(p);petClearEat(p);clearTimeout(p.sleepT);clearTimeout(p.sayT);
   clearTimeout(p.skillT);p.skillT=0;
   if(p.act&&p.act!=='eat'){p.el.classList.remove('sk-'+p.act);p.act='';}
   if(p.yarnEl){p.yarnEl.remove();p.yarnEl=null;}
