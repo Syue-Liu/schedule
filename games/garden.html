@@ -720,8 +720,8 @@ function openDays(){
 }
 function unread(){var n=0;Object.keys(D.mail||{}).forEach(function(id){var m=D.mail[id];if(m&&m.to===me&&!m.read)n++;});return n;}
 // 新土地：升到 lv 級接到花園外面（3D 的位置在 garden3d.js），每塊多三塊土，森林也多很多地方種
-// noplot：沒有種東西的土；orchard（原果樹坡）改建成直接開放的「遊樂區」，包含白天遊樂設施與輪流呈現的五款寵物遊樂設施
-var LANDS=[{id:'orchard',name:'遊樂區',lv:1,noplot:1},{id:'west',name:'西邊花田',lv:6},{id:'hill',name:'山腳草地',lv:8},{id:'lake',name:'湖畔小園',lv:9}];
+// noplot：沒有種東西的土；west（樹屋旁空地）改建成直接開放的「遊樂區」，orchard 保持原本的果樹／花田區不影響既有植物
+var LANDS=[{id:'orchard',name:'果樹坡',lv:4,noplot:1},{id:'west',name:'遊樂區',lv:1,noplot:1},{id:'hill',name:'山腳草地',lv:8},{id:'lake',name:'湖畔小園',lv:9}];
 // 每塊土幾級開：中間十二塊（1、3、5、7 級），接著每塊新土地三塊（第 12 塊以後）
 var SLOT_LV=[1,1,1,1,1,1,3,3,5,5,7,7];LANDS.forEach(function(l){SLOT_LV.push(l.lv,l.lv,l.lv);});
 var MAXPLOTS=SLOT_LV.length,TOPLV=30;
@@ -1532,9 +1532,9 @@ function slotGone(i){var lo=landOfSlot(i);return !!(lo&&lo.noplot);}
    果樹坡那三塊一開始就是填掉的，可以翻到別的地方 ── */
 /* ── 區域的名字：中間的花園、每塊新土地都可以自己取（area[id]，兩個人看到的一樣；空的就用原本的名字） ── */
 function areaDef(id){if(!id||id==='center')return '中間的花園';var l=LANDS.filter(function(x){return x.id===id;})[0];return l?l.name:'';}
-function areaName(id){return ((D.area||{})[id||'center'])||areaDef(id);}
+function areaName(id){var k=id||'center',v=(D.area||{})[k];if(k==='west'&&v==='果樹坡')return '遊樂區';return v||areaDef(id);}
 function openAreas(fid){
-  var L=level(),list=[{id:'center',e:'🌳'}].concat(LANDS.filter(function(l){return L>=l.lv;}).map(function(l){return {id:l.id,e:l.id==='orchard'?'🎠':'🏡'};}));
+  var L=level(),list=[{id:'center',e:'🌳'}].concat(LANDS.filter(function(l){return L>=l.lv;}).map(function(l){return {id:l.id,e:l.id==='west'?'🎠':'🏡'};}));
   var ov=card('<h2>🏷️ 幫區域取名字</h2><p class="g-small" style="margin-top:0">取好的名字兩個人都看得到；留空就用原本的名字</p><div class="areas">'+list.map(function(a){return '<label class="area-row"><span>'+a.e+'</span><input data-area="'+a.id+'" maxlength="8" placeholder="'+esc(areaDef(a.id))+'" value="'+esc((D.area||{})[a.id]||'')+'"></label>';}).join('')+
     '</div><div class="g-btns"><button class="g-btn" data-save>好</button><button class="g-btn ghost" data-close>取消</button></div>','areacard');
   var fi=fid&&ov.querySelector('[data-area="'+fid+'"]');if(fi)setTimeout(function(){fi.focus();},50);
@@ -2758,7 +2758,7 @@ function start3d(){
   $('g3bag').onclick=function(){SND.sfx('tap');if(bagPick){setBagPick(false);toast('🎒 收好了');return;}openBag();};
   $('g3photo').onclick=function(){startPhoto();};
   Garden3D.init(box,{progress:function(s){ldStep(s);},plot:function(i){SND.sfx('tap');openSeeds(i);},plant:function(id){if(bagPick){toast('還在長的植物不能收，長大種進森林以後才可以 🌱');return;}if($('g3names').getAttribute('aria-pressed')==='true'){var pl=D.plants[id];if(pl&&!pl.done){if(pestOf(pl)){catchPest(id);return;}if(grow(pl).stage<4){water(id);return;}}}SND.sfx('tap');openPlant(id);},tree:function(id){if(bagPick){bagIn(id);return;}SND.sfx('tap');openMemory(id);},pest:function(id){catchPest(id);},bird:function(){return birdGift();},gift:function(){return xmasGift();},bike:function(k){openBikes(k);},rideEnd:function(){toast('🏍️ 兜風回來了');},
-    land:function(id,open){SND.sfx('tap');if(open&&viewOn()){viewAt=id==='center'?'':id;paintViewBar();}if(id==='center'){toast('🌳 '+areaName('center'));return;}var l=LANDS.filter(function(x){return x.id===id;})[0];if(!l)return;toast(open?(id==='orchard'?'🎠 ':'🏡 ')+areaName(id):'🔒 花園升到 Lv.'+l.lv+' 會開放新土地「'+areaName(l.id)+'」');},
+    land:function(id,open){SND.sfx('tap');if(open&&viewOn()){viewAt=id==='center'?'':id;paintViewBar();}if(id==='center'){toast('🌳 '+areaName('center'));return;}var l=LANDS.filter(function(x){return x.id===id;})[0];if(!l)return;toast(open?(id==='west'?'🎠 ':'🏡 ')+areaName(id):'🔒 花園升到 Lv.'+l.lv+' 會開放新土地「'+areaName(l.id)+'」');},
     decor:function(id){openDecorItem(id);},live:function(c){liveCmdSend(c);},combo:function(l){onCombos(l);},hold:function(h,pt){onHold(h,pt);},
     focusWho:function(k){if(k){if(!following)following={k:k,full:false};else following.k=k;$('g3tip').style.opacity=0;paintFollow();}else if(following){following=null;paintFollow();}},
     phase:function(ph){toast({day:'☀️ 天亮了！遊樂區有溜滑梯、盪鞦韆和毛孩設施',eve:'🌇 傍晚了，長椅搬出來了，一起看富士山夕陽吧',night:'🔥 晚上了，營火升起來，遊樂區也點亮小燈了'}[ph]||'');},
@@ -2955,7 +2955,7 @@ function paintMove(){
   var bar=$('mvbar');
   if(!moving){bar.hidden=true;bar.classList.remove('decor-mode');bar.innerHTML='';paintSoilBar();return;}
   bar.classList.toggle('decor-mode',moving.kind==='decor'||moving.kind==='decorNew');
-  var s=moving.sel,h,ls=LANDS.filter(function(l){return level()>=l.lv;}),chips=ls.length?'<div class="mv-lands"><button data-land="">🌳 '+esc(areaName('center'))+'</button>'+ls.map(function(l){return '<button data-land="'+l.id+'">'+(l.id==='orchard'?'🎠 ':'🏡 ')+esc(areaName(l.id))+'</button>';}).join('')+'</div>':'';
+  var s=moving.sel,h,ls=LANDS.filter(function(l){return level()>=l.lv;}),chips=ls.length?'<div class="mv-lands"><button data-land="">🌳 '+esc(areaName('center'))+'</button>'+ls.map(function(l){return '<button data-land="'+l.id+'">'+(l.id==='west'?'🎠 ':'🏡 ')+esc(areaName(l.id))+'</button>';}).join('')+'</div>':'';
   if(moving.kind==='decor'||moving.kind==='decorNew'){
     if(moving.kind==='decor'&&!D.decor[moving.id]){endMove();return;}
     var dk=DECOR[moving.k];
@@ -3002,7 +3002,7 @@ function setViewMode(on){var b=$('g3reset');if(!b)return;b.setAttribute('aria-pr
 function paintViewBar(){var b=$('g3view');if(!b)return;var on=viewOn()&&!moving;b.hidden=!on;if(!on){b.innerHTML='';return;}$('g3tip').style.opacity=0;
   var lv=level(),ls=LANDS.filter(function(l){return lv>=l.lv;}),nx=LANDS.filter(function(l){return lv<l.lv;})[0],
     chip=function(id,e){return '<button data-view="'+id+'"'+(viewAt===id?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+e+' '+esc(areaName(id||'center'))+'</button>';};
-  b.innerHTML=chip('','🌳')+ls.map(function(l){return chip(l.id,l.id==='orchard'?'🎠':'🏡');}).join('')+(viewAt==='orchard'?'<button data-pg-swap>🔄 換毛孩設施</button>':'')+(nx?'<button class="lock" data-lock="'+nx.id+'">🔒 '+esc(areaName(nx.id))+'</button>':'');
+  b.innerHTML=chip('','🌳')+ls.map(function(l){return chip(l.id,l.id==='west'?'🎠':'🏡');}).join('')+(viewAt==='west'?'<button data-pg-swap>🔄 換毛孩設施</button>':'')+(nx?'<button class="lock" data-lock="'+nx.id+'">🔒 '+esc(areaName(nx.id))+'</button>':'');
   b.querySelectorAll('[data-view]').forEach(function(x){x.onclick=function(){SND.sfx('tap');if(following)stopFollow();viewAt=x.getAttribute('data-view');if(g3)Garden3D.focusLand(viewAt);paintViewBar();};});
   var swp=b.querySelector('[data-pg-swap]');if(swp)swp.onclick=function(){if(g3&&Garden3D.cyclePetSet)Garden3D.cyclePetSet();};
   var lk=b.querySelector('[data-lock]');if(lk)lk.onclick=function(){SND.sfx('bonk');toast('🔒 花園升到 Lv.'+nx.lv+' 會開放新土地「'+areaName(nx.id)+'」');};

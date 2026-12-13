@@ -31,16 +31,16 @@ var Garden3D=(function(){
   // 中間 12 塊土（比一開始拉開 12%，土和花比較不擠）
   var PLOT=[[-2.46,-1.23],[0,-1.23],[2.46,-1.23],[-2.46,1.23],[0,1.23],[2.46,1.23],[-1.23,-3.36],[1.23,-3.36],[-1.23,3.36],[1.23,3.36],[-4.5,0],[4.5,0]];
   // 新土地：四塊，從花園外圈的小路接出去（a 方向、r 中心離島中間多遠、R 半徑、vo 看它的時候鏡頭偏一點，避開樹屋）；每塊三塊土排一排
-  // orchard（原果樹坡）改建為直接開放的「遊樂區」，白天溜滑梯、雙人鞦韆、雨天涼亭與五款寵物遊樂設施都在這裡
+  // west（樹屋旁的大空地）改建為直接開放的「遊樂區」，白天溜滑梯、雙人鞦韆、雨天涼亭與五款寵物遊樂設施都在這裡；orchard 保持原樣不影響原本花田與果樹
   var LAND_IDS=['orchard','west','hill','lake'],LAND_GEO={orchard:{a:-.95,r:14.6,R:4.6},west:{a:3.0,r:14.6,R:4.6,vo:.9},hill:{a:-1.95,r:14.8,R:4.4},lake:{a:.75,r:14.6,R:4.4}};
   LAND_IDS.forEach(function(id){var L=LAND_GEO[id];L.id=id;var cx=Math.cos(L.a)*L.r,cz=Math.sin(L.a)*L.r,vx=-Math.sin(L.a),vz=Math.cos(L.a);L.c={x:cx,z:cz};L.p0=PLOT.length;[-1.7,0,1.7].forEach(function(k){PLOT.push([+(cx+vx*k).toFixed(2),+(cz+vz*k).toFixed(2)]);});});
-  // 新遊樂區座標系（以 orchard 圓心為原點，+z 朝外、-z 朝花園入口、+x 沿順時針切線）；PG_OZ 為學和綾白天設施在園區後方偏移
-  var PG_A=LAND_GEO.orchard.a,PG_R=LAND_GEO.orchard.r,PG_ROT=Math.atan2(Math.cos(PG_A),Math.sin(PG_A)),PG_OZ=1.35;
+  // 新遊樂區座標系（以樹屋旁空地 west 圓心為原點，+z 朝外、-z 朝花園入口、+x 沿順時針切線）；PG_OZ 為學和綾白天設施在園區後方偏移
+  var PG_LAND='west',PG_A=LAND_GEO[PG_LAND].a,PG_R=LAND_GEO[PG_LAND].r,PG_ROT=Math.atan2(Math.cos(PG_A),Math.sin(PG_A)),PG_OZ=1.35;
   var FACE_PG_OUT=PG_ROT,FACE_PG_IN=PG_ROT+Math.PI,FACE_PG_X=Math.atan2(Math.sin(PG_A),-Math.cos(PG_A));
-  function PGWp(x,z){var L=LAND_GEO.orchard,c=Math.cos(PG_A),s=Math.sin(PG_A);return {x:L.c.x+x*s+z*c,z:L.c.z-x*c+z*s};}
+  function PGWp(x,z){var L=LAND_GEO[PG_LAND],c=Math.cos(PG_A),s=Math.sin(PG_A);return {x:L.c.x+x*s+z*c,z:L.c.z-x*c+z*s};}
   function PGW(x,y,z){var q=PGWp(x,z);return new T.Vector3(q.x,y,q.z);}
   function PGP(x,z){var q=PGWp(x,z);return {a:Math.atan2(q.z,q.x),r:Math.hypot(q.x,q.z)};}
-  function toPlay(x,z){var L=LAND_GEO.orchard,c=Math.cos(PG_A),s=Math.sin(PG_A),dx=x-L.c.x,dz=z-L.c.z;return {x:dx*s-dz*c,z:dx*c+dz*s};}
+  function toPlay(x,z){var L=LAND_GEO[PG_LAND],c=Math.cos(PG_A),s=Math.sin(PG_A),dx=x-L.c.x,dz=z-L.c.z;return {x:dx*s-dz*c,z:dx*c+dz*s};}
   function inPlay(x,z,m){var l=toPlay(x,z);m=m||0;return Math.hypot(l.x,l.z)<3.35+m||(Math.abs(l.x)<.95+m&&l.z<=0&&l.z>-4.65-m);}
   function landOf(i){for(var j=0;j<LAND_IDS.length;j++){var L=LAND_GEO[LAND_IDS[j]];if(i>=L.p0&&i<L.p0+3)return L;}return null;}
   // 這個點在不在新土地上（m 多留一點邊）；草原上的樹和灌木要讓開
@@ -1833,22 +1833,22 @@ var Garden3D=(function(){
     // 圖案放大一點（以底部中間為基準），框框不動
     x.save();x.beginPath();rr(x,10,10,W-20,H-20,12);x.clip();x.translate(W/2,H-12);x.scale(1.18,1.18);x.translate(-W/2,-(H-12));
     if(id==='center'){grass();tulip(70,H-22,'#F2A497');daisy(118,H-22,'#FFFFFF');tree(W/2+6,H-22,1.05,'#A6D391',[[-8,-50,'#F8C8D4'],[9,-42,'#F8C8D4'],[-16,-36,'#F8C8D4']]);daisy(W-118,H-22,'#F8C8D4');tulip(W-70,H-22,'#B9A6DE');heart(W/2+6,30,1.1,'#F2A497');}
-    else if(id==='orchard'){grass();
+    else if(id==='orchard'){grass();tree(90,H-22,1.15,'#9CCB85',[[-8,-50,'#E2675A'],[9,-44,'#E2675A'],[-15,-36,'#E2675A'],[14,-34,'#E2675A']]);
+      ln();x.strokeStyle='#8C6A55';x.lineWidth=4;x.setLineDash([2,9]);x.beginPath();x.moveTo(140,62);x.quadraticCurveTo(W/2+10,30,W-130,62);x.stroke();x.setLineDash([]);x.fillStyle='#8C6A55';x.beginPath();x.moveTo(W-128,70);x.lineTo(W-140,56);x.lineTo(W-122,56);x.closePath();x.fill();
+      x.fillStyle='#9C7258';x.beginPath();x.ellipse(W-96,H-26,30,9,0,0,Math.PI*2);x.fill();stemL(W-96,H-30,30);x.fillStyle='#8DBA77';x.beginPath();x.ellipse(W-104,H-62,10,5,-.5,0,Math.PI*2);x.fill();x.beginPath();x.ellipse(W-88,H-64,10,5,.5,0,Math.PI*2);x.fill();}
+    else if(id==='west'){grass();
       // 遊樂區木牌插圖：彩色小旗串、童話溜滑梯、可愛氣球與毛孩小爪印
       ln();x.strokeStyle='#8C6A55';x.lineWidth=3;x.beginPath();x.moveTo(22,30);x.quadraticCurveTo(W/2,54,W-22,30);x.stroke();
       ['#F2A497','#F6D27A','#A8D3E6','#B9DAA5','#F8C8D4','#D8C3EC'].forEach(function(col,fi){
         var t=(fi+1)/7,fx=22+(W-44)*t,fy=30+Math.sin(t*Math.PI)*18;
         x.beginPath();x.moveTo(fx-10,fy);x.lineTo(fx+10,fy);x.lineTo(fx,fy+18);x.closePath();x.fillStyle=col;x.fill();x.lineWidth=2.2;x.strokeStyle=INK;x.stroke();
       });
-      // 左邊小溜滑梯
       x.fillStyle='#C99A6F';x.fillRect(62,74,10,56);x.fillRect(102,74,10,56);x.fillRect(58,72,58,10);ln();x.strokeRect(62,74,10,56);x.strokeRect(102,74,10,56);x.strokeRect(58,72,58,10);
       x.beginPath();x.moveTo(54,74);x.lineTo(87,44);x.lineTo(120,74);x.closePath();x.fillStyle='#E89282';x.fill();x.stroke();
       x.beginPath();x.moveTo(110,80);x.quadraticCurveTo(136,118,176,126);x.lineTo(174,134);x.quadraticCurveTo(130,126,106,90);x.closePath();x.fillStyle='#F2A497';x.fill();x.stroke();
-      // 右邊粉黃氣球＋可愛肉球印
       x.strokeStyle='#8C6A55';x.lineWidth=2.6;x.beginPath();x.moveTo(W-92,84);x.quadraticCurveTo(W-86,108,W-94,130);x.stroke();
       blob(W-92,70,18,'#F6D27A');x.fillStyle='#FFFCF6';x.beginPath();x.arc(W-98,64,4,0,Math.PI*2);x.fill();
       blob(W-130,114,13,'#F8C8D4');[[-11,-14],[-3,-18],[6,-18],[13,-13]].forEach(function(q){blob(W-130+q[0],114+q[1],4.8,'#F8C8D4');});}
-    else if(id==='west'){sun(W-58,40,15);grass();['#F2A497','#F6D27A','#B9A6DE','#E2675A','#F8C8D4'].forEach(function(col,i){tulip(48+i*50,H-22,col);});}
     else if(id==='hill'){sun(W-64,42,14);cloud(52,40);cloud(150,30);x.fillStyle='#A6D391';x.beginPath();x.moveTo(14,H-14);x.quadraticCurveTo(100,40,200,H-14);x.closePath();x.fill();ln();x.stroke();
       x.fillStyle='#86B67C';x.beginPath();x.moveTo(120,H-14);x.quadraticCurveTo(230,58,W-14,H-14);x.closePath();x.fill();ln();x.stroke();daisy(84,H-20,'#FFFFFF');tree(240,H-36,.7,'#6FA37E');}
     else if(id==='lake'){x.fillStyle='#8CC9E6';rr(x,14,H-62,W-28,48,14);x.fill();x.strokeStyle='#FFFFFF';x.lineWidth=3;[[60,H-38],[150,H-28],[250,H-40]].forEach(function(q){x.beginPath();x.arc(q[0],q[1],8,Math.PI*1.1,Math.PI*1.9);x.stroke();});
@@ -1887,7 +1887,7 @@ var Garden3D=(function(){
       var rg=new T.Mesh(new T.RingGeometry(L.R+.05,L.R+.7,56),EM.path);rg.rotation.x=-Math.PI/2;rg.position.y=-.013;rg.receiveShadow=true;g.add(rg);
       var r0=ISL+.45,r1=L.r-L.R+.25,cg=new T.Group();cg.position.set(-L.c.x,0,-L.c.z);cg.rotation.y=-L.a;g.add(cg);
       var cn=new T.Mesh(new T.PlaneGeometry(r1-r0,1.3),EM.path);cn.rotation.x=-Math.PI/2;cn.position.set((r0+r1)/2,-.011,0);cn.receiveShadow=true;cg.add(cn);
-      for(var f=0;f<12;f++){var fa=rnd(j*40+f)*6.28,fr=(id==='orchard'?3.55+rnd(j*40+f+20)*.82:.6+rnd(j*40+f+20)*(L.R-1)),fx0=Math.cos(fa)*fr,fz0=Math.sin(fa)*fr,u=fx0*ca+fz0*sa;if(Math.abs(u)<.9&&Math.hypot(fx0,fz0)<2.8)continue;if(id==='orchard'&&Math.abs(angDiff(fa,L.a+Math.PI))<.42)continue;var fo=mesh(blossom5G(),['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE'][f%4],fx0,.045,fz0);fo.scale.setScalar(.55+rnd(j*13+f)*.22);fo.rotation.y=fa;fo.castShadow=false;g.add(fo);}
+      for(var f=0;f<12;f++){var fa=rnd(j*40+f)*6.28,fr=(id===PG_LAND?3.55+rnd(j*40+f+20)*.82:.6+rnd(j*40+f+20)*(L.R-1)),fx0=Math.cos(fa)*fr,fz0=Math.sin(fa)*fr,u=fx0*ca+fz0*sa;if(Math.abs(u)<.9&&Math.hypot(fx0,fz0)<2.8)continue;if(id===PG_LAND&&Math.abs(angDiff(fa,L.a+Math.PI))<.42)continue;var fo=mesh(blossom5G(),['#FFFFFF','#F8C8D4','#F6D27A','#B9A6DE'][f%4],fx0,.045,fz0);fo.scale.setScalar(.55+rnd(j*13+f)*.22);fo.rotation.y=fa;fo.castShadow=false;g.add(fo);}
       for(var k=0;k<3;k++){var sa2=L.a+Math.PI+.9+k*1.6,st=mesh(new T.DodecahedronGeometry(.14+rnd(j*9+k)*.1),'#C9C2BB',Math.cos(sa2)*(L.R+.9),.02,Math.sin(sa2)*(L.R+.9));st.scale.y=.6;g.add(st);}
       // 森林在這塊地上可以放的位置：靠外圈一圈（避開接回花園的路口、土）
       L.spots=[];for(var q=0;q<20;q++){var qa=q/20*Math.PI*2+.08,sp=polar(L.R-.8,qa),wx=L.c.x+sp.x,wz=L.c.z+sp.z;if(Math.abs(angDiff(qa,L.a+Math.PI))<.45)continue;if(PLOT.slice(L.p0,L.p0+3).some(function(pp){return Math.hypot(pp[0]-wx,pp[1]-wz)<1.25;}))continue;L.spots.push({x:wx,z:wz});}
@@ -3771,7 +3771,7 @@ var Garden3D=(function(){
     petBubble(p,arr[Math.floor(Math.random()*arr.length)],2.2);
   }
   function petRouteToPG(p,t){
-    var L=LAND_GEO.orchard;
+    var L=LAND_GEO[PG_LAND];
     if(p.inPG||p.r>ISL+.4){p.via=[];p.ta=t.a;p.tr=t.r;}
     else{
       var isFar=far(p.ang,p.r),X=exitTo(isFar?['orchard','hill']:['west','lake'],PG_A),v=[];
@@ -3782,7 +3782,8 @@ var Garden3D=(function(){
     p.inPG=true;p.wait=0;p.nap=0;p.napT=0;
   }
   function petRouteHome(p){
-    var L=LAND_GEO.orchard,ta=PG_A+(Math.random()-.5)*1.1,tr=RING[0]+Math.random()*(RING[1]-RING[0]);
+    var L=LAND_GEO[PG_LAND],ta=PG_A+.25+(Math.random()-.5)*.8,tr=RING[0]+Math.random()*(RING[1]-RING[0]);
+    for(var n=0;n<6;n++){var a0=PG_A+(Math.random()-.5)*1.4,r0=RING[0]+Math.random()*(RING[1]-RING[0]);if(!blocked(Math.cos(a0)*r0,Math.sin(a0)*r0)&&pathOk(PG_A,EXIT_R,a0,r0)){ta=a0;tr=r0;break;}}
     p.via=[gate(L),{a:PG_A,r:RINGW},{a:PG_A,r:EXIT_R}];p.ta=ta;p.tr=tr;p.inPG=false;p.wait=0;p.nap=0;
   }
   function petPGFree(p){return !p.pAct&&!p.goPAct;}
@@ -3808,7 +3809,7 @@ var Garden3D=(function(){
     if(p.m){p.m.body.rotation.x=0;p.m.body.rotation.z=0;p.m.body.position.y=0;}
   }
   function goPetAct(p,k,i,mode){
-    if(!LAND_GEO.orchard||!LAND_GEO.orchard.open)return false;
+    if(!LAND_GEO[PG_LAND]||!LAND_GEO[PG_LAND].open)return false;
     if(p.pAct||p.goPAct)endPetAct(p);
     var obj=k==='pet_tower'?PET_PG.tower:k==='pet_pool'?PET_PG.pool:k==='pet_tramp'?PET_PG.tramp:k==='pet_seesaw'?PET_PG.seesaw:k==='pet_carousel'?PET_PG.carousel:null;
     if(!obj)return false;
@@ -3825,7 +3826,7 @@ var Garden3D=(function(){
     petSayPG(p,g.k);
   }
   function tryPetAct(p){
-    if(!LAND_GEO.orchard||!LAND_GEO.orchard.open)return false;
+    if(!LAND_GEO[PG_LAND]||!LAND_GEO[PG_LAND].open)return false;
     if(PET_PG.set===0){
       var pref=p.k==='cat'?['pet_tower','pet_tramp']:p.k==='pg'?['pet_pool','pet_tramp']:['pet_tramp','pet_pool','pet_tower'];
       for(var j=0;j<pref.length;j++){
@@ -4029,7 +4030,7 @@ var Garden3D=(function(){
     }
   }
   function tickPetActs(dt){
-    if(!pgG||!LAND_GEO.orchard||!LAND_GEO.orchard.open)return;
+    if(!pgG||!LAND_GEO[PG_LAND]||!LAND_GEO[PG_LAND].open)return;
     // 自動輪流呈現（每 ~95 秒，等沒有毛孩正在設施上時溫柔換下一組）
     var anyRiding=pets.some(function(p){return !!(p.pAct||p.goPAct);});
     if(!follow3){
@@ -4107,7 +4108,7 @@ var Garden3D=(function(){
             }
           }
           // 在主島時，偶爾開心地跑去新遊樂區玩寵物遊樂設施！
-          if(!okT&&!p.inPG&&LAND_GEO.orchard&&LAND_GEO.orchard.open&&Math.random()<.24&&tryPetAct(p)){okT=true;}
+          if(!okT&&!p.inPG&&LAND_GEO[PG_LAND]&&LAND_GEO[PG_LAND].open&&Math.random()<.24&&tryPetAct(p)){okT=true;}
           // 偶爾開心地跑去跟著學或綾身邊散步
           if(!okT&&!p.inPG&&people.length&&Math.random()<.24){
             var hu0=people[Math.floor(Math.random()*people.length)];
@@ -5878,9 +5879,9 @@ var Garden3D=(function(){
   function isVis(o){while(o){if(!o.visible)return false;o=o.parent;}return true;}
   function addActs(){
     actG=new T.Group();var c=AWp(0,0);actG.position.set(c.x,0,c.z);actG.rotation.y=AREA_ROT;scene.add(actG);
-    // 新遊樂區主容器（放在原果樹坡 orchard 圓心，朝向與主島一致）
+    // 新遊樂區主容器（放在樹屋旁大空地 west 圓心）
     pgG=new T.Group();pgG.rotation.y=PG_ROT;pgG.userData.dyn=true;
-    if(LAND_GEO.orchard&&LAND_GEO.orchard.g)LAND_GEO.orchard.g.add(pgG);else{pgG.position.set(LAND_GEO.orchard.c.x,0,LAND_GEO.orchard.c.z);scene.add(pgG);}
+    if(LAND_GEO[PG_LAND]&&LAND_GEO[PG_LAND].g)LAND_GEO[PG_LAND].g.add(pgG);else{pgG.position.set(LAND_GEO[PG_LAND].c.x,0,LAND_GEO[PG_LAND].c.z);scene.add(pgG);}
     var EM=envMats(),V=function(x,y,z){return new T.Vector3(x,y,z);};
     function grp(){var g=new T.Group();g.visible=false;actG.add(g);return g;}
     function hitBox(g,kind,x,z,r,h,hr){var m=new T.Mesh(cyl(r,r,h,12),hitMat);m.position.set(x,h/2,z);m.rotation.y=.13;m.visible=false;m.userData={act:kind,hr:hr||Math.max(1.1,r+.15)};g.add(m);return m;}
@@ -6241,13 +6242,13 @@ var Garden3D=(function(){
     if(old&&!quiet&&hooks.phase)hooks.phase(ph);
   }
   function sunAt(h){var k=Math.max(0,Math.min(1,(h-16.5)/2.5)),q=polar(150,AREA_A-.11);sunDisc.position.set(q.x,20-21*k,q.z);sunDisc.material.color.set('#FFFFFF').lerp(new T.Color('#FF9C70'),k);}
-  function freeP(p){return p.state!=='act'&&p.state!=='pic'&&!p.goPic&&!p.goAct&&!p.toTree&&!TREE_STATES[p.state]&&(!p.land||p.land===LAND_GEO.orchard)&&p.state!=='play'&&p.state!=='water'&&!p.goWater&&!(p.hand&&!p.lead)&&!p.goBike&&p.state!=='mount'&&p.state!=='ride'&&p.state!=='push'&&!p.tp;}
+  function freeP(p){return p.state!=='act'&&p.state!=='pic'&&!p.goPic&&!p.goAct&&!p.toTree&&!TREE_STATES[p.state]&&(!p.land||p.land===LAND_GEO[PG_LAND])&&p.state!=='play'&&p.state!=='water'&&!p.goWater&&!(p.hand&&!p.lead)&&!p.goBike&&p.state!=='mount'&&p.state!=='ride'&&p.state!=='push'&&!p.tp;}
   function partner(p){return people.filter(function(o){return o!==p;})[0];}
-  // 走去玩：白天的溜滑梯／雙人鞦韆／涼亭在新遊樂區（orchard），傍晚長椅／晚上營火／樹屋鞦韆在主島
+  // 走去玩：白天的溜滑梯／雙人鞦韆／涼亭在新遊樂區（樹屋旁空地 west），傍晚長椅／晚上營火／樹屋鞦韆在主島
   function goAct(p,k,i,n){
     var S=ACTS[k],v=[],t,sd=i===0?-1:1,isPG=(k==='slide'||k==='swing'||k==='cafe');
     if(isPG){
-      var L=LAND_GEO.orchard;
+      var L=LAND_GEO[PG_LAND];
       if(k==='slide'){S.occ=p;v=[PGP(-2.85,PG_OZ-1.1)];t=PGP(-2.78,PG_OZ+.2);}
       else{S.occ[i]=p;var x=S.x[i];
         if(k==='swing')t=PGP(x,PG_OZ-1.05);
@@ -6324,7 +6325,7 @@ var Garden3D=(function(){
     }
     if(k==='fire')for(var b=0;b<14;b++)spark();
     if(k==='swing')ACTS.swing.vel=ACTS.swing.vel.map(function(v,i){return ACTS.swing.occ[i]?v:v+1.4;});
-    var ref=(k==='slide'||k==='swing'||k==='cafe')?LAND_GEO.orchard.c:actG.position;
+    var ref=(k==='slide'||k==='swing'||k==='cafe')?LAND_GEO[PG_LAND].c:actG.position;
     people.filter(freeP).sort(function(a,b){return Math.hypot(a.r*Math.cos(a.ang)-ref.x,a.r*Math.sin(a.ang)-ref.z)-Math.hypot(b.r*Math.cos(b.ang)-ref.x,b.r*Math.sin(b.ang)-ref.z);}).forEach(function(p){
       if(who.length&&k==='slide')return;
       if(k==='slide'){if(!ACTS.slide.occ){goAct(p,'slide',0,2);who.push(p.k);}return;}
@@ -6493,7 +6494,7 @@ var Garden3D=(function(){
   }
   // 在新土地上：在遊樂區時白天可以直接去玩設施，其他時候逛幾個地方再回花園
   function landChoose(p,other){
-    if(p.land===LAND_GEO.orchard&&phase==='day'&&Math.random()<.6&&tryAct(p,true))return;
+    if(p.land===LAND_GEO[PG_LAND]&&phase==='day'&&Math.random()<.6&&tryAct(p,true))return;
     if(p.landN-->0){
       if(other&&other.land===p.land&&other.state==='idle'&&!other.with&&Math.random()<.45){p.via=[];p.with=other;p.state='walk';other.timer=6;return;}
       var t=landPoint(p.land);p.via=[];p.ta=t.a;p.tr=t.r;p.state='walk';return;
@@ -6828,10 +6829,10 @@ var Garden3D=(function(){
   function idNum(id){var n=0;for(var i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))%9973;return n;}
   // 每棵樹在哪：有存位置的先放；其他的照順序排在外圈，碰到別的樹就往後找空位（兩支手機算出來一樣）
   function layoutForest(list){
-    var out={},placed=[],Lpg=LAND_GEO.orchard;
+    var out={},placed=[],Lpg=LAND_GEO[PG_LAND];
     list.forEach(function(f){if(f.pos&&isFinite(f.pos.x)&&isFinite(f.pos.z)){
       var px=+f.pos.x,pz=+f.pos.z;
-      // 原本種在果樹坡中央的樹自動溫柔挪到新遊樂區外圍草坡，既保留所有果樹又不擋遊樂設施
+      // 原本種在遊樂區中央的樹自動溫柔挪到遊樂區外圍草坡，既保留樹木又不擋遊樂設施
       if(Lpg&&inPlay(px,pz,.22)){
         var ang=Math.atan2(pz-Lpg.c.z,px-Lpg.c.x);
         if(Math.abs(angDiff(ang,Lpg.a+Math.PI))<.48)ang=Lpg.a+Math.PI+(angDiff(ang,Lpg.a+Math.PI)>=0?.55:-.55);
@@ -7043,7 +7044,7 @@ var Garden3D=(function(){
   function unfocus(){rotK=null;hl.hold=null;setHL(null);idleAt=Date.now();}
   function focus(x,z,r,a,e){tgoal.set(x,.7,z);rgoal=r||0;agoal=a==null?null:a;egoal=e==null?null:e;}
   // 看某塊新土地：鏡頭站在花園這邊往外看，後面是草原和遠山
-  function focusLand(id){var L=LAND_GEO[id];if(!L||!L.open){focus(0,0,fitR,.45,.62);return;}var f=L.a+Math.PI+(L.vo||0);focus(L.c.x,L.c.z,id==='orchard'?13.5:16,Math.atan2(Math.cos(f),Math.sin(f)),id==='orchard'?.64:.78);}
+  function focusLand(id){var L=LAND_GEO[id];if(!L||!L.open){focus(0,0,fitR,.45,.62);return;}var f=L.a+Math.PI+(L.vo||0);focus(L.c.x,L.c.z,id===PG_LAND?13.8:16,Math.atan2(Math.cos(f),Math.sin(f)),id===PG_LAND?.66:.78);}
 
   /* ── 特效：澆水的小雨雲、水滴、漣漪；長大彈一下＋星星 ── */
   function addFx(o){o.t=0;fx.push(o);}
@@ -7168,7 +7169,7 @@ var Garden3D=(function(){
     else if(t.kind==='pest'){var qp=plots.filter(function(q){return q.id===t.id;})[0];if(qp){sp={x:qp.x,z:qp.z};dist=10.5;pitch=.5;}}
     else if(t.kind==='visitor'&&t.v){var vg=t.v.g.position;sp={x:vg.x,z:vg.z};dist=10.5;pitch=.46;}
     else if(t.kind==='act'&&t.k==='bench'){sp=hlSpot(t);if(sp){var bAz=Math.atan2(-Math.cos(AREA_A),-Math.sin(AREA_A))-.04;focus(sp.x,sp.z,3.9,bAz,.10);idleAt=Date.now();}return;}
-    else if(t.kind==='act'&&t.k==='pet_switch'){focusLand('orchard');idleAt=Date.now();return;}
+    else if(t.kind==='act'&&t.k==='pet_switch'){focusLand(PG_LAND);idleAt=Date.now();return;}
     else if(t.kind==='act'&&t.k&&t.k.indexOf('pet_')===0){sp=hlSpot(t);dist=9.2;pitch=.48;}
     else{sp=hlSpot(t);dist=t.kind==='bike'?10.5:12;pitch=.5;}
     if(sp){var tr=Math.max(dist-1.5,Math.min(rad,dist));focus(sp.x,sp.z,tr,null,pitch);idleAt=Date.now();}
@@ -7298,7 +7299,7 @@ var Garden3D=(function(){
     (st.lands||[]).forEach(function(l){
       var L=LAND_GEO[l.id];if(!L)return;
       if(l.open!==L.open){L.open=l.open;L.g.visible=l.open;L.lock.visible=!l.open;if(l.open&&L.seen){growIn(L.g,L.c.x,L.c.z);for(var b=0;b<3;b++)burst(L.c.x+(b-1)*1.6,.5,L.c.z,10);}}
-      L.seen=true;drawLabel(L.sign.lb,l.open?{text:(l.id==='orchard'?'🎠 ':'🏡 ')+l.name}:{text:'🔒 Lv.'+l.lv+' 新土地',empty:true});
+      L.seen=true;drawLabel(L.sign.lb,l.open?{text:(l.id===PG_LAND?'🎠 ':'🏡 ')+l.name}:{text:'🔒 Lv.'+l.lv+' 新土地',empty:true});
     });
     plots.forEach(function(p,i){
       var open=st.open?!!st.open[i]:i<st.slots.length,s=open?st.slots[i]||null:null;
