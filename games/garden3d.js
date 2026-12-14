@@ -5471,40 +5471,268 @@ var Garden3D=(function(){
     }
   };
 
-  /* ── 機車：學的紅色街車、綾的牛仔女孩配色小電動車，停在樹屋旁邊；點了（或天氣好的時候自己想去）兩個人騎上去沿外圈小路繞一圈再停回來 ── */
+  /* ── 機車：精雕繪本風「學的 CB350 RS 紅色經典街車」與「綾的 EZZY 500 牛仔女孩小電動車」，停在樹屋底下；點了可一起沿外圈小路兜風 ── */
   var bikes=[],RIDE=null;
-  function wheel(g,z,R,tire,rim,hub){var w=new T.Group();w.position.set(0,R,z);var t=mesh(new T.TorusGeometry(R-.06,.065,8,20),tire);t.rotation.y=Math.PI/2;w.add(t);var r=mesh(cyl(R-.11,R-.11,.06,16),rim);r.rotation.z=Math.PI/2;w.add(r);var h=mesh(cyl(.05,.05,.12,8),hub);h.rotation.z=Math.PI/2;w.add(h);for(var i=0;i<5;i++){var sp=mesh(new T.BoxGeometry(.03,R-.14,.035),hub,0,(R-.14)/2,0);var pv=new T.Group();pv.rotation.x=i*1.2566;pv.add(sp);w.add(pv);}w.userData.dyn=true;g.add(w);return w;}
+  function bikeWheel(g,z,R,opts){
+    opts=opts||{};
+    var w=new T.Group();w.position.set(0,R,z);
+    // 厚實輪胎＋可選越野塊狀胎紋（CB350 RS 特色）
+    var tr=opts.tube||.068;
+    var tire=mesh(new T.TorusGeometry(R-tr,tr,10,26),opts.tire||'#353231');tire.rotation.y=Math.PI/2;w.add(tire);
+    if(opts.knobby){
+      for(var k=0;k<12;k++){
+        var ka=k/12*Math.PI*2;
+        var kb=mesh(new T.BoxGeometry(tr*1.55,.034,.068),'#2B2827',0,Math.sin(ka)*(R-.006),Math.cos(ka)*(R-.006));
+        kb.rotation.x=-ka;w.add(kb);
+      }
+    }
+    // 雙層輪框外環（EZZY 500 會有經典奶油白外圈＋珊瑚紅內圈）
+    var rimR=R-tr*1.75;
+    var outerRim=mesh(new T.TorusGeometry(rimR,.024,7,22),opts.rimOuter||'#C8CED6');outerRim.rotation.y=Math.PI/2;w.add(outerRim);
+    var innerDisc=mesh(cyl(rimR-.018,rimR-.018,.045,18),opts.rimInner||'#3B3837');innerDisc.rotation.z=Math.PI/2;w.add(innerDisc);
+    // 煞車碟盤＋金色卡鉗（右側）
+    if(opts.disc){
+      var dc=mesh(cyl(rimR*.64,rimR*.64,.014,16),'#D4D8DE',.058,0,0);dc.rotation.z=Math.PI/2;w.add(dc);
+      var dcIn=mesh(cyl(rimR*.34,rimR*.34,.018,12),'#585452',.059,0,0);dcIn.rotation.z=Math.PI/2;w.add(dcIn);
+    }
+    // 五爪立體輻條
+    var spN=opts.spokes||5;
+    for(var i=0;i<spN;i++){
+      var sp=mesh(new T.BoxGeometry(.032,rimR-.03,.032),opts.spokeCol||'#CFD4DC',0,(rimR-.03)/2,0);
+      var pv=new T.Group();pv.rotation.x=i*(Math.PI*2/spN);pv.add(sp);w.add(pv);
+    }
+    // 輪軸中心蓋
+    var hub=mesh(cyl(.058,.058,.125,12),opts.hub||'#DCE0E6');hub.rotation.z=Math.PI/2;w.add(hub);
+    if(opts.cap){var cp=mesh(cyl(.032,.032,.138,10),opts.cap);cp.rotation.z=Math.PI/2;w.add(cp);}
+    w.userData.dyn=true;g.add(w);return w;
+  }
+  function bikeRod(g,a,b,r,c){
+    var d=new T.Vector3().subVectors(b,a),m=mesh(cyl(r,r,d.length(),7),c);
+    m.position.copy(a).addScaledVector(d,.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+    g.add(m);return m;
+  }
+  // 學的 CB350 RS 油箱手繪材質（經典紅底＋白條紋＋暖高光＋黑色防滑膝靠＋銀色翅膀徽章）
+  function cbTankMat(){
+    var c=document.createElement('canvas');c.width=256;c.height=128;var x=c.getContext('2d');
+    var gr=x.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#E74D40');gr.addColorStop(.5,'#D6362C');gr.addColorStop(1,'#B42720');
+    x.fillStyle=gr;x.fillRect(0,0,256,128);
+    // 頂部經典象牙白拉線
+    x.fillStyle='#FFFCF6';x.fillRect(0,14,256,11);
+    x.fillStyle='#F2B4A8';x.fillRect(0,27,256,4);
+    // 兩側復古黑色橡膠防滑膝靠（對稱在左右側面 UV）
+    [64,192].forEach(function(cx){
+      x.fillStyle='#343130';rr(x,cx-28,62,56,34,12);x.fill();
+      x.strokeStyle='#57524F';x.lineWidth=3;
+      for(var k=-16;k<=16;k+=8){x.beginPath();x.moveTo(cx+k,68);x.lineTo(cx+k,90);x.stroke();}
+      // 銀色經典圓徽章
+      x.fillStyle='#E4E8EE';x.beginPath();x.arc(cx,45,10,0,Math.PI*2);x.fill();
+      x.strokeStyle='#8E949C';x.lineWidth=2.5;x.stroke();
+      x.fillStyle='#D6362C';x.beginPath();x.moveTo(cx-6,46);x.lineTo(cx+6,42);x.lineTo(cx+4,48);x.closePath();x.fill();
+    });
+    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+    return new T.MeshToonMaterial({map:t,gradientMap:GM});
+  }
+  // 綾的 EZZY 500 牛仔女孩車身手繪材質（奶白底＋有機黑乳牛斑＋車線牛仔藍側板＋陽光黃條紋）
+  function ezBodyMat(isShield){
+    var c=document.createElement('canvas');c.width=256;c.height=128;var x=c.getContext('2d');
+    x.fillStyle='#FFFCF6';x.fillRect(0,0,256,128);
+    // 可愛的圓潤黑色乳牛斑點
+    var spots=isShield
+      ?[[54,84,18,13,.25],[204,76,17,13,-.2],[160,96,15,11,.15],[92,98,13,10,-.25]]
+      :[[34,40,22,15,.2],[88,32,19,13,-.25],[152,36,24,15,.15],[216,42,20,14,-.2],[44,96,17,12,.1],[194,94,18,12,-.15],[124,98,16,11,.2]];
+    x.fillStyle='#3A3635';
+    spots.forEach(function(s){x.save();x.translate(s[0],s[1]);x.rotate(s[4]);x.beginPath();x.ellipse(0,0,s[2],s[3],0,0,Math.PI*2);x.fill();x.restore();});
+    if(!isShield){
+      // 兩側丹寧牛仔藍口袋飾板＋金色虛線車縫線
+      [64,192].forEach(function(cx){
+        x.fillStyle='#5B7FB5';rr(x,cx-38,58,76,34,11);x.fill();
+        x.strokeStyle='#3E5B8A';x.lineWidth=2.5;x.stroke();
+        x.strokeStyle='#F6C343';x.lineWidth=3;x.setLineDash([7,6]);
+        x.beginPath();x.moveTo(cx-31,66);x.lineTo(cx+31,66);x.moveTo(cx-30,84);x.lineTo(cx+30,84);x.stroke();
+        x.setLineDash([]);
+      });
+      // 貫穿車側的陽光黃細腰線
+      x.fillStyle='#F6C343';x.fillRect(0,51,256,6);
+    }else{
+      // 前斜板：上半部保留乾淨奶白給大燈與小愛心，乳牛斑集中在下半與兩側，左右收邊細紅線
+      x.fillStyle='#FFFCF6';x.fillRect(0,0,256,128);
+      x.fillStyle='#3A3635';
+      [[34,88,16,12,.2],[218,82,15,11,-.2],[86,104,14,9,.15],[174,102,13,9,-.15],[196,42,10,8,.2]].forEach(function(s){
+        x.save();x.translate(s[0],s[1]);x.rotate(s[4]);x.beginPath();x.ellipse(0,0,s[2],s[3],0,0,Math.PI*2);x.fill();x.restore();
+      });
+      x.fillStyle='#D94B3B';x.fillRect(0,0,7,128);x.fillRect(249,0,7,128);
+    }
+    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+    return new T.MeshToonMaterial({map:t,gradientMap:GM});
+  }
   function bikeCB(){
-    var g=new T.Group(),W=[];function bx(w,h,d,c,x,y,z){var m=mesh(new T.BoxGeometry(w,h,d),c,x,y,z);g.add(m);return m;}
-    W.push(wheel(g,-.66,.33,'#3E3A39','#B8BEC6','#D6DADF'));W.push(wheel(g,.7,.33,'#3E3A39','#B8BEC6','#D6DADF'));
-    var tk=mesh(ball(.3,2),'#D8392F',0,.98,.22);tk.scale.set(.62,.52,1.15);g.add(tk);var st=mesh(ball(.1,1),'#FFFCF6',0,1.11,.22);st.scale.set(.2,.12,2.2);g.add(st);
-    bx(.3,.08,.66,'#5B4636',0,.92,-.34);bx(.26,.24,.3,'#3E3A39',0,.72,-.24);
-    bx(.32,.32,.4,'#4A4643',0,.55,.12);for(var f=0;f<4;f++)bx(.36,.025,.42,'#C9CDD2',0,.44+f*.07,.12);
-    [-1,1].forEach(function(sd){var fk=mesh(cyl(.03,.03,.66,6),'#C9CDD2',sd*.09,.68,.62);fk.rotation.x=-.32;g.add(fk);});
-    var ex=mesh(cyl(.05,.05,.95,8),'#D6DADF',.17,.4,-.12);ex.rotation.x=Math.PI/2;g.add(ex);var mf=mesh(cyl(.07,.06,.42,10),'#D6DADF',.18,.5,-.68);mf.rotation.x=Math.PI/2-.35;g.add(mf);
-    var hl=mesh(cyl(.13,.13,.1,14),'#D6DADF',0,1.04,.78);hl.rotation.x=Math.PI/2;g.add(hl);var ln=new T.Mesh(cyl(.09,.09,.02,14),new T.MeshBasicMaterial({color:'#FFF3B8'}));ln.position.set(0,1.04,.84);ln.rotation.x=Math.PI/2;g.add(ln);
-    var hb=mesh(cyl(.025,.025,.62,6),'#3E3A39',0,1.18,.56);hb.rotation.z=Math.PI/2;g.add(hb);[-1,1].forEach(function(sd){g.add(mesh(cyl(.012,.012,.2,4),'#3E3A39',sd*.27,1.28,.54));var mr=mesh(cyl(.06,.06,.02,10),'#D6DADF',sd*.27,1.39,.54);mr.rotation.x=Math.PI/2;g.add(mr);});
-    var ff=mesh(new T.TorusGeometry(.38,.04,6,12,Math.PI*.7),'#D8392F',0,.33,.7);ff.rotation.y=Math.PI/2;ff.rotation.x=.25;g.add(ff);var rf=mesh(new T.TorusGeometry(.38,.04,6,12,Math.PI*.6),'#3E3A39',0,.33,-.66);rf.rotation.y=Math.PI/2;rf.rotation.x=-.9;g.add(rf);
-    bx(.16,.06,.06,'#E2554A',0,.9,-.72);
-    var hit0=new T.Mesh(new T.BoxGeometry(.7,1.4,1.9),hitMat);hit0.position.y=.7;hit0.visible=false;g.add(hit0);
+    var g=new T.Group(),W=[],V=function(x,y,z){return new T.Vector3(x,y,z);};
+    function bx(w,h,d,c,x,y,z){var m=mesh(new T.BoxGeometry(w,h,d),c,x,y,z);g.add(m);return m;}
+    // 1. 前後塊狀越野胎＋五爪銀框＋煞車碟盤
+    W.push(bikeWheel(g,-.68,.33,{knobby:true,disc:true,rimOuter:'#B8BEC6',rimInner:'#3B3837',spokeCol:'#C8CED6',hub:'#DCE0E6'}));
+    W.push(bikeWheel(g,.72,.33,{knobby:true,disc:true,rimOuter:'#B8BEC6',rimInner:'#3B3837',spokeCol:'#C8CED6',hub:'#DCE0E6'}));
+    // 2. 鋼管雙搖籃車架＋後搖臂＋雙槍紅彈簧後避震
+    [-1,1].forEach(function(sd){
+      bikeRod(g,V(sd*.11,.33,-.68),V(sd*.12,.45,-.12),.028,'#353231');
+      bikeRod(g,V(sd*.1,.84,-.58),V(sd*.1,.86,.48),.026,'#353231');
+      bikeRod(g,V(sd*.1,.86,.48),V(sd*.12,.38,.36),.024,'#353231');
+      // 後避震器（黑筒身＋經典紅避震彈簧圈）
+      var shA=V(sd*.14,.36,-.6),shB=V(sd*.13,.84,-.42);
+      bikeRod(g,shA,shB,.024,'#353231');
+      for(var sp0=0;sp0<5;sp0++){
+        var u=(sp0+.8)/6.2,px=shA.x+(shB.x-shA.x)*u,py=shA.y+(shB.y-shA.y)*u,pz=shA.z+(shB.z-shA.z)*u;
+        var coil=mesh(new T.TorusGeometry(.034,.009,5,10),'#E2554A',px,py,pz);coil.rotation.x=Math.PI/2-.32;g.add(coil);
+      }
+      // 腳踏與側腳架（左側）
+      bx(.14,.028,.045,'#4B4745',sd*.22,.36,-.08);
+    });
+    bikeRod(g,V(-.12,.34,-.18),V(-.24,.04,-.24),.016,'#353231');
+    // 3. 空冷單缸黑引擎＋6 層銀色散熱鰭片＋拋光圓離合器外蓋
+    bx(.3,.34,.38,'#3E3B39',0,.54,.12);
+    for(var f=0;f<6;f++)bx(.36,.018,.42,'#CDD2D8',0,.42+f*.052,.12);
+    var clC=mesh(cyl(.115,.115,.08,14),'#D6DADF',.16,.44,.04);clC.rotation.z=Math.PI/2;g.add(clC);
+    var clC2=mesh(cyl(.085,.085,.09,12),'#B5BBC4',.165,.44,.04);clC2.rotation.z=Math.PI/2;g.add(clC2);
+    // 兩側霧黑側蓋＋銀色飾釘
+    bx(.28,.24,.34,'#363332',0,.73,-.24);
+    [-1,1].forEach(function(sd){g.add(mesh(ball(.024,1),'#D6DADF',sd*.145,.75,-.24));});
+    // 4. 經典水滴形紅色油箱（手繪白拉線、防滑膝靠、銀徽章）＋銀色復古油箱蓋（使用球面貼圖讓左右對稱超清晰！）
+    var tk=new T.Mesh(new T.SphereGeometry(.32,24,16),cbTankMat());tk.position.set(0,.99,.22);tk.rotation.y=Math.PI/2;tk.scale.set(1.22,.54,.66);tk.castShadow=true;tk.receiveShadow=true;g.add(tk);
+    g.add(mesh(cyl(.055,.06,.035,12),'#DCE0E6',0,1.16,.3));
+    // 5. 毛毛蟲橫紋復古棕色皮革坐墊＋後扶手架
+    var seatBase=mesh(ball(.24,2),'#5B4636',0,.92,-.34);seatBase.scale.set(.74,.32,1.58);g.add(seatBase);
+    for(var rb=0;rb<5;rb++){
+      var rib=mesh(cyl(.042,.042,.29,8),'#6E5542',0,.965,-.12-rb*.11);rib.rotation.z=Math.PI/2;g.add(rib);
+    }
+    var grab=mesh(new T.TorusGeometry(.16,.018,6,14,Math.PI),'#353231',0,.9,-.68);grab.rotation.x=Math.PI/2;grab.rotation.z=Math.PI;g.add(grab);
+    // 6. 曲線彎管鍍鉻上揚排氣管（TubeGeometry 從引擎前彎下再上揚至尾部消音筒！）
+    var exCurve=new T.CatmullRomCurve3([V(.12,.56,.32),V(.2,.32,.36),V(.2,.28,.02),V(.21,.34,-.42),V(.22,.5,-.76)]);
+    g.add(mesh(new T.TubeGeometry(exCurve,22,.038,8,false),'#D8DCE2'));
+    var mf=mesh(cyl(.068,.052,.44,12),'#D8DCE2',.225,.48,-.68);mf.rotation.x=Math.PI/2-.42;g.add(mf);
+    var mfTip=mesh(cyl(.048,.048,.04,10),'#2C2928',.225,.57,-.87);mfTip.rotation.x=Math.PI/2-.42;g.add(mfTip);
+    var heatSh=mesh(new T.BoxGeometry(.025,.055,.32),'#383534',.265,.34,-.22);heatSh.rotation.x=-.15;g.add(heatSh);
+    // 7. 雙管前叉＋經典黑色防塵套（Fork Gaiters）＋上下三角台
+    [-1,1].forEach(function(sd){
+      bikeRod(g,V(sd*.095,.33,.72),V(sd*.095,1.1,.49),.026,'#D4D8DE');
+      // 橡膠波紋防塵套
+      for(var gt=0;gt<5;gt++){
+        var gu=.34+gt*.06,gy=.33+.77*gu,gz=.72-.23*gu;
+        var gr0=mesh(new T.TorusGeometry(.034,.012,5,10),'#2E2B2A',sd*.095,gy,gz);gr0.rotation.x=Math.PI/2-.3;g.add(gr0);
+      }
+    });
+    bx(.24,.045,.09,'#353231',0,1.08,.5);bx(.24,.04,.08,'#353231',0,.86,.57);
+    // 8. 經典鍍鉻大圓頭燈（夜晚微發暖光！）＋左右復古小橘方向燈＋單圓鍍鉻儀表板
+    var hlCup=mesh(ball(.14,2),'#353231',0,1.04,.74);hlCup.scale.set(1,1,.85);g.add(hlCup);
+    var hlRim=mesh(new T.TorusGeometry(.132,.024,8,18),'#E2E6EC',0,1.04,.82);g.add(hlRim);
+    var hlGlow=glowMat('#FFF4C2','#FFE88A');
+    var hlLens=new T.Mesh(cyl(.118,.118,.025,16),hlGlow);hlLens.position.set(0,1.04,.83);hlLens.rotation.x=Math.PI/2;g.add(hlLens);
+    var hlSpot=new T.Mesh(ball(.032,1),new T.MeshBasicMaterial({color:'#FFFFFF'}));hlSpot.position.set(.035,1.07,.85);g.add(hlSpot);
+    // 圓形鍍鉻儀表板
+    var gauge=mesh(cyl(.068,.062,.055,14),'#D8DCE2',.05,1.19,.63);gauge.rotation.x=.55;g.add(gauge);
+    var gFace=mesh(cyl(.054,.054,.01,12),'#FFFCF6',.05,1.215,.615);gFace.rotation.x=.55;g.add(gFace);
+    // 前後小圓橘方向燈
+    [-1,1].forEach(function(sd){
+      var ts0=mesh(cyl(.012,.012,.08,5),'#353231',sd*.17,1.02,.73);ts0.rotation.z=Math.PI/2;g.add(ts0);
+      g.add(mesh(ball(.034,1),'#F4A938',sd*.22,1.02,.73));
+      g.add(mesh(ball(.028,1),'#F4A938',sd*.14,.86,-.8));
+    });
+    // 9. 寬街車手把＋橡膠握把＋煞車拉桿＋左右圓形鍍鉻後照鏡
+    var hb=mesh(cyl(.022,.022,.64,8),'#353231',0,1.18,.52);hb.rotation.z=Math.PI/2;g.add(hb);
+    [-1,1].forEach(function(sd){
+      var gp=mesh(cyl(.03,.03,.15,8),'#282524',sd*.28,1.18,.52);gp.rotation.z=Math.PI/2;g.add(gp);
+      var lv=mesh(cyl(.01,.01,.11,5),'#D8DCE2',sd*.24,1.16,.57);lv.rotation.z=Math.PI/2;lv.rotation.y=sd*-.22;g.add(lv);
+      bikeRod(g,V(sd*.2,1.19,.52),V(sd*.29,1.36,.51),.012,'#353231');
+      var mr=mesh(cyl(.068,.068,.024,14),'#DCE0E6',sd*.3,1.39,.51);mr.rotation.x=Math.PI/2;g.add(mr);
+      var mrG=mesh(cyl(.056,.056,.01,12),'#A8D3E6',sd*.3,1.39,.495);mrG.rotation.x=Math.PI/2;g.add(mrG);
+    });
+    // 10. 紅色前擋泥板＋霧黑短後擋泥板＋發光圓尾燈＋可愛小車牌
+    var ff=mesh(new T.TorusGeometry(.375,.046,7,14,Math.PI*.68),'#D8392F',0,.33,.72);ff.rotation.y=Math.PI/2;ff.rotation.x=.22;g.add(ff);
+    var rf=mesh(new T.TorusGeometry(.375,.042,7,14,Math.PI*.56),'#353231',0,.33,-.68);rf.rotation.y=Math.PI/2;rf.rotation.x=-.92;g.add(rf);
+    var tlMat=glowMat('#E2554A','#FF5C4D');
+    var tailL=new T.Mesh(new T.BoxGeometry(.15,.065,.06),tlMat);tailL.position.set(0,.88,-.82);g.add(tailL);
+    var plate=mesh(new T.BoxGeometry(.16,.1,.016),'#FFFCF6',0,.76,-.88);plate.rotation.x=.3;g.add(plate);
+    var hit0=new T.Mesh(new T.BoxGeometry(.75,1.45,1.95),hitMat);hit0.position.y=.72;hit0.visible=false;g.add(hit0);
     bake(g);return {g:g,W:W,hit:hit0,seat:new T.Vector3(0,.68,-.28),R:.33};
   }
   function bikeEZ(){
-    var g=new T.Group(),W=[];function bx(w,h,d,c,x,y,z){var m=mesh(new T.BoxGeometry(w,h,d),c,x,y,z);g.add(m);return m;}
-    W.push(wheel(g,-.55,.25,'#3E3A39','#E2554A','#FFFCF6'));W.push(wheel(g,.62,.25,'#3E3A39','#E2554A','#FFFCF6'));
-    var bd=mesh(ball(.4,2),'#FFFCF6',0,.58,-.28);bd.scale.set(.62,.55,1.12);g.add(bd);
-    [[.24,.62,-.45,.07],[-.24,.52,-.18,.06],[.25,.5,-.08,.05],[-.24,.66,-.5,.05],[.21,.7,-.2,.04]].forEach(function(c){var sp=mesh(ball(c[3]*1.6,1),'#3E3A39',c[0],c[1],c[2]);sp.scale.set(.25,.8,1.1);g.add(sp);});
-    [-1,1].forEach(function(sd){var dn=mesh(ball(.13,1),'#5B7FB5',sd*.23,.46,-.3);dn.scale.set(.25,.6,1.4);g.add(dn);var ys=mesh(new T.BoxGeometry(.02,.03,.8),'#F6C343',sd*.25,.62,-.3);ys.rotation.x=-.08;g.add(ys);});
-    var se=mesh(ball(.25,2),'#D94B3B',0,.82,-.32);se.scale.set(.85,.28,1.45);g.add(se);
-    bx(.3,.05,.5,'#3E3A39',0,.3,.22);
-    var sh=mesh(ball(.3,2),'#FFFCF6',0,.72,.55);sh.scale.set(.75,1.25,.32);sh.rotation.x=-.25;g.add(sh);var tr=mesh(new T.TorusGeometry(.22,.025,5,14,Math.PI),'#D94B3B',0,.92,.58);tr.rotation.x=-.25;g.add(tr);
-    [[.08,.82,.66],[-.1,.6,.64]].forEach(function(c){var sp=mesh(ball(.05,1),'#3E3A39',c[0],c[1],c[2]);sp.scale.set(1.2,1,.3);g.add(sp);});
-    var fk=mesh(cyl(.03,.03,.5,6),'#9AA1AA',0,.45,.62);fk.rotation.x=-.25;g.add(fk);
-    var ln=new T.Mesh(ball(.08,1),new T.MeshBasicMaterial({color:'#FFF3B8'}));ln.scale.set(1,1.3,.4);ln.position.set(0,.9,.68);g.add(ln);
-    var hb=mesh(cyl(.025,.025,.5,6),'#3E3A39',0,1.08,.5);hb.rotation.z=Math.PI/2;g.add(hb);[-1,1].forEach(function(sd){g.add(mesh(cyl(.012,.012,.2,4),'#3E3A39',sd*.2,1.18,.48));var mr=mesh(cyl(.06,.06,.02,10),'#D6DADF',sd*.22,1.29,.48);mr.rotation.x=Math.PI/2;g.add(mr);});
-    var hrt=mesh(ball(.04,1),'#E2554A',.11,.98,.62);g.add(hrt);var ff=mesh(new T.TorusGeometry(.29,.035,6,12,Math.PI*.7),'#FFFCF6',0,.25,.62);ff.rotation.y=Math.PI/2;ff.rotation.x=.25;g.add(ff);
-    var rope=mesh(new T.TorusGeometry(.09,.02,5,12),'#C9A884',0,.92,-.72);rope.rotation.x=Math.PI/2;g.add(rope);
-    var hit0=new T.Mesh(new T.BoxGeometry(.7,1.3,1.6),hitMat);hit0.position.y=.65;hit0.visible=false;g.add(hit0);
+    var g=new T.Group(),W=[],V=function(x,y,z){return new T.Vector3(x,y,z);};
+    function bx(w,h,d,c,x,y,z){var m=mesh(new T.BoxGeometry(w,h,d),c,x,y,z);g.add(m);return m;}
+    // 1. 經典奶白外圈＋珊瑚紅輪轂＋五爪白輻條＋金黃中心蓋小輪胎
+    W.push(bikeWheel(g,-.56,.25,{tube:.058,disc:true,rimOuter:'#FFFCF6',rimInner:'#E2554A',spokeCol:'#FFFCF6',hub:'#E2554A',cap:'#F6C343'}));
+    W.push(bikeWheel(g,.62,.25,{tube:.058,disc:true,rimOuter:'#FFFCF6',rimInner:'#E2554A',spokeCol:'#FFFCF6',hub:'#E2554A',cap:'#F6C343'}));
+    // 2. 圓滾滾手繪乳牛斑＋車縫牛仔藍側板＋陽光黃條紋車身（球面貼圖左右完全對稱！）
+    var bd=new T.Mesh(new T.SphereGeometry(.42,24,16),ezBodyMat(false));bd.position.set(0,.58,-.28);bd.rotation.y=Math.PI/2;bd.scale.set(1.18,.56,.68);bd.castShadow=true;bd.receiveShadow=true;g.add(bd);
+    // 兩側立體牛仔藍口袋微凸飾條＋銀色小鉚釘
+    [-1,1].forEach(function(sd){
+      var pk=mesh(new T.BoxGeometry(.032,.14,.42),'#5B7FB5',sd*.27,.53,-.28);pk.rotation.x=-.04;g.add(pk);
+      g.add(mesh(ball(.016,0),'#F6C343',sd*.29,.57,-.12));g.add(mesh(ball(.016,0),'#F6C343',sd*.29,.57,-.44));
+    });
+    // 3. 澎澎珊瑚紅坐墊＋柔和蜜桃粉滾邊縫線
+    var se=mesh(ball(.26,2),'#D94B3B',0,.83,-.31);se.scale.set(.92,.3,1.52);g.add(se);
+    var sePipe=mesh(new T.TorusGeometry(.21,.015,6,18),'#F5ADA0',0,.815,-.31);sePipe.rotation.x=Math.PI/2;sePipe.scale.set(1.06,1.76,1);g.add(sePipe);
+    // 4. 寬大止滑平踏板＋側腳架
+    bx(.34,.055,.52,'#383534',0,.29,.22);
+    for(var fp=0;fp<4;fp++)bx(.28,.014,.03,'#524E4C',0,.32,.04+fp*.12);
+    bikeRod(g,V(-.15,.26,.04),V(-.24,.04,-.06),.015,'#383534');
+    // 5. EZZY 500 俐落收腰前斜板（上寬下收弧面＋兩側細紅飾條＋胸前立體小紅愛心＋置物掛勾）
+    var shG=new T.Group();shG.position.set(0,.71,.52);shG.rotation.x=-.22;g.add(shG);
+    var shMat=ezBodyMat(true);
+    var shBody=new T.Mesh(new T.CylinderGeometry(.21,.155,.5,22),shMat);shBody.scale.set(1.06,1,.46);shBody.castShadow=true;shBody.receiveShadow=true;shG.add(shBody);
+    // 斜板頂端柔和圓潤收口（不突兀、無紅耳罩）
+    var shTop=mesh(new T.SphereGeometry(.205,20,12),'#FFFCF6',0,.245,0);shTop.scale.set(1.04,.34,.45);shG.add(shTop);
+    // 前斜板左右兩條俐落珊瑚紅細滾邊
+    [-1,1].forEach(function(sd){
+      var trim=mesh(cyl(.012,.01,.48,6),'#D94B3B',sd*.195,0,.028);trim.rotation.z=sd*-.1;shG.add(trim);
+    });
+    // Gogoro 經典嵌入式橫向膠囊 LED 頭燈（乾淨鑲在斜板上緣，亮暖白光環＋深色反光燈杯）
+    var hlFrame=mesh(new T.BoxGeometry(.16,.09,.04),'#464240',0,.145,.082);shG.add(hlFrame);
+    [-.08,.08].forEach(function(hx){var hc=mesh(cyl(.045,.045,.04,12),'#464240',hx,.145,.082);hc.rotation.x=Math.PI/2;shG.add(hc);});
+    var ezGlow=glowMat('#FFF6C8','#FFE98A');
+    var hlBar=new T.Mesh(new T.BoxGeometry(.14,.064,.024),ezGlow);hlBar.position.set(0,.145,.096);shG.add(hlBar);
+    [-.07,.07].forEach(function(hx){var hlc=new T.Mesh(cyl(.032,.032,.024,12),ezGlow);hlc.position.set(hx,.145,.096);hlc.rotation.x=Math.PI/2;shG.add(hlc);});
+    var hlCore=mesh(new T.BoxGeometry(.095,.034,.014),'#595552',0,.145,.106);shG.add(hlCore);
+    // 胸前立體小紅愛心飾章（清晰貼在頭燈下方偏右側）
+    var hG=new T.Group();hG.position.set(.075,.01,.095);hG.scale.setScalar(.95);
+    hG.add(mesh(ball(.028,1),'#E2554A',-.02,.012,0));hG.add(mesh(ball(.028,1),'#E2554A',.02,.012,0));
+    var hTip=mesh(cone(.04,.058,4),'#E2554A',0,-.02,0);hTip.rotation.x=Math.PI;hTip.scale.set(1.1,1,.6);hG.add(hTip);shG.add(hG);
+    // 斜板背面（面向騎士）小置物掛勾
+    shG.add(mesh(new T.TorusGeometry(.028,.009,5,10,Math.PI*1.3),'#D94B3B',0,.04,-.095));
+    // 6. 雙管銀色前叉＋奶油白圓潤前擋泥板（含陽光黃細線）
+    [-1,1].forEach(function(sd){bikeRod(g,V(sd*.06,.25,.62),V(sd*.06,.56,.55),.02,'#AEB5BE');});
+    var ff=mesh(new T.TorusGeometry(.275,.04,7,14,Math.PI*.66),'#FFFCF6',0,.25,.62);ff.rotation.y=Math.PI/2;ff.rotation.x=.22;g.add(ff);
+    var ffY=mesh(new T.TorusGeometry(.287,.012,5,14,Math.PI*.58),'#F6C343',0,.25,.62);ffY.rotation.y=Math.PI/2;ffY.rotation.x=.24;g.add(ffY);
+    // 7. 獨立俐落的 EZZY 龍頭頸管＋膠囊流線龍頭罩＋嵌入式數位小儀表
+    bikeRod(g,V(0,.93,.48),V(0,1.06,.45),.032,'#383534');
+    var hdCowl=mesh(cyl(.058,.058,.24,14),'#FFFCF6',0,1.07,.46);hdCowl.rotation.z=Math.PI/2;hdCowl.scale.set(1,1,1.18);g.add(hdCowl);
+    [-.12,.12].forEach(function(cx){var cap=mesh(ball(.058,2),'#FFFCF6',cx,1.07,.46);cap.scale.set(.85,1,1.18);g.add(cap);});
+    // 龍頭前緣一抹細緻的珊瑚紅眉線＋上方小透明燻黑風鏡片
+    var brow=mesh(new T.BoxGeometry(.2,.018,.02),'#D94B3B',0,1.075,.525);g.add(brow);
+    var visor=new T.Mesh(new T.BoxGeometry(.22,.055,.016),new T.MeshToonMaterial({color:'#464240',gradientMap:GM,transparent:true,opacity:.78}));
+    visor.position.set(0,1.135,.505);visor.rotation.x=-.35;g.add(visor);
+    // 內嵌天藍數位儀表螢幕（面向騎士）
+    var dash=mesh(new T.BoxGeometry(.13,.02,.075),'#353231',0,1.12,.44);dash.rotation.x=.38;g.add(dash);
+    var dashS=new T.Mesh(new T.BoxGeometry(.1,.012,.052),glowMat('#8AD4EE','#7FE2FF'));dashS.position.set(0,1.13,.435);dashS.rotation.x=.38;g.add(dashS);
+    // 8. 把手＋焦糖棕握把＋銀色煞車拉桿＋左右圓形鍍鉻後照鏡
+    var hb=mesh(cyl(.02,.02,.52,8),'#383534',0,1.07,.45);hb.rotation.z=Math.PI/2;g.add(hb);
+    [-1,1].forEach(function(sd){
+      var gp=mesh(cyl(.028,.028,.13,8),'#8E5B3E',sd*.23,1.07,.45);gp.rotation.z=Math.PI/2;g.add(gp);
+      var lv=mesh(cyl(.009,.009,.1,5),'#DCE0E6',sd*.2,1.055,.5);lv.rotation.z=Math.PI/2;lv.rotation.y=sd*-.2;g.add(lv);
+      bikeRod(g,V(sd*.15,1.09,.45),V(sd*.23,1.25,.44),.011,'#383534');
+      var mr=mesh(cyl(.06,.06,.02,14),'#DCE0E6',sd*.24,1.28,.44);mr.rotation.x=Math.PI/2;g.add(mr);
+      var mrG=mesh(cyl(.048,.048,.01,12),'#A8D3E6',sd*.24,1.28,.428);mrG.rotation.x=Math.PI/2;g.add(mrG);
+    });
+    // 9. 銀色小後貨架＋雙圈編織牛仔套索繩圈＋發光珊瑚紅尾燈＋可愛迷你車牌
+    [-1,1].forEach(function(sd){
+      bikeRod(g,V(sd*.13,.81,-.62),V(sd*.13,.88,-.8),.016,'#B6BDC6');
+      bikeRod(g,V(sd*.13,.88,-.8),V(sd*.13,.88,-.64),.016,'#B6BDC6');
+    });
+    bikeRod(g,V(-.13,.88,-.8),V(.13,.88,-.8),.018,'#B6BDC6');
+    var rope1=mesh(new T.TorusGeometry(.105,.022,6,16),'#C9A47A',0,.915,-.73);rope1.rotation.x=Math.PI/2;g.add(rope1);
+    var rope2=mesh(new T.TorusGeometry(.072,.018,6,14),'#DFC098',0,.94,-.73);rope2.rotation.x=Math.PI/2;g.add(rope2);
+    var ezTail=new T.Mesh(new T.BoxGeometry(.16,.075,.055),glowMat('#E2554A','#FF5C4D'));ezTail.position.set(0,.73,-.77);g.add(ezTail);
+    [-1,1].forEach(function(sd){g.add(mesh(ball(.024,1),'#F6C343',sd*.12,.73,-.76));});
+    var ezPlate=mesh(new T.BoxGeometry(.15,.095,.016),'#FFFCF6',0,.58,-.81);ezPlate.rotation.x=.22;g.add(ezPlate);
+    var hit0=new T.Mesh(new T.BoxGeometry(.72,1.35,1.68),hitMat);hit0.position.y=.68;hit0.visible=false;g.add(hit0);
     bake(g);return {g:g,W:W,hit:hit0,seat:new T.Vector3(0,.6,-.32),R:.25};
   }
   /* 車庫：兩台車並排停在樹屋平台底下，車頭朝前（陽台那邊）。座位上的人頭會碰到平台，所以先牽出來再騎、回來在門口下車再牽進去 */
