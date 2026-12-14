@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f2e9">
   <title>學與綾 · 小花園人物預覽</title>
-  <meta name="description" content="轉一圈，看看學與綾的新造型。可旋轉、縮放的 3D 人物試作。">
+  <meta name="description" content="轉一圈，看看學與綾的新造型。可旋轉、縮放的小花園 3D 人物。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23e5eadc'/%3E%3Cpath d='M20 31V18M20 24C8 24 9 13 9 13c12 0 11 11 11 11m0-4c0-11 11-11 11-11s1 11-11 11' fill='none' stroke='%23677b57' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="characters.css?v=1">
+  <link rel="stylesheet" href="characters.css?v=clay5">
+  <noscript><style>.loading,.panel{display:none}.workbench{display:block}</style></noscript>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
   </script>
@@ -29,13 +30,14 @@
   <header class="topbar">
     <a href="garden.html" class="back"><svg><use href="#i-back"/></svg><span>回小花園</span></a>
     <span class="brand"><svg><use href="#i-leaf"/></svg>記憶小森林</span>
-    <span class="edition">人物試作 01</span>
+    <span class="edition">人物預覽</span>
   </header>
   <main>
-    <div class="intro"><p class="eyebrow">A LITTLE CLOSER</p><h1>熟悉的你們，<span>多一點細節。</span></h1><p class="subtitle">轉一圈，看看學與綾的新造型。</p></div>
+    <div class="intro"><h1>學與綾<span>的花園日常</span></h1></div>
     <div class="workbench">
       <section class="viewer" aria-label="互動 3D 人物預覽">
         <div id="viewport" tabindex="0" role="img" aria-label="學與綾的 3D 模型。拖曳旋轉、兩指縮放；也可使用下方視角與縮放按鈕。"></div>
+        <img id="model-poster" src="../assets/games/garden/characters/pair.webp?v=clay5" alt="穿鼠尾草綠外套的學，牽著留栗色長髮、戴雛菊髮夾的綾。">
         <div class="scene-caption"><span class="live-dot"></span><span id="scene-label">學與綾 · 雙人造型</span></div>
         <div class="view-tools" aria-label="視角控制">
           <button type="button" id="zoom-in" aria-label="拉近人物" title="拉近"><svg><use href="#i-plus"/></svg></button>
@@ -43,11 +45,11 @@
           <button type="button" id="reset" aria-label="重設視角" title="重設視角"><svg><use href="#i-rotate"/></svg></button>
         </div>
         <div class="gesture-hint" id="gesture-hint">拖曳旋轉 <span>·</span> 兩指或滾輪縮放</div>
-        <div class="loading" id="loading" role="status"><span class="loader-leaf"><svg><use href="#i-leaf"/></svg></span><strong>學與綾正在準備中</strong><span id="load-progress">載入人物造型…</span></div>
-        <div class="load-error" id="load-error" hidden role="alert"><strong>人物暫時無法載入</strong><p id="error-message">請確認網路連線，再試一次。</p><button type="button" id="retry">重新載入</button></div>
+        <div class="loading" id="loading" role="status"><span class="loader-leaf"><svg><use href="#i-leaf"/></svg></span><strong>正在準備 3D 視角</strong><span id="load-progress"></span></div>
+        <div class="load-error" id="load-error" hidden role="alert"><strong>目前顯示靜態預覽</strong><button type="button" id="retry">重新載入</button></div>
       </section>
       <aside class="panel" aria-label="人物預覽設定">
-        <div class="panel-heading"><span class="small-leaf"><svg><use href="#i-leaf"/></svg></span><div><h2>來看看新造型</h2><p>每個角度，都有一點小細節。</p></div></div>
+        <div class="panel-heading"><span class="small-leaf"><svg><use href="#i-leaf"/></svg></span><div><h2>人物與動作</h2></div></div>
         <fieldset><legend>想看誰</legend><div class="segmented" data-group="character">
           <button type="button" data-value="both" aria-pressed="true">雙人</button><button type="button" data-value="syue" aria-pressed="false">學</button><button type="button" data-value="ling" aria-pressed="false">綾</button>
         </div></fieldset>
@@ -60,24 +62,36 @@
         <fieldset><legend>看看細節</legend><div class="segmented" data-group="view">
           <button type="button" data-value="front" aria-pressed="true">全身</button><button type="button" data-value="face" aria-pressed="false">臉部</button><button type="button" data-value="back" aria-pressed="false">背面</button>
         </div></fieldset>
+        <fieldset class="face-shape"><legend>臉型</legend><div class="segmented" data-group="faceShape">
+          <button type="button" data-value="round" aria-pressed="true">圓臉</button><button type="button" data-value="oval" aria-pressed="false">鵝蛋臉</button>
+        </div></fieldset>
         <fieldset><legend>背景</legend><div class="backgrounds" data-group="background">
           <button type="button" data-value="garden" aria-pressed="true"><i class="swatch garden-swatch"></i>花園</button><button type="button" data-value="studio" aria-pressed="false"><i class="swatch studio-swatch"></i>奶油白</button>
         </div></fieldset>
         <div class="utility-row"><button type="button" id="auto-rotate" aria-pressed="false"><svg><use href="#i-rotate"/></svg>自動旋轉</button><button type="button" id="pause" aria-pressed="false"><svg><use href="#i-pause"/></svg><span>暫停動作</span></button></div>
         <button type="button" class="snapshot" id="snapshot"><svg><use href="#i-camera"/></svg>留下這個角度</button>
-        <p class="prototype-note">這裡是獨立的人物試作預覽。</p>
+        <p class="prototype-note">雙人站立時，學和綾會牽手。</p>
       </aside>
     </div>
-    <p class="footnote">黑髮與藍外套，漁夫帽與小花。<span>把熟悉的小細節，都留在身邊。</span></p>
   </main>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript><p class="no-script">請開啟 JavaScript，即可旋轉查看人物。</p></noscript>
   <script type="module">
-    import('./characters.js?v=1').catch(error => {
+    const loading = document.getElementById('loading');
+    const modelButtons = document.querySelectorAll('.panel button, .view-tools button');
+    modelButtons.forEach(button => button.disabled = true);
+    const delayed = setTimeout(() => {
+      if (loading.hidden) return;
+      loading.hidden = true;
+      document.getElementById('load-error').hidden = false;
+    }, 18000);
+    import('./characters.js?v=clay5').then(() => {
+      if (window.characterPreview?.state.loaded) document.getElementById('load-error').hidden = true;
+    }).catch(error => {
       console.error(error);
       document.getElementById('loading').hidden = true;
       document.getElementById('load-error').hidden = false;
-    });
+    }).finally(() => clearTimeout(delayed));
     document.getElementById('retry').addEventListener('click', () => location.reload());
   </script>
 </body>

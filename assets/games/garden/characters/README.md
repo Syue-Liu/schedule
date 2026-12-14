@@ -1,30 +1,42 @@
-# Garden character prototype
+# Garden characters
 
-Open `games/characters.html` to inspect the two original models, their rigged
-poses, and mobile orbit controls. This independent preview does not import the
-garden's gameplay, authentication or saved data.
+The 3D garden in `games/garden.html` loads both characters from
+`garden-characters.glb`. The garden starts with its lightweight figures while
+`games/garden-actors.js` loads the models and checks both rigs. A missing
+file or unsupported loader leaves the lightweight figures playable. The
+attachment keeps the existing controllers, hit targets, saved look IDs,
+accessories and props. It does not write garden data.
 
-`garden-characters.glb` contains the characters `syue` and `ling`, each with a
-16-bone skeleton. Hair ribbons, clothing, face details and accessories are built
-from original geometry. Skin weights blend the elbows and knees; the preview
-drives the bones for idle, walking, waving and watering. The GLB does not contain
-baked animation clips. Integrating it into the garden's existing actions is a
-separate step after the prototype's appearance is accepted.
+Each character has 18 bones, including two for blinking. The garden drives the
+bones from the existing poses. The `Seated` morph raises Ling's skirt for seats
+and rides. Her long hair blends head and spine weights through the shoulders.
+The game uses the round face. The independent viewer in `games/characters.html`
+also offers the `Oval` morph for comparison. This viewer has its own controls,
+uses `pair.webp` while loading or if WebGL is unavailable, and never reads the
+garden save. The GLB has no baked animation clips.
 
-Rebuild with Blender 4.3 or later, from the repository root:
+Rebuild the original models with Blender 4.3 or newer from the repository root.
 
 ```sh
 blender -b --python scripts/build-garden-characters.py
 ```
 
-Run browser checks with Node.js, Playwright, Chromium and Python 3 installed:
+For a model change, update the GLB cache key in both loaders and refresh the
+versioned script references. Refresh the viewer's paired still if the default
+appearance changes.
+
+Run the browser checks with Node.js, Playwright, Chromium and Python 3. They
+use local HTTP servers, fresh browser contexts and the site's Three.js CDN.
 
 ```sh
+node scripts/test-garden-actors.cjs
 node scripts/test-garden-characters.cjs
 ```
 
-The test uses an isolated local server and fresh browser contexts, verifies real
-bone movements and camera controls, tests portrait/landscape layouts and touch
-zoom, and exercises the loading-error UI. Screenshots are written to `/tmp`.
-The models are preview-quality assets; their styling, skinning and mobile budget
-should be revisited with the complete garden scene before production integration.
+The first test runs the garden's in-memory flora fixture at a phone viewport.
+It checks a delayed model swap with customized looks, switching back to the
+default clothes and hair, person commands and a failed GLB download. The
+second checks the standalone viewer's bones, face shapes, poses, touch and
+camera controls, mobile layouts and loading-error UI. Viewer screenshots go to
+`/tmp`. On software renderers set `CHARACTER_TEST_DPR=0.38` to reduce pixel
+count without changing the layouts or interactions.

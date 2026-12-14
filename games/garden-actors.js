@@ -1,0 +1,185 @@
+// Bridge the garden's existing pose controls to the two skinned Blender models.
+// Both characters share a download but keep separate skeletons and clothing.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const MODEL = new URL('../assets/games/garden/characters/garden-characters.glb?v=clay5', import.meta.url);
+const palette = {
+  syue: {
+    sage: '#4A5F86', 'sage-dark': '#344C70', shirt: '#DFE5E7', trousers: '#7C7F86',
+    'trouser-seam': '#7C7F86', sneaker: '#584B43', 'shoe-dark': '#5A4A42'
+  },
+  ling: {
+    ivory: '#F6E7D8', 'ivory-dark': '#FFF9EF', shirt: '#FFF9EF', skirt: '#6E7C9A',
+    'skirt-dark': '#596A8A', shoe: '#816B60', tights: '#F1D2C0', sock: '#FFFFFF'
+  }
+};
+const hair = ['hair', 'hair-light', 'brown-hair', 'brown-light'];
+const clip = ['barrette', 'petal', 'flower-center'];
+const sides = ['L', 'R'];
+const required = ['head', 'eye_L', 'eye_R', 'upperarm_L', 'upperarm_R', 'hand_R',
+                  'thigh_L', 'thigh_R', 'shin_L', 'shin_R'];
+
+function prepare(p, scene) {
+  const root = scene.getObjectByName(p.k);
+  const bones = {}, rest = {}, parts = {}, clothes = [], pleats = [];
+  if (!root) throw new Error('Missing garden character ' + p.k);
+  root.traverse(node => {
+    if (node.isBone) {
+      const id = node.name.replace(/(?:_|\.)\d+$/, '');
+      bones[id] = node;
+      rest[id] = node.quaternion.clone();
+    }
+    if (!node.isSkinnedMesh) return;
+    const id = node.material.name;
+    parts[id] = node;
+    // Hide neither outstretched arms nor props at the edge of the camera.
+    node.frustumCulled = false;
+    node.receiveShadow = true;
+    node.castShadow = !node.material.transparent;
+    const mat = node.material = node.material.clone();
+    mat.side = THREE.FrontSide;
+    // Soft fill for the forest's shaded paths. The rest follows the sun.
+    mat.emissive.copy(mat.color);
+    mat.emissiveIntensity = .23;
+    if (mat.transparent) {
+      mat.depthWrite = false;
+      mat.emissive.set(0);
+    }
+    const slot = palette[p.k][id];
+    if (slot) clothes.push({ mat, slot, initial: mat.color.clone() });
+    const seated = node.morphTargetDictionary?.Seated;
+    if (seated !== undefined) pleats.push({ node, seated });
+  });
+  if (!parts.skin || !parts.smile || !parts.blush || required.some(name => !bones[name])) {
+    throw new Error('Incomplete garden rig ' + p.k);
+  }
+  return { root, bones, rest, parts, clothes, pleats };
+}
+
+function bind(p, model, expressions, domeHats) {
+  const { root, bones, rest, parts, clothes, pleats } = model;
+  const scale = p.k === 'ling' ? .522 : .552;
+  root.scale.setScalar(scale);
+  root.position.y = -.035 * scale;
+  // Keep the original pivots, hit target, name, props and saved appearance.
+  // Only remove the low-poly surfaces once both new rigs are available.
+  for (const group of [p.b, p.hd, ...p.arms, ...p.legs]) {
+    for (const child of group.children.slice()) {
+      if (child.isMesh) {
+        group.remove(child);
+        if (child.geometry.userData.gardenMerged) child.geometry.dispose();
+      }
+    }
+  }
+  p.parts = p.parts.filter(part => part.hat);
+  p.eyes.forEach(eye => eye.removeFromParent());
+  for (const group of Object.values(p.exprs)) group.removeFromParent();
+  p.exprs = expressions;
+  for (const group of Object.values(p.exprs)) p.hd.add(group);
+  p.b.scale.y = 1;
+  p.b.add(root);
+  root.add(p.hd);
+  p.hd.scale.setScalar(1.94);
+  p.acc.glasses.position.set(0, -.046, -.006);
+  p.acc.scarf.scale.setScalar(1.6);
+  p.acc.scarf.position.y = 1.67 - .86 * p.acc.scarf.scale.y;
+  root.add(p.acc.scarf);
+  // The original watering can must also drive the game's drop effects.
+  const grip = new THREE.Group();
+  bones.hand_R.add(grip);
+  grip.scale.setScalar(1 / scale);
+  grip.add(p.can);
+  p.can.position.set(0, -.102, .024);
+  const palm = new THREE.Vector3();
+  const inverse = new THREE.Quaternion(), world = new THREE.Quaternion();
+  const canTilt = new THREE.Quaternion(), xAxis = new THREE.Vector3(1, 0, 0);
+  for (let i = 0; i < 2; i++) {
+    const sign = i ? 1 : -1;
+    p.arms[i].position.set(sign * .342 * scale, 1.585 * scale, 0);
+    p.legs[i].position.set(sign * .172 * scale, 1.005 * scale, 0);
+  }
+
+  function show(ids, visible) {
+    for (const id of ids) if (parts[id]) parts[id].visible = visible;
+  }
+  function style() {
+    const outfit = p.outfitO;
+    for (const { mat, slot, initial } of clothes) {
+      if (outfit && outfit.id !== 'daily' && outfit.c[slot]) mat.color.set(outfit.c[slot]);
+      else mat.color.copy(initial);
+      mat.emissive.copy(mat.color);
+    }
+    const original = p.hair === 'default';
+    p.hairs.default.visible = false;
+    show(hair, original);
+    const covered = !p.peek && (domeHats[p.hatSel] || p.acc.beanie.visible ||
+      p.acc.cap.visible || p.parts.some(part => part.m.visible));
+    show(clip, original && !covered);
+    // Tuck bulky alternate hairstyles under a fitted hat.
+    if (!original) p.hairs[p.hair].scale.setScalar(covered ? .9 : 1);
+  }
+
+  function expression() {
+    for (const [name, group] of Object.entries(p.exprs)) group.visible = name === p.expr;
+    parts.smile.visible = p.expr === 'smile';
+    show(['brows', 'brown-brows'], p.expr === 'smile');
+    parts.blush.material.opacity = p.expr === 'shy' ? 1 : p.expr === 'surprise' ? .55 : .92;
+  }
+
+  function pose() {
+    // Each upper limb's parent has identity rest rotation in this rig. Apply
+    // the game's local X/Z swing before the limb's Blender bind rotation.
+    const head = bones.head;
+    head.quaternion.copy(p.hd.quaternion);
+    p.hd.position.set(0, .59, 0).applyQuaternion(head.quaternion);
+    p.hd.position.y += 1.72;
+    const seated = p.legs[0].rotation.x < -.85 && p.legs[1].rotation.x < -.85;
+    for (const { node, seated: slot } of pleats) node.morphTargetInfluences[slot] = seated ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const side = sides[i], eye = p.eyes[i], arm = p.arms[i], leg = p.legs[i];
+      const armId = 'upperarm_' + side, legId = 'thigh_' + side;
+      const eyeBone = bones['eye_' + side];
+      // Eye pivots remain under the head, even for the wink and blink poses.
+      if (eye.visible) eyeBone.scale.set(eye.scale.x, eye.scale.y, 1);
+      else eyeBone.scale.setScalar(.001);
+      bones[armId].quaternion.copy(arm.quaternion).multiply(rest[armId]);
+      bones[legId].quaternion.copy(leg.quaternion).multiply(rest[legId]);
+      // Lift the heels on the return stroke instead of swinging straight legs
+      // through the hem. These rigs have the knee hinge on the local X axis.
+      const shin = 'shin_' + side;
+      const bend = p.state === 'walk' ? .08 + Math.max(0, -leg.rotation.x) * .88 : 0;
+      bones[shin].quaternion.setFromAxisAngle(xAxis, bend).multiply(rest[shin]);
+    }
+    if (p.umb.visible) {
+      // Match the lower end of the existing pole to the palm. Stretch it
+      // vertically so the canopy clears the hair and stays level on steps.
+      bones.hand_R.localToWorld(palm.set(0, .085, 0));
+      p.g.worldToLocal(palm);
+      const width = p.umb.scale.x, bottom = palm.y - .05;
+      const height = (1.79 - bottom) / (1.71 - .825);
+      p.umb.scale.y = height;
+      p.umb.position.set(palm.x - .2 * width, bottom - .825 * height, palm.z - .06 * width);
+    }
+    if (p.can.visible) {
+      bones.hand_R.getWorldQuaternion(inverse).invert();
+      root.getWorldQuaternion(world);
+      canTilt.setFromAxisAngle(xAxis, .45 + (p.arms[1].rotation.x + 1.25) * .6);
+      grip.quaternion.copy(inverse).multiply(world).multiply(canTilt);
+    }
+  }
+  p.actor = { style, expression, pose };
+  style();
+  expression();
+  pose();
+}
+
+// Start fetching during scene construction. A slow/unsupported GLB never
+// blocks garden initialization or causes a saved appearance to be rewritten.
+export async function loadActors() {
+  const { scene } = await new GLTFLoader().loadAsync(MODEL.href);
+  return (people, makeExpressions, domeHats) => {
+    const prepared = people.map(p => prepare(p, scene));
+    people.forEach((p, i) => bind(p, prepared[i], makeExpressions(p), domeHats));
+  };
+}

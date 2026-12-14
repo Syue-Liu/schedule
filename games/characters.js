@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const state = { character: 'both', action: 'idle', view: 'front', background: 'garden', paused: reduceMotion.matches, loaded: false };
+const state = { character: 'both', faceShape: 'round', action: 'idle', view: 'front', background: 'garden', paused: reduceMotion.matches, loaded: false };
 const characters = [];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e7ecdd');
@@ -16,7 +16,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.09;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 viewport.appendChild(renderer.domElement);
@@ -26,17 +26,17 @@ const envMap = pmrem.fromScene(environment, .04);
 scene.environment = envMap.texture;
 environment.dispose();
 pmrem.dispose();
-scene.add(new THREE.HemisphereLight('#fff8ed', '#b3a89c', 1.4));
-const keyLight = new THREE.DirectionalLight('#fff6e9', 2.4);
-keyLight.position.set(-3.5, 7, 5);
+scene.add(new THREE.HemisphereLight('#fff8f1', '#f6cfb6', 1.65));
+const keyLight = new THREE.DirectionalLight('#fff1e8', 1.9);
+keyLight.position.set(-4, 5, 6);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 Object.assign(keyLight.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .1, far: 20 });
-keyLight.shadow.normalBias = .018;
+keyLight.shadow.normalBias = .01;
 keyLight.shadow.bias = -.00012;
 keyLight.shadow.radius = 3;
 scene.add(keyLight);
-const rim = new THREE.DirectionalLight('#fffdf5', 1.3);
+const rim = new THREE.DirectionalLight('#fff0da', 2.0);
 rim.position.set(3, 4, -3);
 scene.add(rim);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -179,8 +179,8 @@ function fitView(view = state.view, immediate = false) {
   state.view = view; selected('view', view);
   const both = state.character === 'both';
   const close = view === 'face';
-  const height = close ? 1.78 : (viewport.clientWidth < 340 ? 4.15 : 3.75);
-  const width = both ? (close ? 3.0 : 3.55) : (close ? 1.6 : 1.78);
+  const height = close ? 1.92 : 3.92;
+  const width = both ? (close ? 3.24 : 3.48) : (close ? 1.83 : 1.9);
   const distance = Math.max(height, width / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const target = new THREE.Vector3(0, close ? 2.35 : 1.48, 0);
   const position = target.clone().add(new THREE.Vector3(view === 'back' ? -.10 : .055, close ? .04 : .13, view === 'back' ? -1 : 1).normalize().multiplyScalar(distance));
@@ -197,12 +197,12 @@ function chooseCharacter(value) {
   state.character = value; selected('character', value);
   characters.forEach((c, i) => {
     c.root.visible = value === 'both' || value === c.key;
-    c.root.position.x = value === 'both' ? (i ? .72 : -.72) : 0;
+    c.root.position.x = value === 'both' ? (i ? .662 : -.662) : 0;
     c.root.rotation.y = value === 'both' ? (i ? -.08 : .08) : 0;
     flowers[i].visible = c.root.visible;
     flowers[i].position.x = c.root.position.x;
   });
-  $('scene-label').textContent = value === 'both' ? '學與綾 · 雙人造型' : value === 'syue' ? '學 · 黑髮與藍外套' : '綾 · 漁夫帽與小花';
+  $('scene-label').textContent = value === 'both' ? '學與綾 · 雙人造型' : value === 'syue' ? '學 · 鼠尾草綠外套' : '綾 · 栗色長髮';
   fitView();
 }
 function chooseAction(value) {
@@ -237,7 +237,13 @@ function pose(c, name, x = 0, y = 0, z = 0) {
 function animateCharacter(c, t, index) {
   for (const b of Object.values(c.bones)) b.quaternion.copy(b.userData.rest);
   const phase = t + index * .65;
-  c.root.position.y = 0;
+  const paired = state.character === 'both' && state.action === 'idle';
+  c.root.position.y = -.035;
+  const blinkTime = (t + index * 1.27) % (index ? 4.3 : 3.8);
+  const openness = THREE.MathUtils.smoothstep(Math.abs(blinkTime - 2.9), .02, .124);
+  const wink = index && state.action === 'wave' && (t % 3.5) > .6 && (t % 3.5) < 1.2;
+  c.bones.eye_L.scale.y = wink ? .045 : .05 + .95 * openness;
+  c.bones.eye_R.scale.y = .05 + .95 * openness;
   pose(c, 'spine', Math.sin(phase * 1.5) * .012);
   pose(c, 'head', 0, Math.sin(phase * .7) * .025, Math.sin(phase * .85) * .018);
   if (state.action === 'walk') {
@@ -246,7 +252,7 @@ function animateCharacter(c, t, index) {
     pose(c, 'shin_L', .12 + Math.max(0, -a) * .31); pose(c, 'shin_R', .12 + Math.max(0, a) * .31);
     pose(c, 'upperarm_L', -a * .27, 0, -.04); pose(c, 'upperarm_R', a * .27, 0, .04);
     pose(c, 'forearm_L', .11); pose(c, 'forearm_R', .11);
-    pose(c, 'spine', 0, b * .025); c.root.position.y = .025 + Math.abs(b) * .025;
+    pose(c, 'spine', 0, b * .025); c.root.position.y = -.024 + Math.abs(b) * .025;
   } else if (state.action === 'water') {
     pose(c, 'spine', .08);
     pose(c, 'head', .11, -.055, -.04);
@@ -261,13 +267,22 @@ function animateCharacter(c, t, index) {
     c.can.object.quaternion.copy(parentQuat).invert().multiply(rootQuat).multiply(offsetQuat.setFromAxisAngle(AXIS_X, .42 + Math.sin(t * 1.7) * .04));
   } else if (state.action === 'wave') {
     const side = index ? 'R' : 'L', sign = index ? 1 : -1;
-    pose(c, 'upperarm_' + side, -.1, 0, sign * .90);
-    pose(c, 'forearm_' + side, -.15, 0, sign * (1.40 + Math.sin(t * 5.5) * .16));
+    // Keep both hands in the portrait frame at the widest part of the wave.
+    pose(c, 'upperarm_' + side, -.1, 0, sign * .76);
+    pose(c, 'forearm_' + side, -.15, 0, sign * (1.80 + Math.sin(t * 5.5) * .16));
     pose(c, 'hand_' + side, .04, 0, Math.sin(t * 5.5) * .10);
     pose(c, 'head', -.025, 0, sign * .06);
   } else {
     pose(c, 'upperarm_L', Math.sin(phase) * .018, 0, -.035);
     pose(c, 'upperarm_R', -Math.sin(phase) * .018, 0, .035);
+    if (paired) {
+      // Keep the wrists together while letting the heads turn independently.
+      const toward = index ? -1 : 1;
+      const hand = index ? 'L' : 'R';
+      pose(c, 'upperarm_' + hand, -.13, 0, toward * (index ? .37 : .281));
+      pose(c, 'forearm_' + hand, -.05, 0, toward * .055);
+      pose(c, 'head', toward * .053, toward * (.215 + .037 * Math.sin(phase)), toward * .051);
+    }
   }
 }
 function updateWater(t) {
@@ -319,6 +334,16 @@ document.querySelectorAll('[data-group] button').forEach(button => {
     if (group === 'character') chooseCharacter(value);
     if (group === 'action') chooseAction(value);
     if (group === 'view') fitView(value);
+    if (group === 'faceShape') {
+      state.faceShape = value;
+      selected(group, value);
+      for (const character of characters) {
+        character.root.traverse(o => {
+          const oval = o.morphTargetDictionary?.Oval;
+          if (oval !== undefined) o.morphTargetInfluences[oval] = value === 'oval' ? 1 : 0;
+        });
+      }
+    }
     if (group === 'background') {
       state.background = value; selected(group, value);
       const color = value === 'garden' ? '#e7ecdd' : '#f1ecdf';
@@ -345,14 +370,15 @@ $('snapshot').onclick = () => {
   }, 'image/png');
 };
 renderer.domElement.addEventListener('webglcontextlost', e => {
-  e.preventDefault(); $('loading').hidden = true; $('load-error').hidden = false;
-  $('error-message').textContent = '畫面暫時中斷，重新載入就能再看看人物。';
+  e.preventDefault(); $('model-poster').hidden = false; $('loading').hidden = true; $('load-error').hidden = false;
+  state.loaded = false;
+  modelButtons.forEach(b => b.disabled = true);
+  $('scene-label').textContent = '學與綾 · 雙人造型';
 });
 // Disable model interactions while loading. Failures always expose a retry.
 const modelButtons = [...document.querySelectorAll('.panel button, .view-tools button')];
-modelButtons.forEach(b => b.disabled = true);
 try {
-  const gltf = await new GLTFLoader().loadAsync('../assets/games/garden/characters/garden-characters.glb?v=1', e => {
+  const gltf = await new GLTFLoader().loadAsync('../assets/games/garden/characters/garden-characters.glb?v=clay5', e => {
     $('load-progress').textContent = e.total ? `正在載入 ${Math.round(e.loaded / e.total * 100)}%` : '正在載入人物細節…';
   });
   scene.add(gltf.scene);
@@ -368,8 +394,8 @@ try {
         o.material.envMapIntensity = .34;
       }
     });
-    if (!bones.hand_R || !bones.head) throw new Error(`Incomplete character rig: ${key}`);
-    root.scale.setScalar(index ? .96 : 1);
+    if (!bones.hand_R || !bones.head || !bones.eye_L || !bones.eye_R) throw new Error(`Incomplete character rig: ${key}`);
+    root.scale.setScalar(index ? .946 : 1);
     const can = wateringCan(index ? '#d8a9a0' : '#9bb9c4');
     // Attach in world coordinates first, preserving a natural resting grip.
     root.updateWorldMatrix(true, true);
@@ -380,8 +406,11 @@ try {
     characters.push({ key, root, bones, can });
   }
   chooseCharacter('both'); resize(); updatePause();
+  characters.forEach((c, i) => animateCharacter(c, 0, i));
+  renderer.render(scene, camera);
   state.loaded = true; modelButtons.forEach(b => b.disabled = false);
   $('loading').hidden = true;
+  $('model-poster').hidden = true;
 } catch (error) {
   console.error('Character preview:', error);
   $('loading').hidden = true; $('load-error').hidden = false;
@@ -389,7 +418,7 @@ try {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05);
-  if (document.hidden) return;
+  if (!state.loaded || document.hidden) return;
   if (!state.paused) actionTime += dt;
   for (let i = 0; i < characters.length; i++) animateCharacter(characters[i], actionTime, i);
   if (state.action === 'water') { scene.updateMatrixWorld(true); updateWater(actionTime); }
