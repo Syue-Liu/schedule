@@ -4292,7 +4292,11 @@ var Garden3D=(function(){
       for(var i=0;i<9;i++){var a=i/9*Math.PI*2,y=.2+Math.sin(a)*.07,c=['#F8C8D4','#FFFFFF','#F6D27A'][i%3];h.add(mesh(ball(.042,1),c,Math.cos(a)*.27,y,Math.sin(a)*.27-.02));}},
     crown:function(h){var g=new T.Group();g.position.set(.06,.31,0);g.rotation.z=-.15;g.add(mesh(cyl(.13,.13,.08,10,true),'#F6D27A',0,0,0));
       for(var i=0;i<5;i++){var a=i/5*Math.PI*2;g.add(mesh(cone(.035,.09,4),'#F6D27A',Math.cos(a)*.12,.08,Math.sin(a)*.12));}g.add(mesh(ball(.03,1),'#E2556A',0,.01,.13));h.add(g);},
-    cat:function(h){hatBand(h,'#3E3A39');[-1,1].forEach(function(sd){var e=mesh(cone(.09,.15,4),'#3E3A39',sd*.17,.3,.02);e.rotation.z=-sd*.35;h.add(e);var i2=mesh(cone(.05,.08,4),'#F2A0B5',sd*.165,.29,.06);i2.rotation.z=-sd*.35;h.add(i2);});},
+    cat:function(h){hatBand(h,'#3E3A39');[-1,1].forEach(function(sd){
+      // 耳朵從髮箍上緣伸出，讓蓬鬆瀏海上方仍看得到粉色內耳。
+      var ear=mesh(cone(.094,.18,4),'#3E3A39',sd*.179,.312,.045);ear.rotation.z=-sd*.35;h.add(ear);
+      var inner=mesh(cone(.055,.111,4),'#F2A0B5',sd*.178,.307,.086);inner.rotation.z=-sd*.35;h.add(inner);
+    });},
     bunny:function(h){hatBand(h,'#FFFFFF');[-1,1].forEach(function(sd){var e=mesh(ball(.06,1),'#FFFFFF',sd*.1,.42,0);e.scale.set(.75,2.6,.45);e.rotation.z=-sd*.18;h.add(e);var i2=mesh(ball(.035,1),'#F8C8D4',sd*.1,.42,.025);i2.scale.set(.7,2.6,.3);i2.rotation.z=-sd*.18;h.add(i2);});}};
   /* ── 表情：眉毛、嘴巴、腮紅、眼睛（eyes：1 兩眼、0 換成別的眼睛、'L' 只留左眼） ── */
   var EXPR={
@@ -4418,7 +4422,7 @@ var Garden3D=(function(){
     var em=accG(hd,'earmuffs');am(em,new T.TorusGeometry(.295,.022,6,18,Math.PI),0,0,-.02);[-1,1].forEach(function(sd){var mf=am(em,ball(.08,1),sd*.285,-.02,0);mf.scale.set(.75,1,1);});
     // 換衣服用：身體、手腳、頭上（不含眼睛、節日帽子）每一塊合起來的網格和它原本的顏色
     var parts=[];[b,L1,L2,A1,A2,hd].concat(hatG?[hatG]:[]).forEach(function(gp){gp.children.forEach(function(c){if(c.isMesh&&c.material&&c.material.color&&c.material!==o.skin)parts.push({m:c,orig:'#'+c.material.color.getHexString().toUpperCase(),hd:gp===hd||gp===hatG,hat:gp===hatG});});});
-    return {parts:parts,acc:acc,hats:hats,hatSel:'auto',peek:false,hairs:hairs,hair:'default',exprs:exprs,expr:'smile',exprSel:'auto',exprT:0,eyeS:1,outfit:'daily',tag:tag,can:wcan,hat:hat,santa:santa,pomelo:pom,umb:umb,k:o.k,g:g,b:b,legs:[L1,L2],arms:[A1,A2],hd:hd,eyes:eyes,sh:sh2,ang:o.ang,r:5.3,ta:o.ang,tr:5.3,state:'idle',timer:1+Math.random()*2,walkT:0,face:0,with:null,act:0,ph:Math.random()*6,blink:2+Math.random()*3,waveT:0,seat:-1};
+    return {parts:parts,acc:acc,hats:hats,outfitHat:hatG,hatSel:'auto',peek:false,hairs:hairs,hair:'default',exprs:exprs,expr:'smile',exprSel:'auto',exprT:0,eyeS:1,outfit:'daily',tag:tag,can:wcan,hat:hat,santa:santa,pomelo:pom,umb:umb,k:o.k,g:g,b:b,legs:[L1,L2],arms:[A1,A2],hd:hd,eyes:eyes,sh:sh2,ang:o.ang,r:5.3,ta:o.ang,tr:5.3,state:'idle',timer:1+Math.random()*2,walkT:0,face:0,with:null,act:0,ph:Math.random()*6,blink:2+Math.random()*3,waveT:0,seat:-1};
   }
   /* ── 衣服：每一套是「原本的顏色 → 新的顏色」；綾的帽子可以拿掉或換顏色。兩支手機穿一樣（存在 garden.html 的 outfit） ── */
   // s：季節（spring 春、summer 夏、autumn 秋、winter 冬、special 特別）；acc：配件和顏色（glasses 不用顏色）
@@ -7596,7 +7600,7 @@ var Garden3D=(function(){
     box=el0;hooks=hk;
     // 載入進度回報給 garden.html 的讀取畫面：lib（three.js 下載好）→ scene（場景蓋好、畫出第一格）→ 回傳的 promise 完成＝寵物也到了
     // 蓋場景之前先讓瀏覽器畫一次，讀取畫面上的字才會先換成「種下樹木和花…」
-    var actors=import('./garden-actors.js?v=clay5').then(function(m){return m.loadActors();})
+    var actors=import('./garden-actors.js?v=hair6').then(function(m){return m.loadActors();})
       .catch(function(e){console.warn('花園人物使用輕量版',e);return null;});
     return import(SRC).then(function(m){
       T=m;if(hooks.progress)hooks.progress('lib');

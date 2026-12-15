@@ -15,6 +15,7 @@ const palette = {
   }
 };
 const hair = ['hair', 'hair-light', 'brown-hair', 'brown-light'];
+const coffee = { hair: '#6B4A3A', 'hair-light': '#875C44' };
 const clip = ['barrette', 'petal', 'flower-center'];
 const sides = ['L', 'R'];
 const required = ['head', 'eye_L', 'eye_R', 'upperarm_L', 'upperarm_R', 'hand_R',
@@ -51,7 +52,8 @@ function prepare(p, scene) {
     const seated = node.morphTargetDictionary?.Seated;
     if (seated !== undefined) pleats.push({ node, seated });
   });
-  if (!parts.skin || !parts.smile || !parts.blush || required.some(name => !bones[name])) {
+  const missingHair = p.k === 'syue' && Object.keys(coffee).some(id => !parts[id]);
+  if (missingHair || !parts.skin || !parts.smile || !parts.blush || required.some(name => !bones[name])) {
     throw new Error('Incomplete garden rig ' + p.k);
   }
   return { root, bones, rest, parts, clothes, pleats };
@@ -81,6 +83,21 @@ function bind(p, model, expressions, domeHats) {
   p.b.add(root);
   root.add(p.hd);
   p.hd.scale.setScalar(1.94);
+  // Headbands and hats were sized for the flatter legacy hair. Keep their
+  // original fit for other cuts, including when switching in the wardrobe.
+  const hatFits = [];
+  function fitHat(group, width, lift) {
+    if (group) hatFits.push({ group, width, lift, scale: group.scale.clone(), y: group.position.y });
+  }
+  fitHat(p.hats.cat, 1.1, .014);
+  for (const hat of [p.acc.beanie, p.acc.cap, p.hats.beanie, p.hats.cap]) fitHat(hat, 1.32, .024);
+  for (const hat of [p.outfitHat, p.hats.bucket, p.hats.straw]) fitHat(hat, 1.21, .054);
+  fitHat(p.hats.beret, 1.2, .059);
+  fitHat(p.hats.tophat, 1.2, .064);
+  const syueHair = p.k === 'syue' ? Object.entries(coffee).map(([id, color]) => {
+    const mat = parts[id].material;
+    return { mat, initial: mat.color.clone(), tinted: new THREE.Color(color) };
+  }) : [];
   p.acc.glasses.position.set(0, -.046, -.006);
   p.acc.scarf.scale.setScalar(1.6);
   p.acc.scarf.position.y = 1.67 - .86 * p.acc.scarf.scale.y;
@@ -110,14 +127,26 @@ function bind(p, model, expressions, domeHats) {
       else mat.color.copy(initial);
       mat.emissive.copy(mat.color);
     }
-    const original = p.hair === 'default';
-    p.hairs.default.visible = false;
-    show(hair, original);
+    // Saved "brown" is a color variant of Syue's short cut. Keep the bangs,
+    // cowlick and nape on the skinned head, even on a delayed model load.
+    const brown = p.k === 'syue' && p.hair === 'brown';
+    const sculpted = p.hair === 'default' || brown;
+    p.hairs[p.hair].visible = !sculpted;
+    show(hair, sculpted);
+    for (const { mat, initial, tinted } of syueHair) {
+      mat.color.copy(brown ? tinted : initial);
+      mat.emissive.copy(mat.color);
+    }
+    for (const { group, width, lift, scale, y } of hatFits) {
+      if (sculpted) group.scale.set(width, scale.y, width);
+      else group.scale.copy(scale);
+      group.position.y = y + (sculpted ? lift : 0);
+    }
     const covered = !p.peek && (domeHats[p.hatSel] || p.acc.beanie.visible ||
       p.acc.cap.visible || p.parts.some(part => part.m.visible));
-    show(clip, original && !covered);
+    show(clip, sculpted && !covered);
     // Tuck bulky alternate hairstyles under a fitted hat.
-    if (!original) p.hairs[p.hair].scale.setScalar(covered ? .9 : 1);
+    if (!sculpted) p.hairs[p.hair].scale.setScalar(covered ? .9 : 1);
   }
 
   function expression() {

@@ -13,6 +13,38 @@ const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '1
 const errors = [];
 let browser;
 
+async function checkShortHair(page) {
+  const looks = await page.evaluate(() => {
+    const syue = window.gardenScenes.map(scene => scene.getObjectByName('syue')).find(Boolean);
+    function colors() {
+      const visible = {};
+      syue.traverseVisible(node => {
+        if (node.isSkinnedMesh && ['hair', 'hair-light'].includes(node.material.name)) {
+          visible[node.material.name] = node.material.color.getHexString();
+        }
+      });
+      return visible;
+    }
+    function change(hair) {
+      D.look.syue.hair = hair;
+      paintPlots();
+      return colors();
+    }
+    const loaded = colors();
+    Garden3D.peekHair('syue');
+    const peek = colors();
+    Garden3D.peekHair(null);
+    const classic = change('classic'), original = change('default'), brown = change('brown');
+    return { loaded, peek, classic, original, brown, hat: Garden3D.hatOf('syue').sel };
+  });
+  assert.deepEqual(looks.loaded, { hair: '6b4a3a', 'hair-light': '875c44' });
+  assert.deepEqual(looks.peek, looks.loaded);
+  assert.deepEqual(looks.classic, {});
+  assert.deepEqual(looks.original, { hair: '482e26', 'hair-light': '5e3d2e' });
+  assert.deepEqual(looks.brown, looks.loaded);
+  assert.equal(looks.hat, 'cat');
+}
+
 async function checkGarden(fail) {
   const page = await browser.newPage({ isMobile: true, hasTouch: true,
     viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
@@ -25,6 +57,13 @@ async function checkGarden(fail) {
     if (msg.text().includes('人物模型套用失敗')) errors.push(msg.text());
   });
   await page.addInitScript(() => {
+    // Inspect the rendered meshes, since the saved hair ID can be right
+    // even when the old hairstyle is being drawn.
+    window.gardenScenes = [];
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+      if (detail.isScene) window.gardenScenes.push(detail);
+    });
     localStorage.setItem('catMe', 'syue');
     localStorage.setItem('gardenQ', '2');
   });
@@ -48,8 +87,8 @@ async function checkGarden(fail) {
   await page.waitForFunction(() => window.g3 && Garden3D.poses().length === 2, null, { timeout: 90000 });
   assert.deepEqual(await page.evaluate(() => {
     Garden3D.hold(true);
-    D.outfit = { syue: 'puffer', ling: 'floral' };
-    D.look = { syue: { hair: 'curly', face: 'laugh' }, ling: { hair: 'pony', hat: 'crown', face: 'wink' } };
+    D.outfit = { syue: 'xmas', ling: 'floral' };
+    D.look = { syue: { hair: 'brown', hat: 'cat' }, ling: { hair: 'pony', hat: 'crown', face: 'wink' } };
     paintPlots();
     return Garden3D.poses().map(p => p.model);
   }), ['basic', 'basic']);
@@ -59,6 +98,7 @@ async function checkGarden(fail) {
     assert.deepEqual(await page.evaluate(() => Garden3D.poses().map(p => p.model)), ['basic', 'basic']);
   } else {
     await page.waitForFunction(() => Garden3D.poses().every(p => p.model === 'clay'), null, { timeout: 60000 });
+    await checkShortHair(page);
   }
   const result = await page.evaluate(() => {
     const saved = [Garden3D.lookOf('syue').hair, Garden3D.personInfo('syue').outfit,
@@ -74,7 +114,7 @@ async function checkGarden(fail) {
     const water = Garden3D.personCmd('syue', 'water');
     return { saved, defaults, stop, water, target: Garden3D.personInfo('syue').d, drawn: Garden3D.power().drawn };
   });
-  assert.deepEqual(result.saved, ['curly', 'puffer', 'pony', 'crown', 'wink']);
+  assert.deepEqual(result.saved, ['brown', 'xmas', 'pony', 'crown', 'wink']);
   assert.deepEqual(result.defaults, ['default', false, 'daily', 'daily']);
   assert.equal(result.stop, 'ok');
   assert.equal(result.water, 'ok');
