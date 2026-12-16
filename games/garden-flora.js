@@ -1062,7 +1062,7 @@
 
     // 4. 垂柳：微傾彎樹幹＋水彩綠冠＋20 條手繪垂柳葉簾
     if(S.shape==='willow'){
-      var H7=(big?1.25:.98)*k,rB7=(.14*k+.03)*tk,col7=stage===4?S.c:S.leaf;
+      var H7=(big?1.72:.98)*k,rB7=(.14*k+.03)*tk,col7=stage===4?S.c:S.leaf;
       var tr7=addTrunkAndRoots(T,g,H7,rB7,rB7*.56,bark,seed,.13);
       var wClu=[
         {x:tr7.top.x,y:tr7.top.y+.24*k,z:tr7.top.z,r:.46*k,sy:.68,cards:4},
@@ -1101,27 +1101,29 @@
     // 6. 松樹 / 紅檜 / 落羽松（手繪針葉簇塔冠＋冬日積雪金星）
     if(S.shape==='pine'){
       var isCyp=sp==='cypress',isBald=sp==='baldcypress';
+      // Leave room beneath the lowest boughs without stretching the crown.
+      var lift=big ? .65*k : 0;
       var Htot=(isCyp?2.45:isBald?2.22:2.05)*k*(big?1.12:1),rBase=(isCyp?.16:isBald?.18:.14)*k*tk+.03;
       var colP=stage===4||S.shape==='pine'?S.c:S.leaf;
-      var trP2=addTrunkAndRoots(T,g,Htot*.88,rBase,rBase*.22,bark,seed,isCyp?.03:.05);
+      var trP2=addTrunkAndRoots(T,g,Htot*.88+lift,rBase,rBase*.22,bark,seed,isCyp?.03:.05);
       if(isBald)for(var kn=0;kn<4;kn++){var ka=kn*1.57+.8;addM(g,new T.ConeGeometry(.034*k,.14*k,6),trP2.mat,Math.cos(ka)*rBase*2.2,.07*k,Math.sin(ka)*rBase*2.2);}
-      var pClu=[],tiers=5,yStart=Htot*.28;
+      var pClu=[],tiers=5,yStart=Htot*.28+lift;
       for(var ti=0;ti<tiers;ti++){
         var tt=ti/(tiers-1),yy=yStart+tt*(Htot*.68),wR=(isCyp?.70:isBald?.64:.72)*(1-tt*.72)*k*(big?1.08:1);
-        var cc=trP2.at(clamp01(yy/(Htot*.88))),nB=Math.max(3,Math.round(6-tt*3));
+        var cc=trP2.at(clamp01(yy/(Htot*.88+lift))),nB=Math.max(3,Math.round(6-tt*3));
         pClu.push({x:cc.x,y:yy+.06*k,z:cc.z,r:Math.max(.18,(.42-tt*.18)*k),sy:.76,cards:3});
         for(var bi=0;bi<nB;bi++){
           var a=bi*Math.PI*2/nB+ti*.72;
           pClu.push({x:cc.x+Math.cos(a)*wR*.78,y:yy,z:cc.z+Math.sin(a)*wR*.78,r:Math.max(.16,(.36-tt*.15)*k),sy:.7,cards:3});
         }
       }
-      pClu.push({x:trP2.top.x,y:Htot+.04*k,z:trP2.top.z,r:.22*k,sy:1.1,cards:3});
+      pClu.push({x:trP2.top.x,y:Htot+lift+.04*k,z:trP2.top.z,r:.22*k,sy:1.1,cards:3});
       g.add(buildCanopy(T,pClu,'pine',colP,'',seed));
       if(stage===4&&!S.plain){
         // 聖誕冬日雪帽與星星
         var snClu=pClu.filter(function(_,idx){return idx%2===0;}).map(function(q){return {x:q.x,y:q.y+.08*k,z:q.z,r:q.r*.72,sy:.45,cards:2};});
         g.add(buildCanopy(T,snClu,'pine','#FFFDFC','',seed+9));
-        addM(g,new T.OctahedronGeometry(.14),stdMat(T,'#F8D662',{rough:.3,metal:.25,em:'#F6C43A',ei:.35}),trP2.top.x,Htot+.28*k,trP2.top.z);
+        addM(g,new T.OctahedronGeometry(.14),stdMat(T,'#F8D662',{rough:.3,metal:.25,em:'#F6C43A',ei:.35}),trP2.top.x,Htot+lift+.28*k,trP2.top.z);
       }
       return g;
     }
@@ -1146,7 +1148,7 @@
 
     // 8. 紫藤 / 阿勃勒（曲幹＋翠綠水彩傘冠＋20 串雙面手繪垂墜花簾！）
     if(S.shape==='drape'){
-      var Hd=(big?1.45:1.1)*k,rBd=(.14*k+.03)*tk,colD=S.leaf||'#86BC6C';
+      var Hd=(big?1.64:1.1)*k,rBd=(.14*k+.03)*tk,colD=S.leaf||'#86BC6C';
       var trD=addTrunkAndRoots(T,g,Hd,rBd,rBd*.56,bark,seed,.09);
       for(var dl=0;dl<4;dl++){
         var da=dl*Math.PI/2+.4,endD=new T.Vector3(trD.top.x+Math.cos(da)*.62*k,trD.top.y+.32*k,trD.top.z+Math.sin(da)*.62*k);
@@ -1176,7 +1178,7 @@
     // 9. 全部 23 種 TREE_FORM 樹種（櫻花、楓樹、橘子、蘋果、藍花楹、鳳凰木、風鈴木、九重葛、柿子、芒果、荔枝、冬青…）
     var F0=F||{f:'dome',w:1,h:1,t:1};
     var w=F0.w||1, h=F0.h||1, f=F0.f||'dome';
-    var T0=f==='mound'?0:Math.max(k*(big?1.42:1)*(F0.t||1),big?k*.92:0);
+    var T0=f==='mound'?0:Math.max(k*(big?1.42:1)*(F0.t||1),big?k*1.17:0);
     var col=stage===4?S.c:S.leaf;
     var clusters=[], limbs=[], tr=null, ox=0, oz=0;
 
@@ -1192,7 +1194,7 @@
       for(var u1=0;u1<6;u1++){var au=u1/6*Math.PI*2+.3;clusters.push({x:ox+Math.cos(au)*Rr*.78,y:cy2+.02*h*k,z:oz+Math.sin(au)*Rr*.78,r:.44*k,sy:.68,cards:3});}
       for(var u2=0;u2<4;u2++){var au2=u2/4*Math.PI*2+.7;clusters.push({x:ox+Math.cos(au2)*Rr*.42,y:cy2+.2*h*k,z:oz+Math.sin(au2)*Rr*.42,r:.42*k,sy:.72,cards:3});}
     }else if(f==='cone'){
-      var H4=1.35*h*k,B4=.58*w*k,y0=T0*.45;
+      var H4=1.35*h*k,B4=.58*w*k,y0=T0*(big ? .97 : .45);
       tr=addTrunkAndRoots(T,g,y0+H4*.65,(.13*k+.028)*tk,(.05*k+.015)*tk,bark,seed,.03);
       ox=tr.top.x;oz=tr.top.z;
       for(var j4=0;j4<4;j4++){

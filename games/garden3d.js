@@ -4545,7 +4545,7 @@ var Garden3D=(function(){
       }else if(p.state==='water'){p.timer-=dt;if(p.timer<=0){var pq2=partner(p);if(pq2&&pq2.state==='water'&&p.k==='syue')hearts((pos(p).x+pos(pq2).x)/2,1.6,(pos(p).z+pos(pq2).z)/2,3);p.state='idle';p.timer=1+Math.random();p.goWater=null;}
       }else if(p.state==='act'){actStep(p,dt);
       }else if(p.state==='tplay'){tpStep(p,dt);
-      }else if(p.state==='pic'){p.picT-=dt;var pp2=partner(p);if(pp2&&pp2.state==='pic'&&p.k==='syue'){p.hT=(p.hT||0)-dt;if(p.hT<=0){p.hT=3.6;hearts((p.g.position.x+pp2.g.position.x)/2,1.2,(p.g.position.z+pp2.g.position.z)/2,3);}}if(p.picT<=0){p.state='idle';p.timer=1+Math.random();p.goPic=null;}
+      }else if(p.state==='pic'){p.picT-=dt;var pp2=partner(p);if(pp2&&pp2.state==='pic'&&pp2.goPic&&p.goPic&&pp2.goPic.pid===p.goPic.pid&&p.k==='syue'){p.hT=(p.hT||0)-dt;if(p.hT<=0){p.hT=3.6;hearts((p.g.position.x+pp2.g.position.x)/2,1.2,(p.g.position.z+pp2.g.position.z)/2,3);}}if(p.picT<=0){p.state='idle';p.timer=1+Math.random();p.goPic=null;}
       }else if(TREE_STATES[p.state]){
         var D=p.state==='climb'||p.state==='descend'?2.8:1.1;p.t=Math.min(1,p.t+dt/D);if(p.state!=='sit')p.walkT+=dt;
         if(p.state==='sit'){p.timer-=dt;if(both&&p.k==='syue'){p.hT=(p.hT||0)-dt;if(p.hT<=0){p.hT=3.2;var s0=treeHome.seats[0],s1=treeHome.seats[1];hearts((s0.x+s1.x)/2,s0.y+1.7,(s0.z+s1.z)/2,3);}}if(p.timer<=0){p.state='fromSeat';p.t=0;}}
@@ -4574,9 +4574,9 @@ var Garden3D=(function(){
       p.exprT-=dt;if(p.exprT<=0){p.exprT=.4;setExpr(p,p.exprSel==='auto'?autoExpr(p):p.exprSel);}if(p.blink<=-.13)p.blink=2.5+Math.random()*3;
       p.hd.rotation.y=st==='idle'?Math.sin(now*.7+p.ph)*.35:0;p.hd.rotation.x=0;
       p.hd.rotation.z=sit&&both?(p.seat===0?-.2:.2):0;
-      if(st==='pic'&&p.goPic){var gp=p.goPic;p.legs[0].rotation.x=p.legs[1].rotation.x=-1.38;p.arms[0].rotation.x=-.35;p.arms[1].rotation.x=-.35;p.b.position.y=-.23;var sy=gp.y==null?-.27:gp.y,sx=0;if(gp.k==='hammock'){var sa=Math.sin(now*1.2)*.12;sy+=-.0;sx=Math.sin(sa)*.6;}else if(gp.k==='swingchair'){var sa2=Math.sin(now*1.2)*.12;sx=-Math.sin(sa2)*1.2;sy+=1.2*(1-Math.cos(sa2));}p.g.position.set(gp.x+Math.sin(gp.face)*sx,sy,gp.z+Math.cos(gp.face)*sx);p.face=gp.face;if(hol&&hol.k==='moon')p.arms[1].rotation.x=-.35-Math.pow(Math.max(0,Math.sin(now*1.1+p.ph)),6)*1.5;var pq=partner(p);p.hd.rotation.z=pq&&pq.state==='pic'?(gp.i===0?-.18:.18):0;
+      if(st==='pic'&&p.goPic){var gp=p.goPic;p.legs[0].rotation.x=p.legs[1].rotation.x=-1.38;p.arms[0].rotation.x=-.35;p.arms[1].rotation.x=-.35;p.b.position.y=-.23;var sy=gp.y==null?-.27:gp.y,sx=0;if(gp.k==='hammock'){var sa=Math.sin(now*1.2)*.12;sy+=-.0;sx=Math.sin(sa)*.6;}else if(gp.k==='swingchair'){var sa2=Math.sin(now*1.2)*.12;sx=-Math.sin(sa2)*1.2;sy+=1.2*(1-Math.cos(sa2));}p.g.position.set(gp.x+Math.sin(gp.face)*sx,sy,gp.z+Math.cos(gp.face)*sx);p.face=gp.face;if(hol&&hol.k==='moon')p.arms[1].rotation.x=-.35-Math.pow(Math.max(0,Math.sin(now*1.1+p.ph)),6)*1.5;var pq=partner(p);p.hd.rotation.z=pq&&pq.state==='pic'&&pq.goPic&&pq.goPic.pid===gp.pid?(gp.i===0?-.18:.18):0;
         // 坐在樹下：靠著樹幹、抬頭看，偶爾伸手接花瓣
-        if(gp.k==='tree'){p.b.rotation.x=-.12;p.hd.rotation.x=-.22+Math.sin(now*.5+p.ph)*.08;p.arms[1].rotation.x=-.35-Math.pow(Math.max(0,Math.sin(now*.8+p.ph*2)),10)*2.1;}}
+        if(gp.k==='tree'){p.b.rotation.x=-.105;p.hd.rotation.z*=.6;p.hd.rotation.x=-.22+Math.sin(now*.5+p.ph)*.08;p.arms[1].rotation.x=-.35-Math.pow(Math.max(0,Math.sin(now*.8+p.ph*2)),10)*2.1;}}
       else if(st==='act'&&p.A)actPose(p);
       else if(st==='ride')ridePose(p);
       else if(st==='push')pushPose(p);
@@ -4584,7 +4584,11 @@ var Garden3D=(function(){
       else if(onDeck){var u2=st==='toSeat'?p.t:1-p.t,sp=treeHome.seats[p.seat];_v.lerpVectors(treeHome.top,sp,u2);var dx=sp.x-treeHome.top.x,dz=sp.z-treeHome.top.z;p.face=st==='toSeat'?Math.atan2(dx,dz):Math.atan2(-dx,-dz);p.g.position.copy(_v);}
       else if(sit){p.g.position.copy(treeHome.seats[p.seat]);p.face=TH_ROT;}
       else{q=pos(p);var dk=Math.exp(-dt*5);p.ox=(p.ox||0)*dk;p.oz=(p.oz||0)*dk;p.g.position.set(q.x+p.ox,bridgeY(q.x,q.z),q.z+p.oz);}
-      p.sh.visible=!(climbing||onDeck||sit||st==='act'||st==='pic');
+      // 樹下坐姿的原點在地面下，將腳邊的影子移回草地並延伸到鞋底。
+      var underTree=st==='pic'&&p.goPic&&p.goPic.k==='tree';
+      p.sh.visible=underTree||!(climbing||onDeck||sit||st==='act'||st==='pic');
+      p.sh.position.set(0,underTree ? .02-p.g.position.y : .02,underTree ? .26 : 0);
+      p.sh.scale.y=underTree?1.68:1;
       var hand=p.hand&&st==='walk'&&p.hand.state==='walk',share=hand&&wx.w==='rain';
       if(st!=='ride')p.b.rotation.z=0;
       var uv=wx.w==='rain'&&!(climbing||onDeck||sit||st==='act'||st==='pic'||st==='ride')&&!(share&&!p.lead);p.umb.visible=uv;p.umb.scale.setScalar(share?1.45:1);p.umb.position.x=share?.12:0;p.tag.position.y=share?2.85:uv?2.2:1.94;if(uv&&!pl)p.arms[1].rotation.x=-1.05;
@@ -5229,7 +5233,7 @@ var Garden3D=(function(){
     envS.visible=true;envS.userData.id=mid;var b=Math.sin(now*2.4);envS.position.set(mb.x,1.78+b*.09,mb.z);envS.material.rotation=Math.sin(now*1.7)*.12;var sc=1+.06*Math.sin(now*4.8);envS.scale.set(.62*sc,.47*sc,1);
     envT-=dt;if(envT<=0){envT=2.6;hearts(mb.x,2.05,mb.z,1);}
   }
-  var SEAT={tree:{lx:.3,lz:0,y:-.27},picnic:{lx:.36,lz:.12,y:-.27},bench:{lx:.28,lz:.06,y:.19},hammock:{lx:.24,lz:0,y:.42},swingchair:{lx:.28,lz:.02,y:.25},picnictable:{lx:.3,lz:-.62,y:.19}};
+  var SEAT={tree:{lx:.47,lz:0,y:-.27},picnic:{lx:.36,lz:.12,y:-.27},bench:{lx:.28,lz:.06,y:.19},hammock:{lx:.24,lz:0,y:.42},swingchair:{lx:.28,lz:.02,y:.25},picnictable:{lx:.3,lz:-.62,y:.19}};
   // 點了會動的裝飾：風鈴晃起來、望遠鏡（晚上）看到流星、熱氣球冒愛心
   function shootStar(){
     var g=new T.Group(),hm=new T.MeshBasicMaterial({color:'#FFFDF2',transparent:true,fog:false}),tm=new T.MeshBasicMaterial({color:'#FFE49A',transparent:true,opacity:.85,fog:false});
@@ -5923,6 +5927,7 @@ var Garden3D=(function(){
       for(var j=0;j<L.length;j++){var F=L[j],fl=!TFX_FLOAT[F[0]];if(fl&&nFall>=cap*.6)continue;if(Math.random()<F[2]*fxMod(F,seas,wet)*(obj.cb||1)*(obj.sitB||1)*dt){tfxSpawn(F,x,z,obj.fxTop,obj.fxR);if(fl)nFall++;}}};
     // 花（和竹子）跟著風搖：相位照位置排，看起來像一陣風吹過去
     var amp=wet?.075:.045,sway=function(x,z,pl,k){if(!pl||!near(x,z))return;var ph=now*1.7-(x*.45+z*.3);pl.rotation.x=Math.sin(ph)*amp*k;pl.rotation.z=Math.cos(ph*.83+1.3)*amp*.7*k;},swk=function(sp){var S=window.SP[sp];return !S?0:S.kind==='flower'?1:S.shape==='bamboo'?.5:0;};
+    if(shadeMat)shadeMat.opacity=(sun.castShadow ? .18 : .28)*(1-night*.52);
     // 有人坐在樹下、在樹下接花瓣：那棵掉多一點
     for(var id0 in trees)trees[id0].sitB=0;
     people.forEach(function(p){var gp=p.goPic;if(p.state==='pic'&&gp&&gp.tid&&trees[gp.tid])trees[gp.tid].sitB=2.2;if(p.state==='tplay'&&p.tp&&p.tp.k==='catch'&&trees[p.tp.id])trees[p.tp.id].sitB=1.6;});
@@ -6838,7 +6843,7 @@ var Garden3D=(function(){
       for(var k in trees)if(ok&&trees[k]!==t&&Math.hypot(trees[k].x-x,trees[k].z-z)<.45)ok=false;
       if(ok)return u;}
     return null;}
-  function treeSpot(id){var t=trees[id];if(!t||!isTreeSp(t.sp)||t.sp==='cactus'||Math.hypot(t.x,t.z)>ISL-.3)return null;var d=.6*TREE_S+treeGap(t.sp),u=treeDir(t,d+.35);if(!u)return null;
+  function treeSpot(id){var t=trees[id];if(!t||!isTreeSp(t.sp)||t.sp==='cactus'||Math.hypot(t.x,t.z)>ISL-.3)return null;var d=.43+.2*t.canopy.scale.x+treeGap(t.sp),u=treeDir(t,d+.35);if(!u)return null;
     return {x:t.x+u[0]*d,z:t.z+u[1]*d,ry:Math.atan2(u[0],u[1]),k:'tree',id:'t:'+id,tid:id};}
   function goPic(p,P0){
     var o=partner(p),C=allPics().filter(function(q){return Math.hypot(q.x,q.z)<ISL-1;}),P=P0||null;
@@ -6869,7 +6874,7 @@ var Garden3D=(function(){
   function goTreePlay(p,id,mate){
     if(!id){var L=nearTrees(p);if(!L.length)return false;id=L[Math.floor(Math.random()*L.length)];}
     var t=trees[id];if(!t||!isTreeSp(t.sp)||Math.hypot(t.x,t.z)>ISL-.3)return false;
-    var k=mate&&mate.tp?mate.tp.k:tpKind(t.sp),d=(k==='hug'||k==='poke'?.52:k==='catch'?1.3:k==='leaf'?1.05:.85)*TREE_S+treeGap(t.sp),side=mate&&mate.tp?-mate.tp.sd:(Math.random()<.5?-1:1),lat=(mate?.42:.15)*side,u=treeDir(t,d+.4);if(!u)return false;
+    var k=mate&&mate.tp?mate.tp.k:tpKind(t.sp),d=(k==='hug'||k==='poke'?.52:k==='catch'?1.3:k==='leaf'?1.05:.85)+.35*(t.canopy.scale.x-1)+treeGap(t.sp),side=mate&&mate.tp?-mate.tp.sd:(Math.random()<.5?-1:1),lat=(mate?.42:.15)*side,u=treeDir(t,d+.4);if(!u)return false;
     var cx=u[0],cz=u[1],x=t.x+cx*d-cz*lat,z=t.z+cz*d+cx*lat,a=Math.atan2(z,x),r=Math.hypot(x,z);
     if(!pathOk(p.ang,p.r,a,r))return false;
     strollEnd(p);p.with=null;p.via=[];p.goPic=null;p.ta=a;p.tr=r;p.tp={id:id,k:k,x:x,z:z,f:Math.atan2(t.x-x,t.z-z),sd:side,t:0,on:0};p.state='walk';if(mate&&mate.tp)mate.tp.mate=p.k;return true;
@@ -7149,9 +7154,49 @@ var Garden3D=(function(){
 
   /* ── 森林：長大的植物排在小島外圍；移植過的（pos）種在存下來的位置 ── */
   function forestSpot(i){var s=spots[i%spots.length],extra=Math.floor(i/spots.length);return {x:Math.cos(s.a+extra*.09)*(s.r-extra*.35),z:Math.sin(s.a+extra*.09)*(s.r-extra*.35)};}
-  // 每一棵的大小：照編號算（同一棵每次都一樣大、兩支手機也一樣），0.84～1.16 倍
-  // 森林的樹：跟長在土裡的時候一樣大（花小一點）
-  var TREE_S=1.0;
+  // 成樹保留個體差異，小棵的樹也要能遮住並坐的兩人。花圃不套用。
+  function forestSize(sp,id){
+    var S=window.SP[sp],size=sizeOf(id);
+    if(S.kind==='flower')return .85*size;
+    if(S.shape==='cactus')return size;
+    var base=treeGap(sp)?1.1:S.shape==='bamboo'?1.15:
+      S.shape==='pine'||S.shape==='palm'?1.22:S.shape==='drape'||S.shape==='willow'?1.29:1.36;
+    return base*(1+(size-1)*.5);
+  }
+
+  // 共用一張帶透光斑的樹蔭，手機關閉即時陰影時樹下也有明暗層次。
+  var shadePlane=null,shadeMat=null;
+  function forestShade(){
+    if(!shadeMat){
+      var cv=document.createElement('canvas');cv.width=cv.height=192;
+      var ctx=cv.getContext('2d'),grad=ctx.createRadialGradient(96,96,10,96,96,95);
+      grad.addColorStop(0,'#fff');grad.addColorStop(.62,'rgba(255,255,255,.78)');grad.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,192,192);
+      ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.45)';
+      for(var i=0;i<125;i++){
+        var a=i*2.4,r=28+65*rnd(i+313);
+        ctx.beginPath();ctx.ellipse(96+r*Math.cos(a),96+r*Math.sin(a),2+6*rnd(i+139),1+3*rnd(i+25),a,0,Math.PI*2);ctx.fill();
+      }
+      shadePlane=new T.PlaneGeometry(1,1);
+      shadeMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),color:'#294332',transparent:true,opacity:.24,depthWrite:false});
+    }
+    var shade=new T.Mesh(shadePlane,shadeMat);
+    shade.rotation.x=-Math.PI/2;shade.position.y=.012;return shade;
+  }
+  function sizeForestPlant(t,id){
+    var s=forestSize(t.sp,id),S=window.SP[t.sp],fw=S.kind==='flower';
+    t.canopy.scale.setScalar(s);
+    var leafy=!fw&&S.shape!=='cactus',h=leafy?s:1;
+    // 只拉高點選範圍，避免密植時擋住鄰樹。
+    t.hit.scale.y=h;
+    t.hit.position.y=(fw?1.4:1.8)*h;
+    if(leafy&&!t.shade){t.shade=forestShade();t.g.add(t.shade);}
+    if(t.shade){
+      var radius=treeGap(t.sp)||S.shape==='bamboo'?1:plantAppearance(t.sp,wx.s||seasonOf(today())).shape==='branch'?1.1:1.6;
+      t.shade.visible=leafy;t.shade.scale.set(2*radius*s,1.82*radius*s,1);
+    }
+  }
+  // 照編號算，同一棵在兩支手機上也一樣大（0.84～1.16 倍）。
   function sizeOf(id){return id?.84+rnd(idNum(String(id))+31)*.32:1;}
   function idNum(id){var n=0;for(var i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))%9973;return n;}
   // 每棵樹在哪：有存位置的先放；其他的照順序排在外圈，碰到別的樹就往後找空位（兩支手機算出來一樣）
@@ -7176,13 +7221,14 @@ var Garden3D=(function(){
       var p=at[f.id],t=trees[f.id];keep[f.id]=1;
       if(t){if(t.season!==wx.s||t.sp!==f.sp){
           removePlant(t.canopy);t.canopy.add(plant(f.sp,4,window.SP[f.sp].kind==='tree'));
-          t.season=wx.s;t.sp=f.sp;t.fxTop=0;
+          t.season=wx.s;t.sp=f.sp;t.fxTop=0;sizeForestPlant(t,f.id);
         }
         if(Math.hypot(t.x-p.x,t.z-p.z)>.05)moveTree(t,p.x,p.z);if((t.rot||0)!==(f.rot||0)){t.rot=f.rot||0;spinTo(t.g,t.base+t.rot*ROT);}return;}
       var g=new T.Group(),fw=window.SP[f.sp].kind==='flower',pl=new T.Group();pl.add(plant(f.sp,4,!fw));
-      pl.scale.setScalar((fw?.85:TREE_S)*sizeOf(f.id));g.add(pl);g.position.set(p.x,0,p.z);var base=rnd(idNum(f.id))*6.28;g.rotation.y=base+(f.rot||0)*ROT;
+      g.add(pl);g.position.set(p.x,0,p.z);var base=rnd(idNum(f.id))*6.28;g.rotation.y=base+(f.rot||0)*ROT;
       var coll=new T.Mesh(cyl(fw?.7:.95,fw?.7:.95,fw?3:3.8,8),hitMat);coll.position.y=fw?1.4:1.8;coll.visible=false;coll.userData={tree:f.id};g.add(coll);
-      scene.add(g);trees[f.id]={g:g,canopy:pl,season:wx.s,x:p.x,z:p.z,sp:f.sp,base:base,rot:f.rot||0};
+      scene.add(g);trees[f.id]={g:g,canopy:pl,hit:coll,season:wx.s,x:p.x,z:p.z,sp:f.sp,base:base,rot:f.rot||0};
+      sizeForestPlant(trees[f.id],f.id);
       if(!first)growIn(g,p.x,p.z);
     });
     Object.keys(trees).forEach(function(id){if(!keep[id]){removePlant(trees[id].canopy);scene.remove(trees[id].g);delete trees[id];}});
@@ -7284,7 +7330,7 @@ var Garden3D=(function(){
     mv={kind:kind,id:id,sel:null,src:src,mark:ring('#F6D27A',.85)};
     mv.mark.position.set(src.x,.035,src.z);
     if(kind==='tree'){
-      var fw=window.SP[src.sp].kind==='flower',gh=plant(src.sp,4,!fw);gh.scale.setScalar((fw?.85:TREE_S)*sizeOf(id));mv.mats=[];
+      var fw=window.SP[src.sp].kind==='flower',gh=plant(src.sp,4,!fw);gh.scale.setScalar(forestSize(src.sp,id));mv.mats=[];
       gh.traverse(function(o){if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.5;o.material.depthWrite=false;o.castShadow=false;mv.mats.push(o.material);}});
       gh.visible=false;scene.add(gh);mv.ghost=gh;mv.ok=ring('#7BC67E',.75);mv.bad=ring('#E2675A',.75);mv.ok.visible=mv.bad.visible=false;
       if(el<.95)egoal=.95;
@@ -7330,7 +7376,7 @@ var Garden3D=(function(){
   function swapGhost(sw){
     if(mv.ghost2&&mv.ghost2.userData.id===sw)return;
     if(mv.ghost2){scene.remove(mv.ghost2);(mv.mats2||[]).forEach(function(m){m.dispose();});mv.ghost2=null;mv.mats2=[];}
-    if(!sw||!trees[sw])return;var fw=window.SP[trees[sw].sp].kind==='flower',g=plant(trees[sw].sp,4,!fw);g.scale.setScalar((fw?.85:TREE_S)*sizeOf(sw));mv.mats2=[];
+    if(!sw||!trees[sw])return;var fw=window.SP[trees[sw].sp].kind==='flower',g=plant(trees[sw].sp,4,!fw);g.scale.setScalar(forestSize(trees[sw].sp,sw));mv.mats2=[];
     g.traverse(function(o){if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.5;o.material.depthWrite=false;o.castShadow=false;mv.mats2.push(o.material);}});
     g.userData.id=sw;scene.add(g);mv.ghost2=g;
   }
@@ -7353,10 +7399,42 @@ var Garden3D=(function(){
   }
   // 鏡頭飛到某塊土地（或回花園中間）
   // 跟著看：鏡頭一直對著某個人或寵物（拖曳繞著他轉、兩指拉近拉遠）
-  var follow=null;
-  function clearFollowUI(){if(follow){follow=null;rgoal=0;idleAt=Date.now();if(hooks.focusWho)hooks.focusWho(null);}}
-  function followPos(){if(!follow)return null;var p=people.filter(function(o){return o.k===follow;})[0];if(p)return p.g.position.clone().setY(p.g.position.y+1.25);var q=pets.filter(function(o){return o.k===follow;})[0];if(q)return q.spr.position.clone().setY(q.spr.position.y+(q.k==='dg'?.78:.6));return null;}
-  function setFollow(k){follow=k||null;if(follow){if(!followPos()){follow=null;return false;}var isPet=pets.some(function(o){return o.k===follow;});rgoal=follow==='dg'?5.6:isPet?4.8:8.2;egoal=isPet?.34:.4;agoal=null;idleAt=Date.now()+1e9;}else{rgoal=0;idleAt=Date.now();}return true;}
+  var follow=null,followTree=null;
+  // 入座時才取景，避開擋在兩人前方的花圃和鄰樹。之後可自由拖曳和縮放。
+  function frameTree(gp,target){
+    rgoal=2.82/Math.tan(cam.fov*Math.PI/360);
+    egoal=.16;
+    var best=Infinity;
+    [0,.22,-.22,.43,-.43,.64,-.64].forEach(function(offset){
+      var a=gp.face+offset,sn=Math.sin(a),cs=Math.cos(a),cost=Math.abs(offset);
+      function check(o,top,width){
+        var x=o.x-target.x,z=o.z-target.z,d=x*sn+z*cs;
+        if(d<=0||d>=rgoal||top<.75+d*.29)return;
+        var gap=Math.abs(x*cs-z*sn);
+        cost+=Math.max(0,width+.85*(1-d/rgoal)-gap)*5;
+      }
+      plots.forEach(function(o){if(o.id)check(o,o.top,.48);});
+      for(var id in trees)if(id!==gp.tid)check(trees[id],5,.6);
+      if(cost<best){best=cost;agoal=a;}
+    });
+  }
+  function followTarget(){
+    var p=byK(follow),gp=p&&p.state==='pic'&&p.goPic;
+    if(gp&&gp.k==='tree'&&trees[gp.tid]){
+      var t=trees[gp.tid],target=new T.Vector3(t.x+.48*Math.sin(gp.face),1.88,t.z+.48*Math.cos(gp.face));
+      if(followTree!==gp.tid){frameTree(gp,target);followTree=gp.tid;}
+      return target;
+    }
+    if(followTree){followTree=null;rgoal=8.2;egoal=.4;agoal=null;}
+    return followPos(p);
+  }
+  function clearFollowUI(){if(follow){followTree=null;follow=null;rgoal=0;idleAt=Date.now();if(hooks.focusWho)hooks.focusWho(null);}}
+  function followPos(p){
+    if(!p)return null;
+    if(p.g&&people.indexOf(p)!==-1)return p.g.position.clone().setY(p.g.position.y+1.25);
+    return p.spr.position.clone().setY(p.spr.position.y+(p.k==='dg' ? .78 : .6));
+  }
+  function setFollow(k){if(followTree)agoal=egoal=null;followTree=null;follow=k||null;if(follow){if(!byK(follow)){follow=null;return false;}var isPet=pets.some(function(o){return o.k===follow;});rgoal=follow==='dg'?5.6:isPet?4.8:8.2;egoal=isPet?.34:.4;agoal=null;idleAt=Date.now()+1e9;}else{rgoal=0;idleAt=Date.now();}return true;}
   // 轉方向的時候：鏡頭對準那一個、圈圈一直亮著，點別的東西不會打開卡片
   var rotK=null;
   function focusObj(kind,id){var x,z,t=null;
@@ -7535,7 +7613,7 @@ var Garden3D=(function(){
   /* ── 每一格 ── */
   function tick(dt){
     now+=dt;
-    if(follow){var fp=followPos();if(fp)tgoal.copy(fp);else clearFollowUI();}
+    if(follow){var fp=followTarget();if(fp)tgoal.copy(fp);else clearFollowUI();}
     var kk=1-Math.exp(-dt*3.8);tgt.lerp(tgoal,kk);if(rgoal){rad+=(rgoal-rad)*kk;if(Math.abs(rgoal-rad)<.03){rad=rgoal;rgoal=0;}}
     if(agoal!=null){var dA=angDiff(agoal,az);az+=dA*kk;if(Math.abs(dA)<.002)agoal=null;}if(egoal!=null){el+=(egoal-el)*kk;if(Math.abs(egoal-el)<.002)egoal=null;}
     place();

@@ -45,6 +45,39 @@ async function checkShortHair(page) {
   assert.equal(looks.hat, 'cat');
 }
 
+async function checkTreeSeats(page) {
+  const result = await page.evaluate(() => {
+    const before = Garden3D.live.snap();
+    for (const id of Object.keys(D.plants).filter(id => Garden3D.treeOK(id))) {
+      Garden3D.personCmd('syue', 'stop');
+      Garden3D.personCmd('ling', 'stop');
+      if (Garden3D.treeCall(id).length !== 2) continue;
+      const seated = Garden3D.live.snap();
+      const [a, b] = seated.P.map(p => p.gp);
+      // Skip the walk, but render both actual seats through the live sync path.
+      for (const p of seated.P) Object.assign(p, { st: 'pic', f: p.gp.face, pt: 30 });
+      Garden3D.live.apply(seated);
+      Garden3D.follow('syue');
+      return { before, id, seats: [a.tid, b.tid], gap: Math.hypot(a.x - b.x, a.z - b.z),
+        drawn: Garden3D.power().drawn };
+    }
+  });
+  assert.ok(result, 'No shared tree reachable in the flora fixture');
+  assert.deepEqual(result.seats, [result.id, result.id]);
+  assert.ok(result.gap >= .9 && result.gap <= 1.1, 'Seated characters should be close without overlapping');
+  await page.waitForFunction(count => Garden3D.power().drawn > count + 1, result.drawn);
+  const stood = await page.evaluate(() => {
+    Garden3D.personCmd('syue', 'stop');
+    Garden3D.personCmd('ling', 'stop');
+    return Garden3D.power().drawn;
+  });
+  await page.waitForFunction(count => Garden3D.power().drawn > count, stood);
+  await page.evaluate(before => {
+    Garden3D.follow(null);
+    Garden3D.live.apply(before);
+  }, result.before);
+}
+
 async function checkGarden(fail) {
   const page = await browser.newPage({ isMobile: true, hasTouch: true,
     viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
@@ -100,6 +133,7 @@ async function checkGarden(fail) {
     await page.waitForFunction(() => Garden3D.poses().every(p => p.model === 'clay'), null, { timeout: 60000 });
     await checkShortHair(page);
   }
+  await checkTreeSeats(page);
   const result = await page.evaluate(() => {
     const saved = [Garden3D.lookOf('syue').hair, Garden3D.personInfo('syue').outfit,
       Garden3D.lookOf('ling').hair, Garden3D.hatOf('ling').sel, Garden3D.lookOf('ling').sel];
