@@ -20,7 +20,7 @@ var Garden3D=(function(){
   // 小島半徑、散步的那一圈、泉水池（溪的源頭）在哪個方向、溪水往小湖流出去的方向
   var ISL=8.6,RING=[4.65,7.1],MT=-2.2,WF=-.15;
   // 遊樂區：花園左後方的草地（中心的方向、離中間多遠）；裡面用「區域座標」：x 沿著圓周、z 往外（正的是外面）
-  var AREA_A=-2.75,AREA_R=7.35,AREA_ROT=Math.atan2(Math.cos(AREA_A),Math.sin(AREA_A)),SLIDE_Y=1.26,SWING_Y=1.95;
+  var AREA_A=-2.75,AREA_R=7.35,AREA_ROT=Math.atan2(Math.cos(AREA_A),Math.sin(AREA_A)),SLIDE_Y=1.82,SWING_Y=1.95;
   function AWp(x,z){var c=Math.cos(AREA_A),s=Math.sin(AREA_A);return {x:c*AREA_R+x*s+z*c,z:s*AREA_R-x*c+z*s};}
   function AP(x,z){var q=AWp(x,z);return {a:Math.atan2(q.z,q.x),r:Math.hypot(q.x,q.z)};}
   function toArea(x,z){var c=Math.cos(AREA_A),s=Math.sin(AREA_A),dx=x-c*AREA_R,dz=z-s*AREA_R;return {x:dx*s-dz*c,z:dx*c+dz*s};}
@@ -6165,7 +6165,13 @@ var Garden3D=(function(){
   var FACE_OUT=AREA_ROT,FACE_IN=AREA_ROT+Math.PI,FACE_X=Math.atan2(Math.sin(AREA_A),-Math.cos(AREA_A));
   function AW(x,y,z){var q=AWp(x,z);return new T.Vector3(q.x,y,q.z);}
   function rod(g,a,b,r,col){var d=new T.Vector3().subVectors(b,a),m=mesh(cyl(r,r,d.length(),6),col);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());g.add(m);return m;}
-  function chuteAt(t){return new T.Vector3(-1.5+1.32*t,.16+1.1*Math.pow(1-t,1.7),.2);}
+  var SLIDE={deck:-2.04,start:-1.62,end:.10,ladderFoot:-2.92,ladderTop:-2.44,z:.2,
+    approach:-3.10,landing:.20,walkZ:-1.10,climbTime:1.8,downTime:1.05,seatOffset:.27};
+  function chuteAt(t){return new T.Vector3(SLIDE.start+(SLIDE.end-SLIDE.start)*t,
+    SLIDE.seatOffset+(SLIDE_Y-SLIDE.seatOffset)*Math.pow(1-t,1.55),SLIDE.z);}
+  function slideApproach(){return PGP(SLIDE.approach,PG_OZ+SLIDE.z);}
+  function slideLanding(){return PGP(SLIDE.landing,PG_OZ+SLIDE.z);}
+  function slidePath(x,y){return PGW(x,y,PG_OZ+SLIDE.z);}
   function phaseOf(h){return h>=5.5&&h<16.5?'day':h>=16.5&&h<19?'eve':'night';}
   function discTex(a,b){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,a);g.addColorStop(.42,a);g.addColorStop(.5,b);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
   function isVis(o){o=o&&o.parent;while(o){if(!o.visible)return false;o=o.parent;}return true;}
@@ -6209,30 +6215,34 @@ var Garden3D=(function(){
 
     // ── 新遊樂區後半部（學和綾白天遊樂設施：溜滑梯、雙人鞦韆、雨天涼亭咖啡桌；全日保留，晚上亮串燈） ──
     var day=new T.Group();day.position.set(0,0,PG_OZ);day.userData.dyn=true;pgG.add(day);ACTS.day=day;
-    var Y=SLIDE_Y;
-    var sl=new T.Group();sl.userData.dyn=true;day.add(sl);ACTS.slideG=sl;
-    [[-2.06,-.06],[-2.06,.46],[-1.5,-.06],[-1.5,.46]].forEach(function(q){
-      sl.add(mesh(cyl(.044,.048,Y+.76,7),EM.woodLight,q[0],(Y+.76)/2,q[1]));
-      sl.add(mesh(cyl(.068,.078,.1,7),EM.woodDark,q[0],.05,q[1]));
+    var Y=SLIDE_Y,SX=SLIDE.deck,SZ=SLIDE.z;
+    var sl=new T.Group();sl.name='playground-slide';sl.userData.dyn=true;day.add(sl);ACTS.slideG=sl;
+    [SX-.34,SX+.34].forEach(function(x){[SZ-.35,SZ+.35].forEach(function(z){
+      sl.add(mesh(cyl(.048,.054,Y+1.03,7),EM.woodLight,x,(Y+1.03)/2,z));
+      sl.add(mesh(cyl(.08,.088,.1,7),EM.woodDark,x,.05,z));
+    });});
+    box(sl,.86,.10,.88,EM.woodMid,SX,Y-.07,SZ);
+    box(sl,.84,.04,.84,EM.woodLight,SX,Y-.02,SZ);
+    [SZ-.35,SZ+.35].forEach(function(z){
+      box(sl,.76,.05,.045,EM.woodMid,SX,Y+.46,z);
+      box(sl,.76,.035,.035,EM.woodLight,SX,Y+.24,z);
+      [-.21,0,.21].forEach(function(x){sl.add(mesh(cyl(.02,.02,.45,5),EM.woodLight,SX+x,Y+.225,z));});
     });
-    box(sl,.68,.08,.68,EM.woodMid,-1.78,Y-.04,.2);
-    box(sl,.64,.04,.64,EM.woodLight,-1.78,Y+.01,.2);
-    [-.06,.46].forEach(function(pz){
-      box(sl,.6,.04,.04,EM.woodMid,-1.78,Y+.38,pz);
-      box(sl,.6,.035,.035,EM.woodLight,-1.78,Y+.2,pz);
-      [-1.92,-1.64].forEach(function(px){sl.add(mesh(cyl(.018,.018,.38,5),EM.woodLight,px,Y+.19,pz));});
+    sl.add(mesh(gableGeo(1.08,.49,1.03),EM.shingle,SX,Y+1.02,SZ));
+    box(sl,1.10,.04,.05,'#FFF1D8',SX,Y+1.49,SZ);
+    sl.add(mesh(cyl(.015,.015,.28,5),'#8E6A55',SX,Y+1.64,SZ));
+    var flg=mesh(cone(.083,.20,3),'#F6D27A',SX+.08,Y+1.71,SZ);flg.rotation.z=-Math.PI/2;sl.add(flg);
+    [SZ-.29,SZ+.29].forEach(function(z){
+      rod(sl,V(SLIDE.ladderFoot,0,z),V(SLIDE.ladderTop,Y,z),.039,'#A97B5B');
+      rod(sl,V(SLIDE.ladderFoot,.43,z),V(SLIDE.ladderTop,Y+.43,z),.023,'#C99A6F');
     });
-    var slRoof=mesh(gableGeo(.92,.45,.9),EM.shingle,-1.78,Y+.73,.2);sl.add(slRoof);
-    box(sl,.94,.04,.05,'#FFF1D8',-1.78,Y+1.16,.2);
-    sl.add(mesh(cyl(.014,.014,.28,5),'#8E6A55',-1.78,Y+1.3,.2));
-    var flg=mesh(cone(.075,.18,3),'#F6D27A',-1.71,Y+1.37,.2);flg.rotation.z=-Math.PI/2;sl.add(flg);
-    [-.02,.42].forEach(function(z){rod(sl,V(-2.5,0,z),V(-2.08,Y,z),.032,'#A97B5B');rod(sl,V(-2.5,.38,z),V(-2.08,Y+.38,z),.018,'#C99A6F');});
-    for(var k=1;k<=5;k++){var f=k/6,rg=mesh(cyl(.024,.024,.46,6),'#E3C196',-2.5+.42*f,Y*f,.2);rg.rotation.x=Math.PI/2;sl.add(rg);}
-    for(var sg=0;sg<8;sg++){var a=chuteAt(sg/8),b=chuteAt((sg+1)/8),d=b.clone().sub(a),ang=Math.atan2(d.y,d.x),m=box(sl,d.length()+.03,.055,.5,'#F2A497',(a.x+b.x)/2,(a.y+b.y)/2,.2);m.rotation.z=ang;
-      [-.27,.27].forEach(function(dz){var rl=box(sl,d.length()+.03,.11,.045,'#F7D98B',(a.x+b.x)/2,(a.y+b.y)/2+.065,.2+dz);rl.rotation.z=ang;});}
-    sl.add(mesh(cyl(.09,.07,.12,8),'#C87A5B',-1.36,.06,.56));
-    sl.add(mesh(ball(.085,1),'#7FB36E',-1.36,.15,.56));
-    var spf=mesh(blossom5G(),'#FFF4D6',-1.36,.22,.56);spf.scale.setScalar(.75);sl.add(spf);
+    for(var k=1;k<=7;k++){var f=k/8,rg=mesh(cyl(.027,.027,.61,6),'#E3C196',SLIDE.ladderFoot+(SLIDE.ladderTop-SLIDE.ladderFoot)*f,Y*f,SZ);rg.rotation.x=Math.PI/2;sl.add(rg);}
+    for(var sg=0;sg<16;sg++){var a=chuteAt(sg/16),b=chuteAt((sg+1)/16),d=b.clone().sub(a),ang=Math.atan2(d.y,d.x),m=box(sl,d.length()+.025,.065,.69,'#F2A497',(a.x+b.x)/2,(a.y+b.y)/2,SZ);m.rotation.z=ang;
+      [-.35,.35].forEach(function(dz){var rl=box(sl,d.length()+.025,.13,.05,'#F7D98B',(a.x+b.x)/2,(a.y+b.y)/2+.07,SZ+dz);rl.rotation.z=ang;});}
+    sl.add(mesh(cyl(.11,.12,.22,7),EM.woodMid,SLIDE.end-.12,.11,SZ));
+    sl.add(mesh(cyl(.09,.07,.12,8),'#C87A5B',SX+.14,.06,SZ+.57));
+    sl.add(mesh(ball(.085,1),'#7FB36E',SX+.14,.15,SZ+.57));
+    var spf=mesh(blossom5G(),'#FFF4D6',SX+.14,.22,SZ+.57);spf.scale.setScalar(.75);sl.add(spf);
     ACTS.slide={occ:null};
     // 下雨天：溜滑梯收起來，換成手繪紅瓦涼亭＋簷下暖光小串燈
     var gz=new T.Group();gz.userData.dyn=true;gz.visible=false;day.add(gz);ACTS.gazebo=gz;var GX=-1.4,GZ=.25;
@@ -6479,7 +6489,7 @@ var Garden3D=(function(){
 
     // 新遊樂區所有設施的點擊碰撞體（掛在 ACTS.hits.all，由 isVis 判斷目前顯示者才可點）
     ACTS.hits.all=(ACTS.hits.all||[]).concat([
-      hitBox(sl,'slide',-1.6,.2,1.0,2.3,1.3),
+      hitBox(sl,'slide',-1.53,SLIDE.z,1.60,3.60,1.72),
       hitBox(day,'swing',1.4,0,1.05,2.2,1.3),
       hitBox(gz,'cafe',GX,GZ,1.15,2.4,1.35),
       hitBox(setA,'pet_tower',twX,twZ,1.02,2.15,1.15),
@@ -6581,7 +6591,7 @@ var Garden3D=(function(){
     var S=ACTS[k],v=[],t,sd=i===0?-1:1,isPG=(k==='slide'||k==='swing'||k==='cafe');
     if(isPG){
       var L=LAND_GEO[PG_LAND];
-      if(k==='slide'){S.occ=p;v=[PGP(-2.85,PG_OZ-1.1)];t=PGP(-2.78,PG_OZ+.2);}
+      if(k==='slide'){S.occ=p;v=[PGP(SLIDE.approach,PG_OZ+SLIDE.walkZ)];t=slideApproach();}
       else{S.occ[i]=p;var x=S.x[i];
         if(k==='swing')t=PGP(x,PG_OZ-1.05);
         else t=PGP(S.gx+sd*.22,PG_OZ-1.15);}
@@ -6679,7 +6689,7 @@ var Garden3D=(function(){
   }
   function next(A,s){A.step=s;A.t=0;}
   // 下來以後站在哪（之後自己走出遊樂區）
-  function offSpot(p){var A=p.A,sd=A.i===0?-1:1;if(A.k==='tswing')return THp(TSW.x,A.i===0?.9:-2.15);if(A.k==='slide')return PGP(-.05,PG_OZ+.2);if(A.k==='swing')return PGP(ACTS.swing.x[A.i],PG_OZ-1.05);if(A.k==='cafe')return PGP(ACTS.cafe.gx+sd*.22,PG_OZ-1.15);if(A.k==='bench')return AP(sd*1.45,.95);return AP(sd*1.6,.95);}
+  function offSpot(p){var A=p.A,sd=A.i===0?-1:1;if(A.k==='tswing')return THp(TSW.x,A.i===0?.9:-2.15);if(A.k==='slide')return slideLanding();if(A.k==='swing')return PGP(ACTS.swing.x[A.i],PG_OZ-1.05);if(A.k==='cafe')return PGP(ACTS.cafe.gx+sd*.22,PG_OZ-1.15);if(A.k==='bench')return AP(sd*1.45,.95);return AP(sd*1.6,.95);}
   function endAct(p){
     var g=p.A||p.goAct;
     if(g){var S=ACTS[g.k];if(g.k==='slide'){if(S.occ===p)S.occ=null;}else if(S.occ[g.i]===p)S.occ[g.i]=null;}
@@ -6692,11 +6702,11 @@ var Garden3D=(function(){
   function actStep(p,dt){
     var A=p.A;A.t+=dt;
     if(A.k==='slide'){
-      if(A.step==='climb'&&A.t>1.3)next(A,'top');
+      if(A.step==='climb'&&A.t>SLIDE.climbTime)next(A,'top');
       else if(A.step==='top'&&A.t>.45){next(A,'down');SND.sfx('swish');}
-      else if(A.step==='down'&&A.t>.85)next(A,'land');
+      else if(A.step==='down'&&A.t>SLIDE.downTime)next(A,'land');
       else if(A.step==='land'&&A.t>.45){
-        if(--A.n>0){var e=PGP(-.05,PG_OZ+.2);p.ang=e.a;p.r=e.r;p.A=null;p.state='walk';p.goAct={k:'slide',i:0,n:A.n};p.via=[PGP(-.05,PG_OZ-1.1),PGP(-2.85,PG_OZ-1.1)];var t=PGP(-2.78,PG_OZ+.2);p.ta=t.a;p.tr=t.r;}
+        if(--A.n>0){var e=slideLanding();p.ang=e.a;p.r=e.r;p.A=null;p.state='walk';p.goAct={k:'slide',i:0,n:A.n};p.via=[PGP(SLIDE.landing,PG_OZ+SLIDE.walkZ),PGP(SLIDE.approach,PG_OZ+SLIDE.walkZ)];var t=slideApproach();p.ta=t.a;p.tr=t.r;}
         else endAct(p);
       }
       return;
@@ -6725,10 +6735,10 @@ var Garden3D=(function(){
     var A=p.A,k=A.k,u,pos,face=FACE_OUT,o=partner(p),both=o&&o.A&&o.A.k===k&&o.A.step==='use'&&A.step==='use';
     p.hd.rotation.z=0;
     if(k==='slide'){
-      if(A.step==='climb'){u=Math.min(1,A.t/1.3);pos=PGW(-2.5+.5*u,SLIDE_Y*u,PG_OZ+.2);face=FACE_PG_X;var cl=Math.sin(A.t*9);p.legs[0].rotation.x=cl*.5-.3;p.legs[1].rotation.x=-cl*.5-.3;p.arms[0].rotation.x=-2.4+cl*.35;p.arms[1].rotation.x=-2.4-cl*.35;p.b.position.y=0;}
-      else if(A.step==='top'){pos=PGW(-1.7,SLIDE_Y-.27,PG_OZ+.2);face=FACE_PG_X;sitPose(p);}
-      else if(A.step==='down'){u=Math.min(1,A.t/.85);u=u*u*(3-2*u);var c=chuteAt(u);pos=PGW(c.x,c.y-.27,PG_OZ+.2);face=FACE_PG_X;sitPose(p,-2.7);p.b.rotation.x=-.2;}
-      else{pos=PGW(-.05,0,PG_OZ+.2);face=FACE_PG_X;p.legs[0].rotation.x=p.legs[1].rotation.x=0;p.arms[0].rotation.x=p.arms[1].rotation.x=-2.5+Math.sin(now*10)*.3;p.b.position.y=Math.abs(Math.sin(A.t*7))*.08;}
+      if(A.step==='climb'){u=Math.min(1,A.t/SLIDE.climbTime);var rung=Math.max(0,(u-.08)/.92);pos=slidePath(u<.08?SLIDE.approach+(SLIDE.ladderFoot-SLIDE.approach)*(u/.08):SLIDE.ladderFoot+(SLIDE.ladderTop-SLIDE.ladderFoot)*rung,SLIDE_Y*rung);face=FACE_PG_X;var cl=Math.sin(A.t*9);p.legs[0].rotation.x=cl*.5-.3;p.legs[1].rotation.x=-cl*.5-.3;p.arms[0].rotation.x=-2.4+cl*.35;p.arms[1].rotation.x=-2.4-cl*.35;p.b.position.y=0;}
+      else if(A.step==='top'){u=Math.min(1,A.t/.45);pos=slidePath(SLIDE.ladderTop+(SLIDE.start-SLIDE.ladderTop)*u,SLIDE_Y-SLIDE.seatOffset*u);face=FACE_PG_X;sitPose(p);}
+      else if(A.step==='down'){u=Math.min(1,A.t/SLIDE.downTime);u=u*u*(3-2*u);var c=chuteAt(u);pos=slidePath(c.x,c.y-SLIDE.seatOffset);face=FACE_PG_X;sitPose(p,-2.7);p.b.rotation.x=-.2;}
+      else{u=Math.min(1,A.t/.45);pos=slidePath(SLIDE.end+(SLIDE.landing-SLIDE.end)*u,0);face=FACE_PG_X;p.legs[0].rotation.x=p.legs[1].rotation.x=0;p.arms[0].rotation.x=p.arms[1].rotation.x=-2.5+Math.sin(now*10)*.3;p.b.position.y=Math.abs(Math.sin(A.t*7))*.08;}
     }else{
       var sd=A.i===0?-1:1,x=ACTS[k].x[A.i],from,seat;
       if(k==='tswing'){var TS=ACTS.tswing,Lp=TSW.L+.285,tp=TS.phi;
