@@ -2005,7 +2005,7 @@ function cleanEvents(obj){
     if(!/^e[a-z0-9]{4,30}$/.test(k)||!e||typeof e!=='object'||typeof e.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))return;
     out[k]={id:k,date:e.date,end:/^\d{4}-\d{2}-\d{2}$/.test(e.end||'')&&e.end>e.date?e.end:'',title:e.title,emoji:typeof e.emoji==='string'?e.emoji:'',
       time:/^\d{2}:\d{2}$/.test(e.time||'')?e.time:'',etime:/^\d{2}:\d{2}$/.test(e.time||'')&&/^\d{2}:\d{2}$/.test(e.etime||'')?e.etime:'',who:WHO_KEYS.indexOf(e.who)>-1?e.who:'both',
-      yearly:!!e.yearly,note:typeof e.note==='string'?e.note:''};
+      yearly:!!e.yearly,remind:e.who==='both'&&e.remind===true,note:typeof e.note==='string'?e.note:''};
   });
   return out;
 }
@@ -2116,6 +2116,7 @@ function showEventForm(fromKey,id){
   h+='<div class="ev-2col"><div><label class="ev-lbl" for="evDate">開始日期</label><input class="ev-inp" type="date" id="evDate" value="'+safeHtml(cur.date)+'"></div><div><label class="ev-lbl" for="evEnd">結束日期<span class="ev-days" id="evDays"></span></label><input class="ev-inp" type="date" id="evEnd" value="'+safeHtml(cur.end||cur.date)+'"></div></div>';
   h+='<div class="ev-2col"><div><label class="ev-lbl" for="evTime">開始時間（可不填）</label><input class="ev-inp" type="time" id="evTime" value="'+safeHtml(cur.time||'')+'"></div><div><label class="ev-lbl" for="evEtime">結束時間（可不填）</label><input class="ev-inp" type="time" id="evEtime" value="'+safeHtml(cur.etime||'')+'"></div></div>';
   h+='<div><div class="ev-lbl">誰的行程</div><div class="ev-seg">'+WHO_KEYS.map(function(w){return '<button type="button" data-who="'+w+'">'+WHO[w].label+'</button>';}).join('')+'</div></div>';
+  h+='<label class="ev-check" id="evRemindRow"><input type="checkbox" id="evRemind"'+(cur.remind===true?' checked':'')+'>提醒我（只同步「一起」的行程，不含備註）</label>';
   h+='<label class="ev-check"><input type="checkbox" id="evYearly"'+(cur.yearly?' checked':'')+'>每年重複（生日、紀念日）</label>';
   h+='<div><label class="ev-lbl" for="evNote">備註（可不填）</label><input class="ev-inp" id="evNote" maxlength="60" autocomplete="off" value="'+safeHtml(cur.note||'')+'"></div>';
   h+='</div></div>';
@@ -2125,6 +2126,10 @@ function showEventForm(fromKey,id){
   var fp=evParts(fromKey);
   function back(){showDaySheet(fp.y,fp.m,fp.d,false);}
   function paintSeg(){
+    var together=sel.who==='both',reminder=document.getElementById('evRemind');
+    document.getElementById('evRemindRow').style.display=together?'':'none';
+    reminder.disabled=!together;
+    if(!together)reminder.checked=false;
     document.querySelectorAll('#popupCard .ev-seg button').forEach(function(b){
       var w=WHO[b.getAttribute('data-who')],on=b.getAttribute('data-who')===sel.who;
       b.style.background=on?w.c:'';
@@ -2169,8 +2174,8 @@ function showEventForm(fromKey,id){
     var yearly=document.getElementById('evYearly').checked;
     if(end&&yearly&&dayDiff(date,end)>=365){toast('每年重複的行程最長一年');return;}
     var nev={id:ev?ev.id:newEvId(),date:date,end:end,title:title,emoji:sel.emoji,time:time,etime:etime,
-      who:sel.who,yearly:yearly,note:document.getElementById('evNote').value.trim()};
-    var same=ev&&['date','end','title','emoji','time','etime','who','yearly','note'].every(function(k){return String(ev[k]||'')===String(nev[k]||'');});
+      who:sel.who,yearly:yearly,remind:sel.who==='both'&&document.getElementById('evRemind').checked,note:document.getElementById('evNote').value.trim()};
+    var same=ev&&['date','end','title','emoji','time','etime','who','yearly','remind','note'].every(function(k){return String(ev[k]||'')===String(nev[k]||'');});
     if(same){back();return;}
     calEvents[nev.id]=nev;saveLocalOnly();writeEvent(nev.id);recordEventChange(ev?'edit':'add',nev);
     // 還在原本那天就回那天；日期改了就跳到新的日期
@@ -2557,12 +2562,15 @@ document.getElementById('bs').onclick=function(){
   document.getElementById('backOverview').onclick=function(){setMode('');closeOv('ovS');render();toast('已切換為總表瀏覽');};
   var syncHtml='<div class="sync-div"><div class="sync-title">'+ico('cloud')+'<span>雲端同步</span></div>';
   if(!FIREBASE_READY){syncHtml+='<div class="sync-sub" style="color:#D85A30;">目前無法連線同步，仍可在本機新增班表。</div>';}
-  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div><button class="fr-btn2" id="gcalBtn" style="margin:4px 0 16px">'+ico('cal')+'<span>同步到 Google 行事曆</span></button>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
+  else{syncHtml+=`<div class="sync-sub">兩人的手機輸入相同同步代碼，再用自己的身份登入。</div><div class="code-box"><div class="code-txt" id="dispCode">${cloudOn()?syncCode:'尚未設定'}</div>${cloudOn()?'<button class="code-btn" id="cpCodeBtn">複製</button>':''}</div>${cloudOn()?'<button class="fr-btn2" id="cpLinkBtn" style="margin-bottom:6px">複製加入連結（傳給另一支手機）</button><div class="sync-sub">用 Safari 打開這個連結，再「加入主畫面」，就會自動帶入代碼。連結等於代碼，只傳給對方。</div><button class="fr-btn2" id="gcalBtn" style="margin:4px 0 16px">'+ico('cal')+'<span>同步到 Google 行事曆（全班表）</span></button><button class="fr-btn2" id="gcalReminderBtn" style="margin:0 0 16px">'+ico('cal')+'<span>設定共同活動提醒</span></button>':''}<div class="sync-title" style="margin-bottom:8px">切換／加入代碼</div><div class="sync-input-row"><input class="sync-inp" id="syncInp" placeholder="同步代碼" maxlength="20" value=""><button class="sync-join-btn" id="syncJoinBtn">加入</button></div><div class="sync-warn" id="syncWarn"></div>`;}
   syncHtml+='</div>';body.insertAdjacentHTML('beforeend',syncHtml);
   if(FIREBASE_READY){
     if(cloudOn())document.getElementById('cpCodeBtn').onclick=function(){copyText(syncCode);toast('✓ 已複製代碼 '+syncCode);};
     if(cloudOn())document.getElementById('cpLinkBtn').onclick=function(){copyText(joinLink());toast('✓ 已複製加入連結');};
-    if(cloudOn())document.getElementById('gcalBtn').onclick=function(){closeOv('ovS');showGcalGuide();};
+    if(cloudOn()){
+      document.getElementById('gcalBtn').onclick=function(){closeOv('ovS');showGcalGuide();};
+      document.getElementById('gcalReminderBtn').onclick=function(){closeOv('ovS');showReminderGuide();};
+    }
     document.getElementById('syncJoinBtn').onclick=function(){var v=normalizeCode(document.getElementById('syncInp').value);if(v.length<2){document.getElementById('syncWarn').textContent='代碼至少 2 位';return;}applySyncCode(v);closeOv('ovS');toast('✓ 已切換到代碼 '+v);};
   }
   document.getElementById('ovS').className='ov on';
@@ -2617,6 +2625,31 @@ function showGcalGuide(){
   function close(){ov.style.display='none';ov.style.alignItems='';ov.style.overflowY='';}
   document.getElementById('gcClose').onclick=close;
   document.getElementById('gcCopy').onclick=function(){if(!code){toast('程式碼還在載入，等一下再按');return;}copyText(code);toast('✓ 已複製程式碼，到 script.google.com 貼上');};
+}
+
+// The reminder mirror is separate from the original full-roster export.
+function showReminderGuide(){
+  var box=document.getElementById('frBox'),ov=document.getElementById('frOv'),code=null;
+  ov.style.display='flex';ov.style.alignItems='flex-start';ov.style.overflowY='auto';
+  fetch('gcal/Reminders.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){
+    code=t.replace('__SYNC_CODE_JSON__',function(){return JSON.stringify(syncCode);})
+      .replace('__PROJECT_JSON__',function(){return JSON.stringify(FIREBASE_CONFIG.projectId);})
+      .replace('__API_KEY_JSON__',function(){return JSON.stringify(FIREBASE_CONFIG.apiKey);});
+    var b=document.getElementById('gcCopy');if(b)b.disabled=false;
+  }).catch(function(){var w=document.getElementById('gcWarn');if(w)w.textContent='程式碼載入失敗，確認網路後重新打開';});
+  box.innerHTML='<div class="fr-icon" style="margin:6px 0 10px">'+ico('cal')+'</div><div class="fr-t">同步共同活動提醒</div>'+
+    '<div class="fr-s" style="margin-bottom:14px">只將「一起」且勾選「提醒我」的活動放進私人 Google 行事曆「共同活動提醒」。不會匯入班別、私人行程或備註，也不會改動原本的 Google 行事曆。</div>'+
+    '<ol class="gc-steps">'+
+    '<li>按「複製設定程式」。裡面包含你自己的班表同步設定，請勿分享。</li>'+
+    '<li>用電腦開啟 <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener noreferrer">Google Apps Script</a>，建立自己的專案，貼上並儲存。</li>'+
+    '<li>選 <code>setup</code> 並執行。確認是你自己的專案與帳號，再依 Google 畫面授權。</li>'+
+    '<li>到 Google 行事曆確認「共同活動提醒」已出現。每約 10 分鐘同步一次；想停止，在同一個專案執行 <code>stop</code>。</li>'+
+    '</ol>'+
+    '<div class="sync-warn" id="gcWarn" style="min-height:0;margin:0 0 8px"></div>'+
+    '<button class="fr-btn" id="gcCopy" disabled>'+ico('copy')+'<span>複製設定程式</span></button>'+
+    '<button class="fr-btn2" id="gcClose">關閉</button>';
+  document.getElementById('gcClose').onclick=function(){ov.style.display='none';ov.style.alignItems='';ov.style.overflowY='';};
+  document.getElementById('gcCopy').onclick=function(){if(!code)return;copyText(code);toast('✓ 已複製，請貼到你自己的 Apps Script 專案');};
 }
 
 function showSyncSetup(){
