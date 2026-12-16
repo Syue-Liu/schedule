@@ -1551,7 +1551,10 @@ function slotPos(i){var o=(D.soil||{})[i];if(o&&o.x!=null)return {x:+o.x,z:+o.z}
 function openSlots(L){var a=[];SLOT_LV.forEach(function(v,i){if(v<=L&&slotPos(i)!==null)a.push(i);});return a;}
 // 還可以翻幾塊：等級夠了、現在是填掉的
 function freeSoil(){var L=level(),a=[];SLOT_LV.forEach(function(v,i){if(v<=L&&slotPos(i)===null)a.push(i);});return a;}
-function settleGone(){var o={plants:{}},n=[];all().forEach(function(p){if(!p.done&&slotPos(+p.slot||0)===null){o.plants[p.id]=null;n.push(SP[p.sp].name);}});
+function settleGone(){var o={plants:{}},n=[];all().forEach(function(p){var slot=+p.slot||0,land=landOfSlot(slot);
+  // 西邊改成遊樂區後，保留尚未搬走的舊植物；載入畫面不應刪除共享存檔。
+  if(land&&land.id==='west')return;
+  if(!p.done&&slotPos(slot)===null){o.plants[p.id]=null;n.push(SP[p.sp].name);}});
   if(n.length){write(o);toast('🪴 '+areaName('orchard')+'的土拿掉了，那裡的'+n.join('、')+'也一起拔掉了',null,5000);}}
 function plotsAt(L){return openSlots(L).length;}
 function nPlots(){return plotsAt(level());}
