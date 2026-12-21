@@ -632,7 +632,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261121"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=canopy-20261216"></script>
-<script src="garden3d.js?v=playground-slide-20261216"></script>
+<script src="garden3d.js?v=pet-status-20261221"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -1221,7 +1221,7 @@ function connect(){
   VS.connect().then(function(){cloud=true;VS.docWatch('garden',onSnap);beat();setInterval(beat,20000);liveInit();}).catch(function(e){console.warn('garden',e);local();});
 }
 function local(){cloud=false;try{D=JSON.parse(localStorage.getItem('gardenLocal')||'{}')||{};}catch(e){D={};}norm();first=false;ready();}
-function norm(){D.plants=D.plants||{};D.qa=D.qa||{};D.here=D.here||{};D.pests=D.pests||{};D.bonus=D.bonus||{};D.gift=D.gift||{};D.qat=D.qat||{};D.cq=D.cq||{};D.ach=D.ach||{};D.decor=D.decor||{};D.mail=D.mail||{};D.rides=D.rides||{};D.combo=D.combo||{};D.soil=D.soil||{};D.area=D.area||{};D.outfit=D.outfit||{};D.look=D.look||{};D.wxCfg=D.wxCfg||{};D.wxLog=D.wxLog||{};}
+function norm(){D.plants=D.plants||{};D.qa=D.qa||{};D.here=D.here||{};D.pests=D.pests||{};D.bonus=D.bonus||{};D.gift=D.gift||{};D.qat=D.qat||{};D.cq=D.cq||{};D.ach=D.ach||{};D.decor=D.decor||{};D.mail=D.mail||{};D.rides=D.rides||{};D.combo=D.combo||{};D.soil=D.soil||{};D.area=D.area||{};D.outfit=D.outfit||{};D.look=D.look||{};D.petLook=D.petLook||{};D.wxCfg=D.wxCfg||{};D.wxLog=D.wxLog||{};}
 // 寫：先改畫面，再送出；剛寫的幾秒內，舊的雲端資料回來也不會蓋掉
 function write(o){
   if(FLORA_PREVIEW){merge(D,o);return;}
@@ -2745,7 +2745,7 @@ function state3d(){
     out.push({id:p.id,sp:p.sp,rot:+p.rot||0,stage:g.stage,r:g.r,frac:hi>lo?Math.max(0,Math.min(1,(g.r-lo)/(hi-lo))):1,name:p.name||SP[p.sp].name,ready:g.stage===4,thirsty:g.stage<4&&thirsty(p),watered:!!+(((p.w||{})[me]||{})[today()]),ws:!!+(((p.w||{}).syue||{})[today()]),wl:!!+(((p.w||{}).ling||{})[today()]),duo:!!(cloud&&op),pest:pe?pe.kind:null,pkey:pe?pe.key:null});
   }
   var sp=special(today());
-  return {pos:pos,outfit:D.outfit||{},look:D.look||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:FLORA_PREVIEW?'sunny':weatherOf(today()),wetToday:!FLORA_PREVIEW&&wet(today())&&today()>=WX_START,season:FLORA_PREVIEW?PREVIEW_SEASON:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
+  return {pos:pos,outfit:D.outfit||{},look:D.look||{},petLook:D.petLook||{},centerName:areaName('center'),party:sp.length?{title:sp.map(function(o){return o.e+' '+o.t;}).join('  '),bday:sp.filter(function(o){return o.k==='bday';}).map(function(o){return o.who;}),hol:(sp.filter(function(o){return o.k==='hol';})[0]||{}).h||'',plain:sp.some(function(o){return o.k!=='hol';})}:null,decor:decorList(),mail:unread()>0,weather:FLORA_PREVIEW?'sunny':weatherOf(today()),wetToday:!FLORA_PREVIEW&&wet(today())&&today()>=WX_START,season:FLORA_PREVIEW?PREVIEW_SEASON:seasonOf(today()),slots:out,open:open,lands:LANDS.map(function(l){return {id:l.id,name:areaName(l.id),lv:l.lv,open:L>=l.lv};}),forest:forest().filter(function(p){return !p.bag;}).slice().reverse().map(function(p){return {id:p.id,sp:p.sp,pos:p.pos||null,rot:+p.rot||0};})};
 }
 function start3d(){
   var box=$('g3');
@@ -3065,9 +3065,86 @@ function whoName(k){return NAMES[k]||G.petName(k);}
 function whoPic(k){return NAMES[k]?'<span class="ppl">'+(k==='syue'?'🧑':'👩')+'</span>':'<img src="'+G.petImg(k,'happy')+'" alt="">';}
 function openFollow(){
   if(!g3)return;SND.sfx('tap');
-  var ov=card('<h2>👀 要跟著看誰？</h2><div class="who-pick">'+FOLLOW.map(function(k){return '<button data-who="'+k+'">'+whoPic(k)+esc(whoName(k))+'</button>';}).join('')+'</div><p class="g-small">鏡頭會一直跟著他；拖曳可以繞著看，兩指拉近拉遠</p><div class="g-btns"><button class="g-btn ghost" data-close>取消</button></div>');
+  var ov=card('<h2>👀 要跟著看誰？</h2><div class="who-pick">'+FOLLOW.map(function(k){return '<button data-who="'+k+'">'+whoPic(k)+esc(whoName(k))+'</button>';}).join('')+'</div><p class="g-small">鏡頭會一直跟著他；拖曳可以繞著看，兩指拉近拉遠</p><div class="g-btns"><button class="g-btn" data-petw>🎀 寵物換裝</button><button class="g-btn ghost" data-close>取消</button></div>');
   ov.querySelectorAll('[data-who]').forEach(function(b){b.onclick=function(){closeSheet();startFollow(b.getAttribute('data-who'));};});
+  ov.querySelector('[data-petw]').onclick=function(){closeSheet();openPetWardrobe('cat');};
   ov.querySelector('[data-close]').onclick=closeSheet;
+}
+/* ── 寵物狀態欄＆3D 換裝衣櫃（長按寵物直接開啟，也能從跟隨列「🐾 狀態」或「跟著看 → 🎀 寵物換裝」開啟） ── */
+var PET_DOING={idle:'發呆中',stay:'乖乖等你',walk:'在花園散步中',pg:'在遊樂區逛逛 🎠',nap:'捲成一團打盹中 💤',petted:'被摸摸中超開心 💗',
+  act:{pet_tower:'在玩貓屋跳台 🧶',pet_pool:'在滑企鵝冰滑道戲水 💧',pet_tramp:'在跳小彈跳床 ✨',pet_seesaw:'在玩寵物翹翹板 ⚖️',pet_carousel:'在搭迷你旋轉木馬 🎠'},
+  goact:{pet_tower:'正跑去貓屋跳台 🧶',pet_pool:'正衝去冰滑道戲水 💧',pet_tramp:'正跑去小彈跳床 ✨',pet_seesaw:'正跑去寵物翹翹板 ⚖️',pet_carousel:'正跑去旋轉小木馬 🎠'}};
+function petDoingText(I){if(!I)return '散步中';var o=PET_DOING[I.d];if(typeof o==='object')return o[I.x]||'在遊樂區玩耍';return o||'散步中';}
+var PW={k:'cat',tab:'set'};
+var PET_LIST=['cat','pg','dg'];
+function openPetWardrobe(k,tab){
+  if(!g3||!Garden3D.petWardrobe)return;
+  if(k&&PET_LIST.indexOf(k)>=0)PW.k=k;
+  if(tab)PW.tab=tab;
+  var W=Garden3D.petWardrobe(),timer=null;
+  card('','pcardx');
+  sheet.paint=function(){
+    var k=PW.k,I=Garden3D.petInfo?Garden3D.petInfo(k):null;
+    var box=sheet.ov.querySelector('.g-card'),lk=Object.assign({hat:'none',neck:'none',back:'none'},(D.petLook||{})[k]||{});
+    var tile=function(attr,e,t,on){return '<button '+attr+(on?' class="on"':'')+'><i>'+GardenIcons.mark(e)+'</i><span>'+esc(t)+'</span></button>';};
+    var curSet=W.sets.filter(function(s){return s.hat===lk.hat&&s.neck===lk.neck&&s.back===lk.back;})[0];
+    var summary=curSet?curSet.name:[lk.hat!=='none'?(W.hats.filter(function(x){return x.id===lk.hat;})[0]||{}).name:'',lk.neck!=='none'?(W.necks.filter(function(x){return x.id===lk.neck;})[0]||{}).name:'',lk.back!=='none'?(W.backs.filter(function(x){return x.id===lk.back;})[0]||{}).name:''].filter(Boolean).join('・')||'原本的樣子';
+    var body='';
+    if(PW.tab==='do'){
+      var sec=function(t,items){items=items.filter(Boolean);return items.length?'<div class="ps-sec"><h5>'+t+'</h5><div class="ps-grid">'+items.join('')+'</div></div>':'';};
+      body=sec('日常動作',[
+          tile('data-petc="walk"','🐾','去散步'),
+          tile('data-petc="hop"','💗','開心跳跳'),
+          tile('data-petc="nap"','😪','打個盹'),
+          tile('data-petc="who:syue"','🧑','去找'+NAMES.syue),
+          tile('data-petc="who:ling"','👩','去找'+NAMES.ling)
+        ])+
+        (I&&I.pgOpen?sec('遊樂區設施（點了會自動切換並跑去玩）',[
+          tile('data-petc="act:pet_tower"','🧶','貓屋跳台'),
+          tile('data-petc="act:pet_pool"','💧','企鵝冰滑道'),
+          tile('data-petc="act:pet_tramp"','✨','小彈跳床'),
+          tile('data-petc="act:pet_seesaw"','⚖️','寵物翹翹板'),
+          tile('data-petc="act:pet_carousel"','🎠','旋轉小木馬')
+        ]):'');
+    }else if(PW.tab==='set'){
+      body='<div class="ps-grid g3c">'+tile('data-prand="1"','🔄','隨機混搭')+W.sets.map(function(s){return tile('data-pset="'+s.id+'"',s.e,s.name,!!(curSet&&curSet.id===s.id));}).join('')+'</div><p class="ps-note">一鍵換整套穿搭，也可以點上方分頁自由混搭頭飾、領飾和背飾（兩支手機同步顯示）</p>';
+    }else if(PW.tab==='hat'){
+      body='<div class="ps-grid g3c">'+W.hats.map(function(h){return tile('data-phat="'+h.id+'"',h.e,h.name,lk.hat===h.id);}).join('')+'</div>';
+    }else if(PW.tab==='neck'){
+      body='<div class="ps-grid g3c">'+W.necks.map(function(n){return tile('data-pneck="'+n.id+'"',n.e,n.name,lk.neck===n.id);}).join('')+'</div>';
+    }else{
+      body='<div class="ps-grid g3c">'+W.backs.map(function(b){return tile('data-pback="'+b.id+'"',b.e,b.name,lk.back===b.id);}).join('')+'</div><p class="ps-note">天使小翅膀與透明小蜂翅在散步和跳躍時會輕輕拍動，披風也會跟著微擺喔！</p>';
+    }
+    box.innerHTML='<div class="ps-who">'+PET_LIST.map(function(u){return '<button data-pwho="'+u+'"'+(u===k?' class="on"':'')+'><img src="'+G.petImg(u,'happy')+'" style="width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:3px" alt="">'+esc(whoName(u))+'</button>';}).join('')+'</div>'+
+      '<div class="ps-head"><span class="ps-av"><img src="'+G.petImg(k,'happy')+'" style="width:36px;height:36px;object-fit:contain" alt=""></span><div class="ps-hm"><h2>'+esc(whoName(k))+'<small>'+esc(summary)+'</small></h2><div class="ps-doing"><i></i>'+esc(petDoingText(I))+'</div></div>'+
+      '<div class="ps-qk"><button data-petc="stop">✋<span>停下來</span></button><button data-pfollow>👀<span>跟著看</span></button></div></div>'+
+      '<div class="ps-seg">'+[['do','🎯','做什麼'],['set','🌟','套裝'],['hat','🎩','頭飾'],['neck','🎀','領飾'],['back','🪶','背飾']].map(function(t){return '<button data-ptab="'+t[0]+'"'+(PW.tab===t[0]?' class="on"':'')+'><i>'+t[1]+'</i>'+t[2]+'</button>';}).join('')+'</div>'+
+      '<div class="ps-body">'+body+'</div>'+
+      '<div class="g-btns"><button class="g-btn ghost" data-close>關閉</button></div>';
+    function applyLook(next,msg){
+      SND.sfx('pop');write({petLook:obj(k,next)});paintPlots();Garden3D.hop(k);sheet.paint();if(msg)toast(msg);
+    }
+    box.querySelectorAll('[data-pwho]').forEach(function(b){b.onclick=function(){SND.sfx('tap');PW.k=b.getAttribute('data-pwho');if(g3&&following){Garden3D.follow(PW.k);following.k=PW.k;paintFollow();}sheet.paint();};});
+    box.querySelectorAll('[data-ptab]').forEach(function(b){b.onclick=function(){SND.sfx('tap');PW.tab=b.getAttribute('data-ptab');sheet.paint();};});
+    box.querySelectorAll('[data-petc]').forEach(function(b){b.onclick=function(){
+      var cmd=b.getAttribute('data-petc'),r=Garden3D.petCmd?Garden3D.petCmd(k,cmd):'fail',lab=b.querySelector('span');SND.sfx('tap');
+      if(r==='ok'){closeSheet();toast(cmd==='stop'?'✋ '+whoName(k)+'乖乖停下來看你了':'🐾 好～'+whoName(k)+(lab?'去'+lab.textContent:'')+'了');}
+      else if(r==='busy'){toast('那裡有別隻毛孩正在玩，等一下再去');sheet.paint();}
+      else{toast('現在沒辦法過去，換一個試試');sheet.paint();}
+    };});
+    box.querySelectorAll('[data-pset]').forEach(function(b){b.onclick=function(){var s=W.sets.filter(function(x){return x.id===b.getAttribute('data-pset');})[0];if(!s)return;applyLook({hat:s.hat,neck:s.neck,back:s.back},s.e+' '+whoName(k)+'換上「'+s.name+'」');};});
+    box.querySelectorAll('[data-phat]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-phat'),it=W.hats.filter(function(x){return x.id===id;})[0];applyLook({hat:id,neck:lk.neck,back:lk.back},id==='none'?'🙆 '+whoName(k)+'脫下頭飾了':(it?it.e:'🎩')+' '+whoName(k)+'戴上'+((it&&it.name)||''));};});
+    box.querySelectorAll('[data-pneck]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-pneck'),it=W.necks.filter(function(x){return x.id===id;})[0];applyLook({hat:lk.hat,neck:id,back:lk.back},id==='none'?'✨ '+whoName(k)+'脫下領飾了':(it?it.e:'🎀')+' '+whoName(k)+'戴上'+((it&&it.name)||''));};});
+    box.querySelectorAll('[data-pback]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-pback'),it=W.backs.filter(function(x){return x.id===id;})[0];applyLook({hat:lk.hat,neck:lk.neck,back:id},id==='none'?'☁️ '+whoName(k)+'脫下背飾了':(it?it.e:'🪽')+' '+whoName(k)+'背上'+((it&&it.name)||''));};});
+    var rb=box.querySelector('[data-prand]');if(rb)rb.onclick=function(){
+      var pick=function(arr){var a=arr.filter(function(x){return x.id!=='none';});return a[Math.floor(Math.random()*a.length)].id;};
+      applyLook({hat:pick(W.hats),neck:pick(W.necks),back:pick(W.backs)},'✨ 幫'+whoName(k)+'隨機搭了一套新造型！');
+    };
+    var fb=box.querySelector('[data-pfollow]');if(fb)fb.onclick=function(){closeSheet();startFollow(k);};
+    box.querySelector('[data-close]').onclick=closeSheet;
+  };
+  sheet.paint();
+  timer=setInterval(function(){if(!sheet||!sheet.ov||!document.body.contains(sheet.ov)||!sheet.ov.querySelector('.pcardx')){clearInterval(timer);return;}var I=Garden3D.petInfo&&Garden3D.petInfo(PW.k),el=sheet.ov.querySelector('.ps-doing');if(I&&el)el.innerHTML='<i></i>'+esc(petDoingText(I));},1000);
 }
 /* ── 人物狀態欄（長按學或綾）：現在在做什麼、停下來、叫他去做別的事、換衣服 ── */
 var DOING={idle:'發呆中',stay:'站著等你',walk:'散步中',ride:'騎車兜風中 🏍️',treehouse:'在樹屋上 🌳',water:'在照顧植物 💧',
@@ -3153,7 +3230,7 @@ function openQuick(h,pt){
     if(q==='water')water(id);else if(q==='catch')catchPest(id);else if(q==='harvest')harvest(id);else if(q==='move')startMove('plot',id);else if(q==='rot')startRotate('plant',id);else if(q==='dig')digUp(id);else if(q==='card')openPlant(id);
     else if(q==='sit'){var w=Garden3D.treeCall(id);if(w===null)toast('叫他們了，等一下就會過去 🧺');}else if(q==='tmove')startMove('tree',id);else if(q==='trot')startRotate('plant',id);else if(q==='bag')bagIn(id);else if(q==='mem')openMemory(id);};});
 }
-function onHold(h,pt){if(moving||shooting||rotating)return;if(h.kind==='person'){SND.sfx('tap');openPerson(h.k);return;}openQuick(h,pt);}
+function onHold(h,pt){if(moving||shooting||rotating)return;if(h.kind==='person'){SND.sfx('tap');openPerson(h.k);return;}if(h.kind==='pet'){SND.sfx('tap');openPetWardrobe(h.k);return;}openQuick(h,pt);}
 function startFollow(k){
   if(!g3||moving||rotating)return;
   if(!Garden3D.follow(k)){toast('找不到'+whoName(k)+'，等一下再試');return;}
@@ -3164,8 +3241,9 @@ function stopFollow(){if(!following)return;var f=following;following=null;Garden
 function paintFollow(){
   var bar=$('fbar');$('g3follow').classList.toggle('on',!!following);
   if(!following){bar.hidden=true;bar.innerHTML='';return;}
-  var i=FOLLOW.indexOf(following.k);
-  bar.innerHTML='<b>👀 '+whoPic(following.k).replace('class="ppl"','')+' '+esc(whoName(following.k))+'</b><button data-prev aria-label="上一個">‹</button><button data-next aria-label="下一個">›</button><button data-stop>停止</button>';bar.hidden=false;
+  var i=FOLLOW.indexOf(following.k),isPet=PET_LIST.indexOf(following.k)>=0;
+  bar.innerHTML='<b>👀 '+whoPic(following.k).replace('class="ppl"','')+' '+esc(whoName(following.k))+'</b><button data-dress>'+(isPet?'🎀 換裝':'👕 狀態')+'</button><button data-prev aria-label="上一個">‹</button><button data-next aria-label="下一個">›</button><button data-stop>停止</button>';bar.hidden=false;
+  bar.querySelector('[data-dress]').onclick=function(){SND.sfx('tap');if(isPet)openPetWardrobe(following.k);else openPerson(following.k);};
   bar.querySelector('[data-prev]').onclick=function(){startFollow(FOLLOW[(i+FOLLOW.length-1)%FOLLOW.length]);};
   bar.querySelector('[data-next]').onclick=function(){startFollow(FOLLOW[(i+1)%FOLLOW.length]);};
   bar.querySelector('[data-stop]').onclick=function(){SND.sfx('tap');stopFollow();};
@@ -3370,7 +3448,7 @@ function help(){
   card('<h2>🎮 遊戲操作</h2><div class="g-rules">'+
     '<h4>🖐️ 怎麼操作</h4><ul><li>拖曳轉一圈、兩指拉近拉遠；用「全螢幕」放大；按「視角」回到中間的花園，下面可以選要看哪個區域</li><li>點土種樹、點植物開卡片；打開「澆澆水」會顯示植物名稱與進度，點植物直接澆 1 滴（或抓蟲），下面還能按「💧 全部各澆 1 滴」一次幫全部植物澆水！</li><li>3D 花園左上角有植物長大（✨）、害蟲（🐛）或口渴（💧）提醒膠囊，點一下鏡頭會直接飛過去看</li><li>植物和森林的樹都可以「移植」，把花園排成你們喜歡的樣子</li><li>按「澆澆水」以後左下角的「🏷️ 區域名字」，可以幫中間的花園和每塊新土地取名字（會寫在木牌上）</li><li>按「澆澆水」以後，下面有「⛏️ 填土」和「🪏 翻土」：空的土可以填平，再翻到花園裡想要的地方（土的數量還是照等級）</li><li>右側工具列可以收合，按「展開」再打開；工具列裡有視角、澆澆水、裝飾、背包、拍照、跟著看</li><li>樹屋旁停著學的紅色街車和綾的小電動車：點它們可以叫兩個人一起去兜風（下雨、下雪不騎）</li><li>3D 花園右邊的「跟著看」：選學、綾或一隻寵物，鏡頭就一直跟著他（拖曳繞著看、兩指拉近）</li><li>裝飾、植物、森林的樹都可以轉方向：點它，按「🔄 轉方向」，在花園裡邊看邊按 ↺ ↻</li></ul>'+
     '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；有害蟲要先抓走才能澆水</li><li>花園天氣預設連動新北市即時天氣（點天氣格可換縣市、用目前定位或切換預設天氣），12/24～12/25 聖誕節強制下雪 ❄️；下雨、下雪那天所有植物都會自己長一點</li></ul>'+
-    '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋特別）、帽子（可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
+    '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋特別）、帽子（可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🎀 長按任一隻寵物（或點「跟著看 → 🎀 寵物換裝」／跟隨列上的「🎀 換裝」）打開毛孩 3D 衣櫃：可一鍵換整套穿搭（童話小王子、草莓甜點裝、嗡嗡小蜜蜂、航海小水手、荒野小牛仔、天使雲朵裝、小小園丁裝、星空魔法師）或自由混搭頭飾、領飾與披風／翅膀／小書包！</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
     '<h4>🎠 遊樂區與毛孩樂園（直接開放・點設施就能叫人或毛孩來玩）</h4><ul><li>遊樂區有童話溜滑梯、雙人盪鞦韆（下雨、下雪天溜滑梯換成紅瓦涼亭喝咖啡吃甜點），晚上還會亮起暖色串燈</li><li>毛孩遊樂設施兩組輪流呈現：專屬玩耍組（原木貓跳台＆毛線球、企鵝冰滑道戲水池、木框小彈跳床）與毛孩同樂組（繪本風寵物翹翹板、迷你旋轉小木馬），點入口的彩虹風車柱或視角列的「換毛孩設施」就能馬上切換</li><li>主島保留傍晚長椅看富士山夕陽、晚上營火烤棉花糖（雨夜搭天幕），以及樹屋旁的單人鞦韆</li></ul>'+
     '<h4>🔥 連續紀錄・🏅 成就・📸 拍照</h4><ul><li>兩個人同一天都有澆水或回答問題，連續紀錄就多一天（最上面的 🔥）</li><li>下面的 🏅 成就：達成後每個人各領一次獎勵水滴，有的還會解鎖限定裝飾</li><li>3D 花園右邊的「拍照」：按鈕和名字會收起來，選好角度按快門，可以存到手機或放進兩個人的相簿</li><li>今日問題下面的「✍️ 我來出題」：自己寫題目排進之後的今日問題</li></ul>'+
     '<h4>🎀 裝飾・📮 信箱・🎉 紀念日</h4><ul><li>升級解鎖裝飾（3D 花園工具列的「裝飾」）：盆栽、路燈、柵欄、蘑菇燈、花拱門、花圃、名字木牌、風車、長椅、小花車、稻草人、石板路、愛心氣球、鳥屋、南瓜燈、野餐墊、燈串、噴水池、風鈴、吊床、雙人鞦韆椅、小池塘、蜂箱、帳篷、狗屋、鳥浴盆、石燈籠、日晷、陽傘野餐桌、小鋼琴；學和綾會去坐長椅、躺吊床、坐鞦韆椅和野餐桌</li><li>成就限定裝飾：幸福鐘、許願井、望遠鏡（晚上點它看流星）、熱氣球、雪人、愛心拍照框、天燈、彩虹拱門</li><li>📮 寫信給對方，對方一打開班表或花園就會看到</li><li>紀念日（交往、結婚、生日、在一起每 100 天）花園會布置，每個人多 '+SPECIAL+' 滴水</li><li>節日也會布置：聖誕節（點聖誕樹拆禮物）、跨年、過年、情人節、七夕、中秋、萬聖節</li></ul>'+
