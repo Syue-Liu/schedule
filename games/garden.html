@@ -17,7 +17,7 @@
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<link rel="modulepreload" href="./garden-actors.js?v=hair6">
+<link rel="modulepreload" href="./garden-actors.js?v=hair7">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
@@ -629,10 +629,10 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="sound.js?v=piano-20261116"></script>
 <script src="game.js?v=garden-20261102"></script>
 <script src="vs.js?v=mail-20261108"></script>
-<script src="garden-icon-art.js?v=20261121"></script>
+<script src="garden-icon-art.js?v=20261221b"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=canopy-20261216"></script>
-<script src="garden3d.js?v=pet-status-20261221"></script>
+<script src="garden3d.js?v=clay-hairs-20261221b"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -3156,8 +3156,8 @@ function doingText(I){var d=I.d,o=DOING[d];if(d==='land')return '在'+areaName(I
 var PACTS={slide:['🛝','溜滑梯'],swing:['🎠','盪鞦韆'],bench:['🌇','坐長椅'],fire:['🔥','烤棉花糖'],cafe:['☕','去涼亭'],tswing:['🌳','樹屋鞦韆']};
 var PRES={ok:'',busy:'那裡有人在用，等一下再去',tree:'在樹屋上，先下來囉，等一下再叫他',ride:'正在騎車兜風，回來再叫他',fail:'現在沒辦法過去，換一個試試',none:'',sent:''};
 var CLO_S=[['spring','🌸 春'],['summer','☀️ 夏'],['autumn','🍁 秋'],['winter','❄️ 冬'],['special','💝 特別']];
-var HAIRN={syue:{default:['hair-short','蓬鬆短髮'],classic:['hair-short','清爽短髮'],side:['hair-side','旁分'],curly:['hair-curly','捲捲頭'],spiky:['hair-spiky','刺刺頭'],brown:['hair-brown','咖啡色短髮'],mid:['hair-mid','中長髮']},
-  ling:{default:['hair-wave','栗色長捲髮'],classic:['hair-wave','及肩捲髮'],pony:['hair-pony','馬尾'],bun:['🍡','丸子頭'],long:['hair-long','長直髮'],twin:['hair-twin','雙馬尾'],bob:['hair-bob','鮑伯頭']}};
+var HAIRN={syue:{default:['hair-short','蓬鬆短髮'],brown:['hair-brown','咖啡色短髮'],comma:['hair-comma','逗號瀏海'],parted:['hair-parted','韓系中分'],wolf:['hair-wolf','柔和狼尾'],fluffy:['hair-fluffy','日系微捲'],classic:['hair-short','清爽短髮'],side:['hair-side','旁分'],curly:['hair-curly','捲捲頭'],spiky:['hair-spiky','刺刺頭'],mid:['hair-mid','中長髮']},
+  ling:{default:['hair-wave','栗色長捲髮'],halfup:['hair-halfup','溫柔公主頭'],highpony:['hair-highpony','活力高馬尾'],doublebun:['hair-doublebun','雙丸子頭'],braid:['hair-braid','側邊編髮'],shortbob:['hair-shortbob','日系短鮑伯'],classic:['hair-wave','及肩捲髮'],pony:['hair-pony','馬尾'],bun:['🍡','丸子頭'],long:['hair-long','長直髮'],twin:['hair-twin','雙馬尾'],bob:['hair-bob','鮑伯頭']}};
 var HATN={bucket:['hat-bucket','漁夫帽'],beanie:['🧶','毛帽'],cap:['🧢','棒球帽'],straw:['👒','草帽'],beret:['hat-beret','貝雷帽'],tophat:['🎩','紳士帽'],bow:['🎀','蝴蝶結'],flower:['hat-flower','花圈'],crown:['👑','小皇冠'],cat:['🐱','貓耳'],bunny:['🐰','兔耳']};
 var FACEN={auto:['✨','自動'],smile:['😊','微笑'],laugh:['😆','大笑'],shy:['☺️','害羞'],surprise:['😮','驚訝'],wink:['😉','眨眼'],love:['😍','愛心眼'],sleepy:['😪','想睡'],pout:['😤','嘟嘴']};
 var PS={k:'syue',tab:'do',clo:''};

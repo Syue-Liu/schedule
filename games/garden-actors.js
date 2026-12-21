@@ -131,6 +131,8 @@ function bind(p, model, expressions, domeHats) {
     // cowlick and nape on the skinned head, even on a delayed model load.
     const brown = p.k === 'syue' && p.hair === 'brown';
     const sculpted = p.hair === 'default' || brown;
+    const clay = !!(p.hairs[p.hair] && p.hairs[p.hair].userData && p.hairs[p.hair].userData.clay);
+    const full = sculpted || clay;
     p.hairs[p.hair].visible = !sculpted;
     show(hair, sculpted);
     for (const { mat, initial, tinted } of syueHair) {
@@ -138,15 +140,15 @@ function bind(p, model, expressions, domeHats) {
       mat.emissive.copy(mat.color);
     }
     for (const { group, width, lift, scale, y } of hatFits) {
-      if (sculpted) group.scale.set(width, scale.y, width);
+      if (full) group.scale.set(width, scale.y, width);
       else group.scale.copy(scale);
-      group.position.y = y + (sculpted ? lift : 0);
+      group.position.y = y + (full ? lift : 0);
     }
     const covered = !p.peek && (domeHats[p.hatSel] || p.acc.beanie.visible ||
       p.acc.cap.visible || p.parts.some(part => part.m.visible));
     show(clip, sculpted && !covered);
     // Tuck bulky alternate hairstyles under a fitted hat.
-    if (!sculpted) p.hairs[p.hair].scale.setScalar(covered ? .9 : 1);
+    if (!sculpted) p.hairs[p.hair].scale.setScalar(covered ? (clay ? .95 : .9) : 1);
   }
 
   function expression() {

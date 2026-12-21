@@ -4594,7 +4594,142 @@ var Garden3D=(function(){
   function hop(k){var list=k?pets.filter(function(p){return p.k===k;}):[pets[Math.floor(Math.random()*pets.length)]];list.forEach(function(p){if(p&&p.hop<=0){p.nap=0;p.napT=0;p.hop=.5;p.happyT=1.1;}});}
 
   /* ── 學和綾：Q 版人物，在小島上散步；偶爾走去摸摸寵物、或跟對方打招呼 ── */
-  /* ── 髮型：學、綾各六種（default＝原本的）；兩支手機一樣（存在 garden.html 的 look） ── */
+  /* ── 髮型：新版立體黏土風（參考 garden-characters.glb 漸細髮束＋霧面黏土材質）＋經典髮型 ── */
+  var clayMats={},CS=1/1.94;
+  function clayM(c,rough,metal){
+    var r=rough==null?.8:rough,mt=metal||0,k=c+'_'+r+'_'+mt;
+    if(!clayMats[k]){var col=new T.Color(c);clayMats[k]=new T.MeshStandardMaterial({color:col,roughness:r,metalness:mt,emissive:col.clone(),emissiveIntensity:.23});}
+    return clayMats[k];
+  }
+  function b2h(bx,by,bz){return new T.Vector3(bx*.928*CS,(1.795+(bz-1.795)*.96-2.31)*CS,-by*.952*CS);}
+  function b2n(nx,ny,nz){return new T.Vector3(nx*.928,nz*.96,-ny*.952);}
+  function clayGeo(verts,idx,mat){
+    var g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    var m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m;
+  }
+  function clayCap(h,mat,girl,opt){
+    opt=opt||{};
+    var R=opt.rings||18,S=opt.segs||40,rx=opt.rx||.614,ry=opt.ry||.548,rz=opt.rz||.609;
+    var backEnd=opt.backEnd||2.25,frontCut=opt.frontCut==null?1.19:opt.frontCut;
+    var verts=[],idx=[];
+    for(var i=0;i<=R;i++){
+      for(var j=0;j<S;j++){
+        var ang=j/S*Math.PI*2,front=Math.max(0,-Math.sin(ang));
+        var end=backEnd-frontCut*Math.pow(Math.min(1,front*1.28),2);
+        if(!girl)end-=.24*Math.pow(Math.cos(ang),4);
+        var th=.002+(i/R)*end;
+        var v=b2h(rx*Math.sin(th)*Math.cos(ang),ry*Math.sin(th)*Math.sin(ang)+.035,2.34+rz*Math.cos(th));
+        verts.push(v.x,v.y,v.z);
+        if(i>0){
+          var a=(i-1)*S+j,b=(i-1)*S+(j+1)%S;
+          idx.push(a,a+S,b+S, a,b+S,b);
+        }
+      }
+    }
+    var m=clayGeo(verts,idx,mat);h.add(m);return m;
+  }
+  function clayLock(h,pts,width,depth,mat,normal,steps,taperPow){
+    var cv=new T.CatmullRomCurve3(pts.map(function(p){return new T.Vector3(p[0],p[1],p[2]);}),false,'catmullrom',.5);
+    var N=steps||16,R=10,spts=cv.getPoints(N),tp=taperPow||.61;
+    var refN=normal?new T.Vector3(normal[0],normal[1],normal[2]):new T.Vector3(0,1,0);
+    if(refN.lengthSq()<1e-6)refN.set(0,1,0);else refN.normalize();
+    var verts=[],idx=[],prevU=null;
+    for(var i=0;i<=N;i++){
+      var p=spts[i],t=i/N;
+      var tan=new T.Vector3().subVectors(spts[Math.min(i+1,N)],spts[Math.max(0,i-1)]);
+      if(tan.lengthSq()<1e-8)tan.set(0,0,-1);else tan.normalize();
+      var u=new T.Vector3().crossVectors(tan,refN);
+      if(u.lengthSq()<1e-5){
+        var fb=Math.abs(tan.z)<.9?new T.Vector3(0,0,1):new T.Vector3(1,0,0);
+        u.crossVectors(tan,fb);
+      }
+      u.normalize();
+      if(prevU&&u.dot(prevU)<0)u.negate();
+      prevU=u.clone();
+      var w=new T.Vector3().crossVectors(tan,u).normalize();
+      var taper=Math.max(.014,Math.pow(Math.sin(Math.PI*t),tp));
+      var wt=width*taper,dt=depth*taper;
+      for(var j=0;j<R;j++){
+        var a=j/R*Math.PI*2,ca=Math.cos(a)*wt,sa=Math.sin(a)*dt;
+        var v=b2h(p.x+u.x*ca+w.x*sa,p.y+u.y*ca+w.y*sa,p.z+u.z*ca+w.z*sa);
+        verts.push(v.x,v.y,v.z);
+      }
+      if(i>0){
+        for(var j2=0;j2<R;j2++){
+          var a0=(i-1)*R+j2,b0=(i-1)*R+(j2+1)%R;
+          idx.push(a0,b0,b0+R, a0,b0+R,a0+R);
+        }
+      }
+    }
+    for(var c0=1;c0<R-1;c0++)idx.push(0,c0+1,c0);
+    var base=N*R;
+    for(var c1=1;c1<R-1;c1++)idx.push(base,base+c1,base+c1+1);
+    var m=clayGeo(verts,idx,mat);h.add(m);return m;
+  }
+  function clayTube(h,pts,rad,mat,steps){
+    var cv=new T.CatmullRomCurve3(pts.map(function(p){return b2h(p[0],p[1],p[2]);}),false,'catmullrom',.5);
+    var m=new T.Mesh(new T.TubeGeometry(cv,steps||14,rad*.94*CS,8,false),mat);
+    m.castShadow=true;m.receiveShadow=true;h.add(m);return m;
+  }
+  function clayEll(h,pos,rad,mat,rx,ry,rz){
+    var p=b2h(pos[0],pos[1],pos[2]);
+    var m=new T.Mesh(new T.SphereGeometry(1,14,10),mat);
+    m.position.copy(p);
+    m.scale.set(rad[0]*.928*CS,rad[2]*.96*CS,rad[1]*.952*CS);
+    if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
+    m.castShadow=true;m.receiveShadow=true;h.add(m);return m;
+  }
+  function clayBow(h,pos,col,col2,sc,angY){
+    sc=sc||1;var m1=clayM(col,.76),m2=clayM(col2||col,.78);
+    var cx=pos[0],cy=pos[1],cz=pos[2],ca=Math.cos(angY||0),sa=Math.sin(angY||0);
+    function pt(lx,ly,lz){return [cx+lx*ca-ly*sa,cy+lx*sa+ly*ca,cz+lz];}
+    clayEll(h,pt(0,.02*sc,0),[.065*sc,.052*sc,.056*sc],m2);
+    [-1,1].forEach(function(s){
+      clayLock(h,[pt(0,.01*sc,.01*sc),pt(s*.13*sc,.05*sc,.085*sc),pt(s*.25*sc,.03*sc,.01*sc),pt(s*.17*sc,.02*sc,-.075*sc),pt(0,.01*sc,-.01*sc)],.072*sc,.038*sc,m1,[0,1,0],14,.48);
+      clayLock(h,[pt(s*.03*sc,.02*sc,-.02*sc),pt(s*.11*sc,.06*sc,-.18*sc),pt(s*.16*sc,.09*sc,-.35*sc),pt(s*.19*sc,.10*sc,-.47*sc)],.052*sc,.024*sc,m1,[0,1,0],12,.45);
+    });
+  }
+  function clayDaisy(h,pos,sc,nrm){
+    sc=sc||1;var pm=clayM('#FFF9E6',.85),cm=clayM('#F7B746',.7);
+    var n=new T.Vector3(nrm?nrm[0]:0,nrm?nrm[1]:-1,nrm?nrm[2]:0).normalize();
+    var up=Math.abs(n.z)<.9?new T.Vector3(0,0,1):new T.Vector3(1,0,0);
+    var u=new T.Vector3().crossVectors(up,n).normalize(),v=new T.Vector3().crossVectors(n,u).normalize();
+    for(var i=0;i<7;i++){
+      var a=i/7*Math.PI*2,ox=Math.cos(a)*.06*sc,oy=Math.sin(a)*.06*sc;
+      var pp=[pos[0]+u.x*ox+v.x*oy,pos[1]+u.y*ox+v.y*oy,pos[2]+u.z*ox+v.z*oy];
+      clayEll(h,pp,[.034*sc,.034*sc,.034*sc],pm);
+    }
+    clayEll(h,[pos[0]+n.x*.022*sc,pos[1]+n.y*.022*sc,pos[2]+n.z*.022*sc],[.036*sc,.036*sc,.036*sc],cm);
+  }
+  function clayBoyBack(h,base,light,napeZ,flare){
+    napeZ=napeZ||2.03;flare=flare||0;
+    for(var i=0;i<11;i++){
+      var ang=-.16+i*(Math.PI+.32)/10,ca=Math.cos(ang),sa=Math.sin(ang);
+      var st=function(r,z,tw){tw=tw||0;return [ca*r-sa*tw,.032+.91*r*sa+ca*tw,z];};
+      var wv=.038*Math.cos(i*2.1);
+      var pts=[st(.065,2.93),st(.36,2.855,.022),st(.565,2.635,-.02),st(.56,2.34,.06+wv),st(.51+flare*.5,2.16+wv,-.018),st(.445+flare,napeZ+wv,-.065)];
+      clayLock(h,pts,.168,.11,base,[ca,sa,0],14);
+      if(i===1||i===5||i===9){
+        var acc=[st(.42,2.81,-.06),st(.585,2.66,-.04),st(.635,2.48,.03),st(.61,2.34,.10)];
+        clayLock(h,acc,.04,.026,light,[ca,sa,0],10);
+      }
+    }
+  }
+  function clayGirlBangs(h,base,light,partX){
+    partX=partX==null?.05:partX;
+    var bs=[
+      [[[partX,-.18,2.91],[-.18,-.375,2.83],[-.36,-.43,2.625],[-.525,-.34,2.445],[-.605,-.23,2.40]],.135,.078],
+      [[[partX,-.195,2.91],[partX-.12,-.395,2.805],[partX-.17,-.505,2.625],[partX-.11,-.502,2.465]],.078,.048],
+      [[[partX,-.195,2.91],[partX+.09,-.415,2.79],[partX+.22,-.505,2.605],[partX+.36,-.42,2.445],[partX+.50,-.31,2.365]],.138,.08],
+      [[[.17,-.34,2.815],[.33,-.405,2.70],[.46,-.33,2.595],[.54,-.235,2.41]],.112,.064],
+      [[[partX+.02,-.24,2.865],[partX-.02,-.435,2.695],[partX+.03,-.502,2.548],[partX+.12,-.502,2.498]],.046,.034],
+      [[[-.18,-.395,2.79],[-.29,-.462,2.648],[-.365,-.415,2.525],[-.45,-.345,2.485]],.046,.032]
+    ];
+    bs.forEach(function(b,i){clayLock(h,b[0],b[1],b[2],(i===1||i===4)?light:base,[0,1,0],14);});
+  }
   function hBall(h,c,r,x,y,z,sx,sy,sz){var m=mesh(ball(r,2),c,x,y,z);m.scale.set(sx||1,sy||1,sz||1);h.add(m);return m;}
   function syueBase(h,c,c2,bangs){h.add(hairCap(c,.42));var crown=mesh(ball(.21,2),c2,-.065,.19,-.04);crown.scale.set(1.1,.5,1);h.add(crown);
     if(bangs!==false)[-.13,-.04,.05,.13].forEach(function(x,i){var t=mesh(ball(.07,2),c,x,.19-(i%2)*.025,.215);t.scale.set(1.15,.62,.8);t.rotation.z=x*1.4;h.add(t);});
@@ -4603,15 +4738,280 @@ var Garden3D=(function(){
   var HAIRS={
     syue:{
       default:function(h){syueBase(h,'#2E2A2A','#403735');},
+      brown:function(h){syueBase(h,'#6B4A3A','#7A5544');},
+      comma:function(h){
+        h.userData.clay=true;
+        var base=clayM('#482E26',.8),light=clayM('#5F3E30',.78);
+        clayCap(h,base,false,{rx:.598,ry:.535,rz:.594});
+        clayBoyBack(h,base,light,2.04);
+        // 6:4 韓系逗號瀏海：左弧大彎向內勾、右弧清爽外撥
+        clayLock(h,[[.14,-.25,2.915],[-.08,-.46,2.86],[-.29,-.53,2.71],[-.35,-.52,2.54],[-.22,-.525,2.455]],.152,.09,base,[0,1,0],16);
+        clayLock(h,[[.10,-.29,2.89],[-.11,-.50,2.80],[-.28,-.56,2.65],[-.31,-.55,2.52],[-.20,-.54,2.46]],.068,.048,light,[0,1,0],14);
+        clayLock(h,[[.06,-.20,2.91],[-.24,-.40,2.82],[-.47,-.40,2.64],[-.56,-.30,2.44],[-.53,-.22,2.24]],.145,.084,base,[0,1,0],15);
+        clayLock(h,[[.14,-.26,2.91],[.33,-.44,2.81],[.48,-.43,2.63],[.55,-.31,2.43],[.53,-.22,2.23]],.142,.084,base,[0,1,0],15);
+        clayLock(h,[[.16,-.32,2.87],[.26,-.50,2.73],[.29,-.54,2.58],[.21,-.535,2.47]],.066,.046,light,[0,1,0],14);
+        clayLock(h,[[.24,-.22,2.87],[.47,-.33,2.72],[.57,-.24,2.52],[.58,-.13,2.30]],.115,.072,base,[0,1,0],13);
+        clayLock(h,[[.10,-.11,2.87],[.13,-.20,3.04],[.03,-.21,3.11],[-.09,-.16,3.08],[-.17,-.12,3.02]],.038,.03,base,[0,1,0],12);
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.50,-.20,2.54],[s*.54,-.21,2.35],[s*.50,-.18,2.17]],.076,.062,base,[0,1,0],10);
+          clayLock(h,[[.03,-.06,2.87],[s*.22,-.22,2.95],[s*.40,-.19,2.86],[s*.53,-.10,2.86]],.095,.072,light,[0,1,0],12);
+        });
+      },
+      parted:function(h){
+        h.userData.clay=true;
+        var base=clayM('#6E4C3B',.8),light=clayM('#805B47',.78);
+        clayCap(h,base,false,{rx:.598,ry:.535,rz:.594});
+        clayBoyBack(h,base,light,2.03);
+        // 韓系氣質中分：自然微拱 S 弧幕簾瀏海（頭頂平滑服貼）
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.02,-.24,2.91],[s*.18,-.47,2.84],[s*.38,-.51,2.67],[s*.51,-.38,2.44],[s*.53,-.25,2.20]],.154,.092,base,[0,1,0],16);
+          clayLock(h,[[s*.04,-.30,2.88],[s*.17,-.51,2.75],[s*.30,-.525,2.58],[s*.38,-.44,2.44]],.06,.042,light,[0,1,0],14);
+          clayLock(h,[[s*.12,-.16,2.90],[s*.42,-.31,2.77],[s*.57,-.23,2.54],[s*.56,-.10,2.24]],.134,.082,base,[0,1,0],14);
+          clayLock(h,[[s*.49,-.19,2.52],[s*.53,-.20,2.33],[s*.48,-.17,2.15]],.074,.06,base,[0,1,0],10);
+        });
+      },
+      wolf:function(h){
+        h.userData.clay=true;
+        var base=clayM('#3B2B25',.8),light=clayM('#4F3A31',.78);
+        clayCap(h,base,false,{rx:.598,ry:.535,rz:.594,backEnd:2.38});
+        // 上層蓬鬆層次短髮（單一主色融合、細束微光澤避免條紋感）
+        clayBoyBack(h,base,light,2.14,.02);
+        // 下層外翹柔和狼尾髮尾（從耳後延伸到後頸，自然輕微外翻）
+        for(var i=0;i<9;i++){
+          var ang=.08+i*(Math.PI-.16)/8,ca=Math.cos(ang),sa=Math.sin(ang);
+          var flip=.05*Math.cos(i*1.7),tipZ=1.79+.06*(i%2);
+          var pts=[
+            [ca*.53,.04+sa*.49,2.38],
+            [ca*.56,.08+sa*.53,2.14],
+            [ca*.55+flip,.14+sa*.54,1.94],
+            [ca*.60+flip*1.2,.20+sa*.59,tipZ]
+          ];
+          clayLock(h,pts,.122,.078,base,[ca,sa,0],14);
+          if(i===2||i===6){
+            clayLock(h,[[ca*.58,.09+sa*.55,2.20],[ca*.58+flip,.16+sa*.57,1.96],[ca*.62+flip*1.2,.22+sa*.61,tipZ+.03]],.038,.026,light,[ca,sa,0],10);
+          }
+        }
+        // 空氣微碎瀏海＋臉側羽毛鬢角
+        [
+          [[[.06,-.22,2.91],[-.16,-.44,2.85],[-.36,-.49,2.70],[-.53,-.36,2.52]],.145,.082,base],
+          [[[.04,-.30,2.90],[-.08,-.50,2.75],[-.18,-.55,2.57],[-.12,-.52,2.45]],.092,.064,light],
+          [[[.05,-.28,2.90],[.14,-.49,2.76],[.18,-.55,2.57],[.09,-.52,2.45]],.095,.066,base],
+          [[[.08,-.23,2.91],[.29,-.42,2.82],[.45,-.45,2.64],[.54,-.32,2.44]],.14,.082,base],
+          [[[-.05,-.38,2.86],[-.22,-.53,2.71],[-.33,-.50,2.55]],.05,.034,light],
+          [[[.16,-.38,2.85],[.33,-.51,2.69],[.44,-.43,2.54]],.05,.034,light]
+        ].forEach(function(b){clayLock(h,b[0],b[1],b[2],b[3],[0,1,0],14);});
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.49,-.22,2.58],[s*.55,-.24,2.34],[s*.51,-.20,2.08],[s*.45,-.16,1.94]],.086,.062,base,[0,1,0],12);
+          clayLock(h,[[.02,-.06,2.88],[s*.21,-.18,2.97],[s*.38,-.14,2.90],[s*.50,-.05,2.91]],.084,.062,light,[0,1,0],11);
+        });
+      },
+      fluffy:function(h){
+        h.userData.clay=true;
+        var base=clayM('#7D573F',.8),light=clayM('#8F664B',.78);
+        // 內縮頭殼避免與立體微捲髮束共面閃爍
+        clayCap(h,base,false,{rx:.586,ry:.524,rz:.585});
+        // 日系空氣微捲：飽滿外擴 S 彎黏土捲束＋零穿插細亮面
+        for(var i=0;i<13;i++){
+          var ang=-.18+i*(Math.PI+.36)/12,ca=Math.cos(ang),sa=Math.sin(ang);
+          var st=function(r,z,tw){return [ca*r-sa*tw,.03+r*.92*sa+ca*tw,z];};
+          var dir=(i%2?1:-1);
+          var pts=[
+            st(.06,2.93,0),
+            st(.38,2.88,dir*.045),
+            st(.615,2.67,-dir*.055),
+            st(.625,2.38,dir*.07),
+            st(.56,2.17,-dir*.045),
+            st(.47,2.03,dir*.03)
+          ];
+          clayLock(h,pts,.172,.12,base,[ca,sa,0],15);
+          if(i===1||i===4||i===8||i===11){
+            var hi=[st(.43,2.84,-dir*.03),st(.65,2.62,dir*.04),st(.66,2.36,-dir*.04),st(.60,2.18,dir*.02)];
+            clayLock(h,hi,.042,.028,light,[ca,sa,0],11);
+          }
+        }
+        // 蓬鬆捲捲空氣瀏海（髮根深埋入頭頂無縫銜接）
+        [
+          [[[.06,-.16,2.92],[-.12,-.42,2.85],[-.31,-.51,2.69],[-.24,-.51,2.53],[-.37,-.44,2.45]],.135,.092,base],
+          [[[.02,-.20,2.91],[.10,-.48,2.78],[-.03,-.54,2.61],[.06,-.52,2.47]],.112,.08,light],
+          [[[.08,-.17,2.92],[.27,-.42,2.83],[.42,-.48,2.66],[.35,-.47,2.52],[.46,-.38,2.44]],.135,.092,base],
+          [[[-.18,-.26,2.86],[-.44,-.38,2.67],[-.56,-.31,2.47],[-.49,-.25,2.30],[-.53,-.19,2.16]],.118,.084,base],
+          [[[.18,-.26,2.86],[.45,-.38,2.67],[.57,-.30,2.47],[.50,-.25,2.30],[.54,-.19,2.16]],.118,.084,base],
+          [[[-.06,-.10,2.91],[-.24,-.29,2.96],[-.40,-.23,2.85]],.074,.056,light],
+          [[[.08,-.10,2.91],[.26,-.28,2.96],[.41,-.22,2.84]],.074,.056,light]
+        ].forEach(function(b){clayLock(h,b[0],b[1],b[2],b[3],[0,1,0],14);});
+      },
       side:function(h){syueBase(h,'#2E2A2A','#403735',false);[[-.16,.2],[-.07,.215],[.02,.205],[.1,.17],[.17,.12]].forEach(function(q,i){var t=hBall(h,'#2E2A2A',.072,q[0],q[1],.2,1.35,.6,.8);t.rotation.z=-.45;});},
       curly:function(h){syueBase(h,'#3A2E2B','#4A3A35',false);for(var i=0;i<30;i++){var u=i*2.39996,v=Math.acos(1-(i+.5)/30*1.15);var x=Math.sin(v)*Math.cos(u)*.3,y=Math.cos(v)*.3+.02,z=Math.sin(v)*Math.sin(u)*.3;if(y<.02||(z>.16&&y<.14))continue;hBall(h,i%3?'#3A2E2B':'#4A3A35',.075,x,y,z);}},
       spiky:function(h){syueBase(h,'#2E2A2A','#403735');[[0,1,0],[.5,.85,.2],[-.5,.85,.2],[.3,.9,-.4],[-.3,.9,-.4],[0,.8,.5],[0,.7,-.65]].forEach(function(d){var n=new T.Vector3(d[0],d[1],d[2]).normalize(),c0=mesh(cone(.065,.17,6),'#2E2A2A',n.x*.27,n.y*.27+.02,n.z*.27);c0.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);h.add(c0);});},
-      brown:function(h){syueBase(h,'#6B4A3A','#7A5544');},
       mid:function(h){syueBase(h,'#2E2A2A','#403735');hBall(h,'#2E2A2A',.21,0,-.16,-.12,1.15,1.15,.75);[-1,1].forEach(function(sd){hBall(h,'#2E2A2A',.08,sd*.25,-.1,.02,.6,1.5,.8);});}},
     ling:{
       default:function(h){lingBase(h,'#6B4A3A','#795343');hBall(h,'#6B4A3A',.22,0,-.16,-.14,1.15,1.25,.7);
         [-.25,.25].forEach(function(x){hBall(h,'#6B4A3A',.1,x,-.12,.02,.7,1.5,.8);hBall(h,'#795343',.06,x*1.05,-.27,.05,1,.8,.9);});
         [-.16,0,.16].forEach(function(x){hBall(h,'#795343',.075,x,-.38,-.15,1,.75,.8);});},
+      halfup:function(h){
+        h.userData.clay=true;
+        var base=clayM('#854D33',.8),light=clayM('#9C6142',.78);
+        clayCap(h,base,true);
+        clayGirlBangs(h,base,light,.05);
+        // 兩側收攏扭轉髮束往後集中於蝴蝶結處
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.46,-.24,2.62],[s*.61,-.04,2.52],[s*.55,.26,2.46],[s*.28,.51,2.42],[0,.57,2.40]],.115,.075,base,[s,.4,0],16);
+          clayLock(h,[[s*.48,-.19,2.64],[s*.63,.02,2.56],[s*.53,.31,2.49],[s*.25,.54,2.44],[0,.58,2.41]],.05,.036,light,[s,.5,0],14);
+          // 臉側柔美觸角捲
+          clayLock(h,[[s*.43,-.28,2.66],[s*.53,-.25,2.39],[s*.52,-.26,2.14],[s*.43,-.23,1.90],[s*.35,-.25,1.72]],.074,.056,light,[0,1,0],16);
+        });
+        // 後方立體霧面玫瑰絨蝴蝶結
+        clayBow(h,[0,.58,2.40],'#E88B97','#D66F7E',1.02,0);
+        // 下層溫柔波浪披肩長髮（安全閃開身體背部）
+        for(var i=0;i<11;i++){
+          var a=.04+i*(Math.PI-.08)/10,cx=Math.cos(a),cy=Math.sin(a),x=1-i/5;
+          var wv=.035*Math.sin(i*1.6),endZ=1.38+.14*x*x+.04*Math.cos(i*2.2);
+          var pts=[
+            [cx*.42,.18+cy*.34,2.42],
+            [cx*.56,.20+cy*.38,2.15],
+            [.42*x+cx*.16+wv,.30+cy*.24,1.88],
+            [.48*x+cx*.08-wv,.36+cy*.18,1.62],
+            [.43*x+wv,.40+cy*.15,endZ]
+          ];
+          clayLock(h,pts,.148,.095,i%3===1?light:base,[cx,.55+.5*cy,0],18);
+        }
+      },
+      highpony:function(h){
+        h.userData.clay=true;
+        var base=clayM('#6F412C',.8),light=clayM('#89543B',.78);
+        clayCap(h,base,true,{backEnd:2.08});
+        clayGirlBangs(h,base,light,.04);
+        // 往高馬尾處收攏的立體髮絲紋理
+        for(var k=0;k<8;k++){
+          var a=-.15+k*(Math.PI+.30)/7,ca=Math.cos(a),sa=Math.sin(a);
+          clayLock(h,[[ca*.56,.04+sa*.50,2.24],[ca*.46,.18+sa*.44,2.52],[ca*.18,.38+sa*.14,2.71],[0,.46,2.75]],.085,.052,k%3===1?light:base,[ca,sa,0],12);
+        }
+        // 臉側甜美小捲鬚
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.44,-.27,2.62],[s*.53,-.25,2.36],[s*.50,-.24,2.12],[s*.41,-.21,1.94]],.068,.052,light,[0,1,0],14);
+        });
+        // 奶油黃皺褶大腸髮圈（8 顆立體澎澎波紋）
+        var sc1=clayM('#F6D27A',.78),sc2=clayM('#E9BC58',.78);
+        for(var s0=0;s0<8;s0++){
+          var sa0=s0/8*Math.PI*2;
+          clayEll(h,[Math.cos(sa0)*.11,.50+Math.sin(sa0)*.05,2.75+Math.sin(sa0)*.095],[.072,.065,.072],s0%2?sc1:sc2);
+        }
+        // 高馬尾：7 束大弧度彈跳漸細波浪，從髮圈往上拱再自然垂墜
+        var tails=[
+          [0,0,1.66,.155,.102,base],
+          [-.18,.04,1.76,.132,.088,light],
+          [.18,.04,1.76,.132,.088,light],
+          [-.30,.02,1.88,.112,.076,base],
+          [.30,.02,1.88,.112,.076,base],
+          [-.10,.10,1.72,.092,.064,base],
+          [.10,.10,1.72,.092,.064,light]
+        ];
+        tails.forEach(function(t,ti){
+          var ox=t[0],oy=t[1],ez=t[2],wv=(ti%2?1:-1)*.04;
+          var pts=[
+            [ox*.15,.49,2.76],
+            [ox*.45,.66+oy*.5,2.90-.04*Math.abs(ox)],
+            [ox*.85+wv,.80+oy,2.60],
+            [ox*1.05-wv,.76+oy,2.18],
+            [ox*.92+wv,.65+oy,ez+.16],
+            [ox*.72,.58+oy,ez]
+          ];
+          clayLock(h,pts,t[3],t[4],t[5],[ox*.6,1,0],18);
+        });
+      },
+      doublebun:function(h){
+        h.userData.clay=true;
+        var base=clayM('#8F5638',.8),light=clayM('#AA6B49',.78);
+        clayCap(h,base,true,{backEnd:2.06});
+        clayGirlBangs(h,base,light,.03);
+        // 兩側耳邊小捲鬚
+        [-1,1].forEach(function(s){
+          clayLock(h,[[s*.44,-.27,2.63],[s*.53,-.25,2.36],[s*.51,-.25,2.12],[s*.43,-.21,1.92],[s*.36,-.22,1.82]],.072,.054,light,[0,1,0],14);
+          // 雙丸子：基底澎球＋三圈螺旋纏繞立體髮辮
+          var bx=s*.45,by=.09,bz=2.87;
+          clayEll(h,[bx,by,bz],[.205,.195,.20],base);
+          for(var c=0;c<3;c++){
+            var coil=[],ph=c*Math.PI*2/3;
+            for(var st=0;st<=8;st++){
+              var f=st/8,a=ph+f*Math.PI*1.65,rr=.185*(1-.28*f);
+              coil.push([bx+Math.cos(a)*rr,by+Math.sin(a)*rr,bz-.05+.19*f]);
+            }
+            clayLock(h,coil,.074,.054,c===1?light:base,[s*.5,0,1],14,.46);
+          }
+          // 櫻花粉絲帶綁圈＋迷你蝴蝶結
+          var rbPts=[];
+          for(var r=0;r<=10;r++){var ra=r/10*Math.PI*2;rbPts.push([bx*.92+Math.cos(ra)*.17,by+Math.sin(ra)*.16,bz-.12]);}
+          clayTube(h,rbPts,.026,clayM('#F4A5B5',.75),16);
+          clayBow(h,[bx+s*.10,by-.12,bz-.10],'#F4A5B5','#E4869A',.55,-s*.55);
+        });
+      },
+      braid:function(h){
+        h.userData.clay=true;
+        var base=clayM('#945B3C',.8),light=clayM('#B0714F',.78);
+        clayCap(h,base,true);
+        clayGirlBangs(h,base,light,-.04);
+        // 右額側順滑銜接髮束（讓瀏海自然過渡到鬢角與編髮）
+        clayLock(h,[[.16,-.29,2.83],[.36,-.38,2.71],[.50,-.28,2.52],[.54,-.12,2.30]],.115,.068,base,[0,1,0],14);
+        // 左側小捲鬚
+        clayLock(h,[[-.44,-.27,2.63],[-.53,-.25,2.37],[-.50,-.24,2.10],[-.41,-.20,1.90]],.074,.056,light,[0,1,0],14);
+        // 後腦斜收向綾右耳後的編髮匯集紋理
+        for(var k=0;k<7;k++){
+          var a=Math.PI+.10-k*(Math.PI+.10)/6,ca=Math.cos(a),sa=Math.sin(a);
+          clayLock(h,[[ca*.56,.04+sa*.52,2.46],[ca*.35+.16,.24+sa*.32,2.24],[.47,.06,2.14]],.112,.072,k%3===1?light:base,[ca,sa,0],14);
+        }
+        // 右肩前立體交錯三股麻花辮（閃開肩帶與前胸）
+        var spine=[[.49,.05,2.24],[.51,-.14,2.04],[.45,-.26,1.84],[.39,-.31,1.62],[.35,-.32,1.42]];
+        var bcv=new T.CatmullRomCurve3(spine.map(function(p){return new T.Vector3(p[0],p[1],p[2]);}),false,'catmullrom',.5);
+        for(var n=0;n<9;n++){
+          var t0=n/9.4,t1=Math.min(1,(n+1.35)/9.4),tm=(t0+t1)*.5;
+          var p0=bcv.getPoint(t0),pm=bcv.getPoint(tm),p1=bcv.getPoint(t1);
+          var side=(n%2?1:-1),w=.105*(1-.26*t0);
+          clayLock(h,[
+            [p0.x+side*w*.45,p0.y-.02,p0.z+.02],
+            [pm.x+side*w*.95,pm.y-.055,pm.z],
+            [p1.x-side*w*.35,p1.y-.025,p1.z-.01]
+          ],.078*(1-.22*t0),.056*(1-.22*t0),n%2?light:base,[.2,-1,0],10,.52);
+        }
+        // 尾端微捲髮尾＋鼠尾草綠蝴蝶結＋辮子小雛菊
+        clayLock(h,[[.35,-.32,1.45],[.33,-.34,1.34],[.38,-.33,1.24]],.068,.052,base,[0,-1,0],10);
+        clayLock(h,[[.35,-.32,1.45],[.31,-.35,1.35],[.35,-.34,1.26]],.042,.032,light,[0,-1,0],10);
+        clayBow(h,[.35,-.35,1.46],'#A5C896','#84AF74',.58,Math.PI);
+        clayDaisy(h,[.49,-.24,1.98],.95,[.45,-.88,.15]);
+      },
+      shortbob:function(h){
+        h.userData.clay=true;
+        var base=clayM('#5E3A2B',.8),light=clayM('#744A38',.78);
+        clayCap(h,base,true,{rx:.598,ry:.535,rz:.595});
+        clayGirlBangs(h,base,light,.04);
+        // 14 束包覆臉頰與後頸的日系 C 字內彎短鮑伯（柔滑單主色＋細束柔亮絲）
+        for(var i=0;i<14;i++){
+          var ang=-.24+i*(Math.PI+.48)/13,ca=Math.cos(ang),sa=Math.sin(ang);
+          var frontSide=Math.abs(ca)>.72;
+          var endZ=frontSide?1.90:1.96+.025*Math.cos(i*2);
+          var pts=[
+            [ca*.08,.03+sa*.08,2.92],
+            [ca*.38,.03+sa*.36,2.82],
+            [ca*.58,.03+sa*.54,2.58],
+            [ca*.63,.03+sa*.58,2.28],
+            [ca*.59,.05+sa*.55,2.06],
+            [ca*.49,.07+sa*.47,endZ]
+          ];
+          clayLock(h,pts,.156,.098,base,[ca,sa,0],16);
+          if(i===2||i===5||i===8||i===11){
+            clayLock(h,[[ca*.44,.04+sa*.41,2.76],[ca*.635,.04+sa*.585,2.48],[ca*.635,.05+sa*.585,2.18],[ca*.54,.06+sa*.51,endZ+.07]],.036,.024,light,[ca,sa,0],12);
+          }
+        }
+        // 右側兩支極簡金珍珠髮夾
+        var gm=clayM('#EBBF5D',.35,.25),pm=clayM('#FFF8EC',.42);
+        [0,1].forEach(function(idx){
+          var dz=idx*.058;
+          clayTube(h,[[.39,-.52,2.56+dz],[.52,-.43,2.53+dz]],.011,gm,8);
+          for(var p=0;p<3;p++){
+            var f=.2+p*.3;
+            clayEll(h,[.39+.13*f,-.532+.09*f,2.56+dz-.03*f],[.019,.019,.019],pm);
+          }
+        });
+      },
       pony:function(h){lingBase(h,'#6B4A3A','#795343');hBall(h,'#6B4A3A',.22,0,-.05,-.14,1.15,1,.7);hBall(h,'#F2A0B5',.05,0,.06,-.27);
         [[0,-.02,-.33,.07],[0,-.14,-.37,.078],[0,-.27,-.35,.068],[0,-.38,-.31,.05]].forEach(function(q){hBall(h,'#6B4A3A',q[3],q[0],q[1],q[2]);});},
       bun:function(h){lingBase(h,'#6B4A3A','#795343');hBall(h,'#6B4A3A',.22,0,-.06,-.13,1.15,1,.75);hBall(h,'#795343',.11,0,.3,-.1);var tie=mesh(new T.TorusGeometry(.07,.018,6,14),'#F6D27A',0,.23,-.08);tie.rotation.x=Math.PI/2-.3;h.add(tie);},
@@ -8033,7 +8433,7 @@ var Garden3D=(function(){
     box=el0;hooks=hk;
     // 載入進度回報給 garden.html 的讀取畫面：lib（three.js 下載好）→ scene（場景蓋好、畫出第一格）→ 回傳的 promise 完成＝寵物也到了
     // 蓋場景之前先讓瀏覽器畫一次，讀取畫面上的字才會先換成「種下樹木和花…」
-    var actors=import('./garden-actors.js?v=hair6').then(function(m){return m.loadActors();})
+    var actors=import('./garden-actors.js?v=hair7').then(function(m){return m.loadActors();})
       .catch(function(e){console.warn('花園人物使用輕量版',e);return null;});
     return import(SRC).then(function(m){
       T=m;if(hooks.progress)hooks.progress('lib');
