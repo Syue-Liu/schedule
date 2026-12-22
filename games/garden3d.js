@@ -8069,7 +8069,8 @@ var Garden3D=(function(){
     moveEnd();
     if(kind==='decor'||kind==='decorNew'){
       var dk=kind==='decor'?(decors[id]&&decors[id].k):id;if(!dk)return false;var dsrc=kind==='decor'?decors[id]:null;
-      mv={kind:kind,id:kind==='decor'?id:null,k:dk,r:DECOR_R[dk]||.5,sel:null,src:dsrc,view:{x:tgt.x,y:tgt.y,z:tgt.z,az:az,el:el,rad:rad},mark:ring('#F6D27A',(DECOR_R[dk]||.5)+.3)};
+      var drot=dsrc&&dsrc.rot!=null?dsrc.rot:0;
+      mv={kind:kind,id:kind==='decor'?id:null,k:dk,r:DECOR_R[dk]||.5,rot:drot,customRot:!!(dsrc&&dsrc.rot!=null),sel:null,src:dsrc,view:{x:tgt.x,y:tgt.y,z:tgt.z,az:az,el:el,rad:rad},mark:ring('#F6D27A',(DECOR_R[dk]||.5)+.3)};
       if(dsrc)mv.mark.position.set(dsrc.x,.035,dsrc.z);else mv.mark.visible=false;
       var dg=decorModel(dk);mv.mats=[];dg.traverse(function(o){if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.75;o.material.depthWrite=false;o.castShadow=false;mv.mats.push(o.material);}});
       dg.visible=false;scene.add(dg);mv.ghost=dg;mv.ok=ring('#7BC67E',mv.r+.2);mv.bad=ring('#E2675A',mv.r+.2);mv.ok.visible=mv.bad.visible=false;
@@ -8082,10 +8083,10 @@ var Garden3D=(function(){
       if(el<.95)egoal=.95;if(lastSt)update(lastSt);return true;
     }
     var src=kind==='tree'?trees[id]:plots.filter(function(p){return p.on&&p.id===id;})[0];if(!src)return false;
-    mv={kind:kind,id:id,sel:null,src:src,mark:ring('#F6D27A',.85)};
+    mv={kind:kind,id:id,rot:src.rot||0,customRot:false,sel:null,src:src,mark:ring('#F6D27A',.85)};
     mv.mark.position.set(src.x,.035,src.z);
     if(kind==='tree'){
-      var fw=window.SP[src.sp].kind==='flower',gh=plant(src.sp,4,!fw);gh.scale.setScalar(forestSize(src.sp,id));mv.mats=[];
+      var fw=window.SP[src.sp].kind==='flower',gh=plant(src.sp,4,!fw);gh.scale.setScalar(forestSize(src.sp,id));gh.rotation.y=(src.rot||0)*ROT;mv.mats=[];
       gh.traverse(function(o){if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.5;o.material.depthWrite=false;o.castShadow=false;mv.mats.push(o.material);}});
       gh.visible=false;scene.add(gh);mv.ghost=gh;mv.ok=ring('#7BC67E',.75);mv.bad=ring('#E2675A',.75);mv.ok.visible=mv.bad.visible=false;
       if(el<.95)egoal=.95;
@@ -8142,9 +8143,20 @@ var Garden3D=(function(){
     for(var j=0;j<flow.length-1;j++)if(segDist(x,z,flow[j],flow[j+1])<.95)return '太靠近小溪了';
     return '';}
   function moveWhy(x,z){if(mv.kind==='soil')return soilWhy(x,z);var why=canPlace(x,z,mv.id,mv.r);if(!why&&SEAT[mv.k]&&Math.hypot(x,z)>ISL-1.1)why=(mv.k==='picnic'?'野餐墊':mv.k==='bench'?'長椅':'吊床')+'要放在中間的花園裡';return why;}
-  function selectMoveSpot(x,z){var why=moveWhy(x,z);mv.sel={x:x,z:z,ok:!why,why:why};if(mv.kind==='tree')swapGhost(null);
-    mv.ghost.visible=!why;mv.ghost.position.set(x,0,z);if(mv.k)mv.ghost.rotation.y=Math.atan2(-x,-z);
+  function selectMoveSpot(x,z){var why=moveWhy(x,z);mv.sel={x:x,z:z,ok:!why,why:why,rot:mv.rot||0,customRot:!!mv.customRot};if(mv.kind==='tree')swapGhost(null);
+    mv.ghost.visible=!why;mv.ghost.position.set(x,0,z);
+    if(mv.k){
+      if(mv.customRot)mv.ghost.rotation.y=(mv.rot||0)*ROT;
+      else{var a0=Math.atan2(-x,-z);mv.ghost.rotation.y=a0;mv.rot=((Math.round(a0/ROT)%8)+8)%8;mv.sel.rot=mv.rot;}
+    }else if(mv.kind==='tree'){mv.ghost.rotation.y=(mv.rot||0)*ROT;}
     mv.ok.visible=!why;mv.bad.visible=!!why;(why?mv.bad:mv.ok).position.set(x,.04,z);hooks.moveSel(mv.sel);
+  }
+  function moveTurn(dir){
+    if(!mv||!mv.ghost)return null;
+    mv.rot=((mv.rot||0)+dir+8)%8;mv.customRot=true;
+    spinTo(mv.ghost,mv.rot*ROT);
+    if(mv.sel){mv.sel.rot=mv.rot;mv.sel.customRot=true;}
+    idleAt=Date.now();return mv.rot;
   }
   // 先顯示可調整的建議位置，再放大鏡頭；只有按下「放在這裡」才會寫入資料。
   function previewDecor(){if(!mv||(mv.kind!=='decor'&&mv.kind!=='decorNew'))return false;
@@ -8154,7 +8166,32 @@ var Garden3D=(function(){
   }
   // 鏡頭飛到某塊土地（或回花園中間）
   // 跟著看：鏡頭一直對著某個人或寵物（拖曳繞著他轉、兩指拉近拉遠）
-  var follow=null,followTree=null;
+  var follow=null,followTree=null,drawerMode=false,drawerOff=0,drawerOffT=0;
+  function applyDrawerOffset(){
+    if(!cam||!box)return;
+    var w=box.clientWidth||300,h=box.clientHeight||300;
+    if(drawerOff<.002){cam.clearViewOffset();return;}
+    var land=w/h>=1.15&&h<=520;
+    if(land)cam.setViewOffset(w,h,Math.round(w*.21*drawerOff),0,w,h);
+    else cam.setViewOffset(w,h,0,Math.round(h*.21*drawerOff),w,h);
+  }
+  function setDrawer(on,k){
+    drawerMode=!!on;drawerOffT=drawerMode?1:0;
+    if(drawerMode){
+      var who=k||follow||'syue';
+      if(setFollow(who)){
+        var p=byK(who),isPet=pets.some(function(o){return o.k===who;});
+        rgoal=who==='dg'?4.2:isPet?3.55:5.35;
+        egoal=isPet?.24:.26;
+        if(p&&!isPet){agoal=p.g.rotation.y;p.stay=Math.max(p.stay||0,4);if(p.state==='walk')p.state='idle';}
+        else if(p&&isPet){agoal=p.face;p.wait=Math.max(p.wait||0,4);}
+      }
+      idleAt=Date.now()+1e9;
+    }else{
+      idleAt=Date.now();
+    }
+    return drawerMode;
+  }
   // 入座時才取景，避開擋在兩人前方的花圃和鄰樹。之後可自由拖曳和縮放。
   function frameTree(gp,target){
     rgoal=2.82/Math.tan(cam.fov*Math.PI/360);
@@ -8205,6 +8242,16 @@ var Garden3D=(function(){
   function focus(x,z,r,a,e){tgoal.set(x,.7,z);rgoal=r||0;agoal=a==null?null:a;egoal=e==null?null:e;}
   // 看某塊新土地：鏡頭站在花園這邊往外看，後面是草原和遠山
   function focusLand(id){var L=LAND_GEO[id];if(!L||!L.open){focus(0,0,fitR,.45,.62);return;}var f=L.a+Math.PI+(L.vo||0);focus(L.c.x,L.c.z,id===PG_LAND?13.8:16,Math.atan2(Math.cos(f),Math.sin(f)),id===PG_LAND?.66:.78);}
+  // 景點快切視角：主花園、遊樂區、樹屋機車、富士山夕陽長椅、鴨鴨湖、或新土地
+  function focusSpot(id){
+    clearFollowUI();
+    if(!id||id==='center'){focus(0,0,fitR,.45,.62);idleAt=Date.now();return true;}
+    if(id==='treehouse'&&treeHome){var tc=treeHome.c;focus(tc.x,tc.z,10.8,TH_ROT+.48,.44);idleAt=Date.now();return true;}
+    if(id==='fuji'){var bp=AWp(0,.15),bAz=Math.atan2(-Math.cos(AREA_A),-Math.sin(AREA_A))-.04;focus(bp.x,bp.z,4.2,bAz,.11);idleAt=Date.now();return true;}
+    if(id==='lake'&&lake){var la=Math.atan2(-lake.x,-lake.z);focus(lake.x,lake.z,11.5,la+.35,.46);idleAt=Date.now();return true;}
+    if(LAND_GEO[id]){focusLand(id);idleAt=Date.now();return true;}
+    return false;
+  }
 
   /* ── 特效：澆水的小雨雲、水滴、漣漪；長大彈一下＋星星 ── */
   function addFx(o){o.t=0;fx.push(o);}
@@ -8227,23 +8274,83 @@ var Garden3D=(function(){
   }
   function pop(p){p.pop=0;burst(p.x,p.top*.8+.2,p.z,8);}
 
-  /* ── 鏡頭：拖曳轉、兩指拉近；沒人動的時候自己慢慢轉 ── */
+  /* ── 鏡頭：單指旋轉（帶柔順慣性）、雙指縮放＋平移（電腦右鍵/Shift 可平移）、雙擊草地回全景 ── */
+  var vaz=0,vel=0,panMid=null,panMoved=0,lastEmptyTap={t:0,x:0,y:0};
+  function minRad(){return drawerMode?2.1:follow?2.0:4.5;}
+  function panBy(dx,dy){
+    if(drawerMode)return;
+    var sc=rad*.00145,ca=Math.cos(az),sa=Math.sin(az);
+    var rx=ca,rz=-sa,fx=-sa,fz=-ca;
+    tgoal.x+=(-dx*rx+dy*fx)*sc;
+    tgoal.z+=(-dx*rz+dy*fz)*sc;
+    var d=Math.hypot(tgoal.x,tgoal.z);
+    if(d>28){tgoal.x*=28/d;tgoal.z*=28/d;}
+    tgt.x=tgoal.x;tgt.z=tgoal.z;
+    if(follow&&panMoved>18)clearFollowUI();
+  }
+  function midpoint(){var p=Object.keys(ptrs).map(function(k){return ptrs[k];});return p.length<2?null:{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};}
+  function notifyHold(on,x,y,ms){if(hooks.holdState)hooks.holdState({on:!!on,x:x||0,y:y||0,ms:ms||420});}
   function place(){var x=Math.cos(el)*Math.sin(az),y=Math.sin(el),z=Math.cos(el)*Math.cos(az);cam.position.set(tgt.x+x*rad,tgt.y+y*rad,tgt.z+z*rad);cam.lookAt(tgt);}
   function bind(cv){
-    cv.addEventListener('pointerdown',function(e){ptrs[e.pointerId]={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(_){}idleAt=Date.now();var ids=Object.keys(ptrs);if(ids.length===1){down={x:e.clientX,y:e.clientY,t:Date.now(),moved:0};if(!mv&&!rotK){down.tg=targetAt(e.clientX,e.clientY);hl.hold=null;setHL(down.tg,true);armHold(down);}}else{down=null;pinch0=dist();rad0=rad;}});
+    cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+    cv.addEventListener('pointerdown',function(e){
+      ptrs[e.pointerId]={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(_){}
+      idleAt=Date.now();vaz=0;vel=0;
+      var ids=Object.keys(ptrs);
+      if(ids.length===1){
+        var isPan=e.button===2||(e.pointerType==='mouse'&&e.shiftKey);
+        down={x:e.clientX,y:e.clientY,t:Date.now(),moved:0,pan:isPan,lastT:performance.now()};
+        panMoved=0;
+        if(!mv&&!rotK&&!isPan&&!drawerMode){down.tg=targetAt(e.clientX,e.clientY);hl.hold=null;setHL(down.tg,true);armHold(down);}
+      }else{
+        if(down&&down.ht)clearTimeout(down.ht);
+        notifyHold(false);down=null;pinch0=dist();rad0=rad;panMid=midpoint();panMoved=0;setHL(null);
+      }
+    });
     var hoverT=0;
     cv.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];
-      if(!p){if(e.pointerType==='mouse'&&!mv&&!rotK&&Date.now()-hoverT>60){hoverT=Date.now();var ht=targetAt(e.clientX,e.clientY);if(hl.hold==null)setHL(ht,false);}return;}var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;idleAt=Date.now();
-      var ids=Object.keys(ptrs);if(ids.length>=2){var d=dist();if(pinch0){rad=Math.max(follow?2.0:10,Math.min(40,rad0*pinch0/d));rgoal=0;}return;}
-      agoal=egoal=null;az-=dx*.006;el=Math.max(.1,Math.min(1.12,el+dy*.0035));if(down){down.moved+=Math.abs(dx)+Math.abs(dy);if(down.moved>=10&&down.tg){down.tg=null;setHL(null);}}});
+      if(!p){if(e.pointerType==='mouse'&&!mv&&!rotK&&!drawerMode&&Date.now()-hoverT>60){hoverT=Date.now();var ht=targetAt(e.clientX,e.clientY);if(hl.hold==null)setHL(ht,false);}return;}
+      var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;idleAt=Date.now();
+      var ids=Object.keys(ptrs);
+      if(ids.length>=2){
+        var d=dist(),m=midpoint();
+        if(pinch0){rad=Math.max(minRad(),Math.min(40,rad0*pinch0/d));rgoal=0;}
+        if(m&&panMid){var mdx=m.x-panMid.x,mdy=m.y-panMid.y;panMoved+=Math.abs(mdx)+Math.abs(mdy);panBy(mdx,mdy);}
+        panMid=m;return;
+      }
+      if(down&&down.pan){panMoved+=Math.abs(dx)+Math.abs(dy);down.moved+=Math.abs(dx)+Math.abs(dy);panBy(dx,dy);return;}
+      agoal=egoal=null;
+      var daz=-dx*.0062,del=dy*.0036;
+      az+=daz;el=Math.max(.08,Math.min(1.16,el+del));
+      if(down){
+        var nowMs=performance.now(),dtM=Math.max(.008,(nowMs-(down.lastT||nowMs))/1000);down.lastT=nowMs;
+        vaz=vaz*.45+(daz/dtM)*.55;vel=vel*.45+(del/dtM)*.55;
+        down.moved+=Math.abs(dx)+Math.abs(dy);
+        if(down.moved>=10){if(down.ht){clearTimeout(down.ht);down.ht=null;notifyHold(false);}if(down.tg){down.tg=null;setHL(null);}}
+      }
+    });
     cv.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'&&hl.hold==null)setHL(null);});
-    function up(e){var d=down;delete ptrs[e.pointerId];if(d&&d.ht)clearTimeout(d.ht);if(Object.keys(ptrs).length<2)pinch0=0;if(d&&d.long){down=null;return;}if(d&&d.moved<10&&Date.now()-d.t<1500)pick(e,d.tg);else if(d&&e.pointerType!=='mouse')setHL(null);down=null;}
-    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(e){delete ptrs[e.pointerId];down=null;pinch0=0;setHL(null);});
-    cv.addEventListener('wheel',function(e){e.preventDefault();rad=Math.max(follow?2.0:10,Math.min(40,rad*(1+e.deltaY*.001)));rgoal=0;idleAt=Date.now();},{passive:false});
+    function up(e){
+      var d=down;delete ptrs[e.pointerId];
+      if(d&&d.ht)clearTimeout(d.ht);
+      notifyHold(false);
+      if(Object.keys(ptrs).length<2){pinch0=0;panMid=null;}
+      if(d&&d.long){down=null;vaz=vel=0;return;}
+      if(d&&!d.pan&&d.moved<10&&Date.now()-d.t<1500){vaz=vel=0;if(!drawerMode)pick(e,d.tg);}
+      else{
+        if(d&&(performance.now()-(d.lastT||0))>80){vaz=vel=0;}
+        else{vaz=Math.max(-4.5,Math.min(4.5,vaz));vel=Math.max(-2.2,Math.min(2.2,vel));}
+        if(d&&e.pointerType!=='mouse')setHL(null);
+      }
+      down=null;
+    }
+    cv.addEventListener('pointerup',up);
+    cv.addEventListener('pointercancel',function(e){delete ptrs[e.pointerId];if(down&&down.ht)clearTimeout(down.ht);notifyHold(false);down=null;pinch0=0;panMid=null;vaz=vel=0;setHL(null);});
+    cv.addEventListener('wheel',function(e){e.preventDefault();rad=Math.max(minRad(),Math.min(40,rad*(1+e.deltaY*.001)));rgoal=0;idleAt=Date.now();},{passive:false});
   }
-  // 長按（.5 秒不動）：人 → 狀態欄、寵物 → 換裝衣櫃、植物 → 快捷選單
+  // 長按（0.42 秒不動）：附柔光充能環回饋；人 → 360° 換裝／狀態、寵物 → 360° 寵物衣櫃、植物 → 快捷選單
   function holdInfo(t){if(!t)return null;if(t.kind==='person')return {kind:'person',k:t.p.k};if(t.kind==='pet')return {kind:'pet',k:t.p.k};if(t.kind==='plot'&&t.p.id)return {kind:'plant',id:t.p.id};if(t.kind==='tree')return {kind:'tree',id:t.id};return null;}
-  function armHold(d){var h=holdInfo(d.tg);if(!h||!hooks.hold)return;d.ht=setTimeout(function(){if(down!==d||d.moved>=10)return;d.long=true;try{if(navigator.vibrate)navigator.vibrate(18);}catch(_){}hl.hold=.9;if((h.kind==='person'||h.kind==='pet')&&setFollow(h.k)&&hooks.focusWho)hooks.focusWho(h.k);hooks.hold(h,{x:d.x,y:d.y});},520);}
+  function armHold(d){var h=holdInfo(d.tg);if(!h||!hooks.hold)return;notifyHold(true,d.x,d.y,420);d.ht=setTimeout(function(){if(down!==d||d.moved>=10)return;d.long=true;notifyHold(false);try{if(navigator.vibrate)navigator.vibrate(18);}catch(_){}hl.hold=.9;if((h.kind==='person'||h.kind==='pet')&&setFollow(h.k)&&hooks.focusWho)hooks.focusWho(h.k);hooks.hold(h,{x:d.x,y:d.y});},420);}
   function dist(){var p=Object.keys(ptrs).map(function(k){return ptrs[k];});return p.length<2?1:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
   // 點到什麼：小鳥 → 送水、蝴蝶蜜蜂 → 飛走、害蟲 → 抓走、寵物 → 跳一下、人 → 揮手、土 → 種、植物 → 澆水卡片、森林的樹 → 回憶
   /* ── 點到什麼：先找出手指（滑鼠）下面是哪一個東西，再決定要做什麼 ──
@@ -8279,8 +8386,12 @@ var Garden3D=(function(){
     if(envS&&envS.visible&&ray.intersectObject(envS)[0])return {kind:'decor',id:envS.userData.id};
     var lh=ray.intersectObjects(LAND_IDS.map(function(id){return LAND_GEO[id].sign.hb;}).concat(centerSign?[centerSign.hb]:[]))[0];if(lh)return {kind:'sign',id:lh.object.userData.land};
     var vh=ray.intersectObjects(visitors.map(function(q){return q.hb;}))[0];if(vh)return {kind:'visitor',v:vh.object.userData.v};
+    // 小鳥、蝴蝶與小害蟲手機螢幕容錯點擊（34px 內自動吸附）
+    var rect=R.domElement.getBoundingClientRect();
+    for(var vi=0;vi<visitors.length;vi++){var vs=toScreen(visitors[vi].g.position,rect);if(vs.z<=1&&Math.hypot(cx-vs.x,cy-vs.y)<=34)return {kind:'visitor',v:visitors[vi]};}
     var lb=labelAt(cx,cy);if(lb)return {kind:'plot',p:lb};
     var pt=ray.intersectObjects(plots.filter(function(p){return p.pest;}).map(function(p){return p.pest.hb;}))[0];if(pt)return {kind:'pest',id:pt.object.userData.pest};
+    for(var pi=0;pi<plots.length;pi++){var qp=plots[pi];if(qp.on&&qp.pest){var ps=toScreen(qp.pest.g.position.clone().setY(qp.pest.y0+.12),rect);if(ps.z<=1&&Math.hypot(cx-ps.x,cy-ps.y)<=32)return {kind:'pest',id:qp.id};}}
     var ph=ray.intersectObjects(pets.map(function(p){return p.hb||p.spr;}))[0];if(ph){var pp=pets.filter(function(p){return (p.hb||p.spr)===ph.object;})[0];if(pp)return {kind:'pet',p:pp};}
     var hu=ray.intersectObjects(people.map(function(p){return p.g.children[3];}))[0];if(hu){var who=people.filter(function(p){return p.k===hu.object.userData.person;})[0];if(who)return {kind:'person',p:who};}
     if(hol&&hol.hits.length&&ray.intersectObjects(hol.hits)[0])return {kind:'xtree'};
@@ -8353,6 +8464,14 @@ var Garden3D=(function(){
     if(mv){movePick(rayAt(e.clientX,e.clientY));return;}
     if(rotK)return;
     var t=pre!==undefined?pre:targetAt(e.clientX,e.clientY);
+    if(!t){
+      var nowT=Date.now();
+      if(nowT-lastEmptyTap.t<340&&Math.hypot(e.clientX-lastEmptyTap.x,e.clientY-lastEmptyTap.y)<38){
+        lastEmptyTap.t=0;clearFollowUI();focus(0,0,fitR,.45,.62);idleAt=Date.now();
+        if(hooks.resetTap)hooks.resetTap();
+      }else{lastEmptyTap={t:nowT,x:e.clientX,y:e.clientY};}
+      return;
+    }
     setHL(t,true);hl.hold=.7;act(t);
   }
   // 森林分類：讓某幾棵樹在 3D 裡閃幾秒（地上一圈一圈亮）
@@ -8369,6 +8488,18 @@ var Garden3D=(function(){
   function tick(dt){
     now+=dt;
     if(follow){var fp=followTarget();if(fp)tgoal.copy(fp);else clearFollowUI();}
+    if(drawerMode&&follow){
+      var dp=byK(follow);
+      if(dp&&dp.g&&people.indexOf(dp)!==-1){if(dp.state==='walk'||dp.state==='idle'||dp.state==='stay'){dp.stay=Math.max(dp.stay||0,2);if(dp.state==='walk')dp.state='idle';}}
+      else if(dp&&dp.spr){dp.wait=Math.max(dp.wait||0,2);}
+    }
+    if(Math.abs(drawerOff-drawerOffT)>.002){drawerOff+=(drawerOffT-drawerOff)*Math.min(1,dt*10);if(Math.abs(drawerOff-drawerOffT)<=.002)drawerOff=drawerOffT;applyDrawerOffset();}
+    if(!Object.keys(ptrs).length&&(Math.abs(vaz)>.002||Math.abs(vel)>.002)){
+      var damp=Math.exp(-dt*8.2);
+      az+=vaz*dt;el=Math.max(.08,Math.min(1.16,el+vel*dt));
+      vaz*=damp;vel*=damp;if(Math.abs(vaz)<.002)vaz=0;if(Math.abs(vel)<.002)vel=0;
+      idleAt=Date.now();
+    }
     var kk=1-Math.exp(-dt*3.8);tgt.lerp(tgoal,kk);if(rgoal){rad+=(rgoal-rad)*kk;if(Math.abs(rgoal-rad)<.03){rad=rgoal;rgoal=0;}}
     if(agoal!=null){var dA=angDiff(agoal,az);az+=dA*kk;if(Math.abs(dA)<.002)agoal=null;}if(egoal!=null){el+=(egoal-el)*kk;if(Math.abs(egoal-el)<.002)egoal=null;}
     place();
@@ -8400,7 +8531,7 @@ var Garden3D=(function(){
     for(var i=fx.length-1;i>=0;i--){var f=fx[i];f.t+=dt;f.up(f,dt);if(f.t>=f.dur){if(f.end)f.end();fx.splice(i,1);}}
   }
   var lastDraw=0,drawn=0,qTier=0,qLock=-1,qEval={t0:0,n:0,sum:0,last:0};
-  function busy(){for(var k in ptrs)return true;return !!follow||Date.now()-idleAt<1500||agoal!=null||egoal!=null||(!!rgoal&&Math.abs(rgoal-rad)>.05)||tgt.distanceToSquared(tgoal)>1e-4||!!mv||performance.now()-qEval.t0<qEval.win;}
+  function busy(){for(var k in ptrs)return true;return drawerMode||Math.abs(vaz)>.002||Math.abs(vel)>.002||Math.abs(drawerOff-drawerOffT)>.002||!!follow||Date.now()-idleAt<1500||agoal!=null||egoal!=null||(!!rgoal&&Math.abs(rgoal-rad)>.05)||tgt.distanceToSquared(tgoal)>1e-4||!!mv||performance.now()-qEval.t0<qEval.win;}
   function setQuality(t){
     qTier=t;sun.castShadow=t<1;R.setPixelRatio(t>=2?1:Math.min(2,window.devicePixelRatio||1));
     duckRipples.forEach(function(r){r.visible=t<2;});
@@ -8418,7 +8549,7 @@ var Garden3D=(function(){
   function loop(){
     if(!running)return;requestAnimationFrame(loop);if(!vis||document.hidden){clock.getDelta();return;}
     var t=performance.now();if(!qEval.t0){qEval.t0=t;qEval.win=4000;}
-    if(t-covT>500){covT=t;covered=!!document.querySelector('.g-ov');}
+    if(t-covT>500){covT=t;covered=!!document.querySelector('.g-ov:not(.drawer-ov)');}
     var idle=Date.now()-idleAt;frameGap=busy()?0:covered?120:idle>180000?80:idle>60000||lowBat?50:31;
     if(frameGap&&t-lastDraw<frameGap)return;
     lastDraw=t;drawn++;quality(t);
@@ -8426,7 +8557,7 @@ var Garden3D=(function(){
   }
   // 畫面變大小：直的畫面比較窄，鏡頭退遠一點讓整座島放得下
   function fit(){var a=cam.aspect,t=Math.tan(cam.fov*Math.PI/360)*Math.min(1,a);return Math.max(21,Math.min(31,7.6/t));}
-  function size(){var w=box.clientWidth||300,h=box.clientHeight||300,f0=rad===fitR;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?44:36;cam.updateProjectionMatrix();fitR=fit();if(f0||!rad)rad=fitR;}
+  function size(){var w=box.clientWidth||300,h=box.clientHeight||300,f0=rad===fitR;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?44:36;cam.updateProjectionMatrix();applyDrawerOffset();fitR=fit();if(f0||!rad)rad=fitR;}
 
   /* ── 給 garden.html 用的 ── */
   function init(el0,hk){
@@ -8541,9 +8672,9 @@ var Garden3D=(function(){
         if(why.length)out.push(b.k+'@'+s0.toFixed(1)+' L('+l.x.toFixed(2)+','+l.z.toFixed(2)+') '+why.join(','));}});return out;},
     _put:function(k,a,r){var p=people.filter(function(o){return o.k===k;})[0];if(a==='farBridge'){var e=bridgeVia(false)[1];a=e.a+.05;r=e.r+.6;}p.ang=a;p.r=r;p.ta=a;p.tr=r;p.via=[];p.state='idle';p.timer=30;return {a:a,r:r,far:far(a,r)};},
     bikePos:function(){return bikes.map(function(b){var r=b.rider&&b.rider.state==='ride'?b.rider:null,sw=r?b.g.localToWorld(b.o.seat.clone()):null;return {k:b.k,x:b.g.position.x,z:b.g.position.z,face:b.g.rotation.y,lean:b.g.rotation.z,off:r?r.g.position.distanceTo(sw):null,rf:r?r.g.rotation.y:null};});},
-    follow:function(k){return setFollow(k);},following:function(){return follow;},resetView:function(){follow=null;az=.45;el=.62;rad=fitR;rgoal=0;agoal=egoal=null;tgt.set(0,.7,0);tgoal.copy(tgt);idleAt=Date.now();place();},
-    move:moveStart,previewDecor:previewDecor,moveEnd:moveEnd,moving:function(){return mv?{kind:mv.kind,id:mv.id,sel:mv.sel}:null;},freeSpot:freeSpot,tidyPlan:tidyPlan,fcands:function(){return forestCands().map(function(g){return g.length;});},forestPos:forestPos,canPlace:function(x,z,id){return canPlace(x,z,id);},
-    focusLand:focusLand,focusObj:focusObj,focusPlant:focusPlant,unfocus:unfocus,
+    follow:function(k){return setFollow(k);},following:function(){return follow;},drawer:setDrawer,resetView:function(){follow=null;az=.45;el=.62;rad=fitR;rgoal=0;agoal=egoal=null;vaz=vel=0;tgt.set(0,.7,0);tgoal.copy(tgt);idleAt=Date.now();place();},
+    move:moveStart,moveTurn:moveTurn,previewDecor:previewDecor,moveEnd:moveEnd,moving:function(){return mv?{kind:mv.kind,id:mv.id,sel:mv.sel,rot:mv.rot||0,customRot:!!mv.customRot}:null;},freeSpot:freeSpot,tidyPlan:tidyPlan,fcands:function(){return forestCands().map(function(g){return g.length;});},forestPos:forestPos,canPlace:function(x,z,id){return canPlace(x,z,id);},
+    focusLand:focusLand,focusSpot:focusSpot,focusObj:focusObj,focusPlant:focusPlant,unfocus:unfocus,
     // 測試用：每個人、每隻寵物在溪的哪一邊、離水多近、是不是在橋上；叫某個人／寵物走去某個地方
     // 營火有多近（看著遊樂區＝1、很遠＝0）：給環境音調營火聲大小
     fireNear:function(){if(!actG)return 0;var c=AWp(0,.3),d=Math.hypot(tgt.x-c.x,tgt.z-c.z)+Math.max(0,rad-14)*.5;return Math.max(0,Math.min(1,1-(d-3)/12));},
