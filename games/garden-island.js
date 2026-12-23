@@ -711,28 +711,84 @@ export function createIsland(T, host) {
   }
   pierG.add(buoyG);
 
-  // ── 棧橋盡頭「竹製釣魚竿＋紅白浮標＋水波紋」（點擊玩每日海島釣魚！）──
-  const rodG = new T.Group(); rodG.position.set(.58, .52, 7.1);
+  // ── 棧橋盡頭「精緻海島釣魚站：多節竹竿＋金銅捲線器＋木質釣魚箱＋活魚水桶＋竹撈網＋浮標游魚」──
+  const pierFishStation = new T.Group();
+  pierFishStation.position.set(0, .47, 0);
+  // 釣魚箱（溫潤雪松木箱＋金屬扣鎖）
+  pierFishStation.add(mesh(new T.BoxGeometry(.46, .28, .3), '#C8925A', -.58, .14, 7.15));
+  pierFishStation.add(mesh(new T.BoxGeometry(.48, .06, .32), '#B17A45', -.58, .29, 7.15));
+  pierFishStation.add(mesh(new T.BoxGeometry(.08, .05, .04), '#F2C96B', -.58, .26, 7.31));
+  // 活魚小水桶（裡面有清澈海水與繞圈游動的小橘魚！）
+  pierFishStation.add(mesh(new T.CylinderGeometry(.19, .15, .3, 14), '#8AD4E8', -.16, .15, 7.22));
+  const bktRim = mesh(new T.TorusGeometry(.19, .016, 6, 16), '#FFFDF8', -.16, .3, 7.22); bktRim.rotation.x = Math.PI / 2; pierFishStation.add(bktRim);
+  pierFishStation.add(mesh(new T.CylinderGeometry(.175, .175, .02, 14), '#54E0E8', -.16, .24, 7.22));
+  const bktFish = new T.Group(); bktFish.position.set(-.16, .25, 7.22);
+  const bfBody = mesh(new T.SphereGeometry(.045, 8, 6), '#FF8642', .06, 0, 0); bfBody.scale.set(1.5, .8, .55); bktFish.add(bfBody);
+  pierFishStation.add(bktFish);
+  // 靠在木柱旁的手工竹製撈網
+  const netG = new T.Group(); netG.position.set(-.76, .02, 6.45); netG.rotation.set(-.18, .25, .14);
+  netG.add(mesh(new T.CylinderGeometry(.016, .018, 1.15, 6), '#C99E5E', 0, .55, 0));
+  const netHoop = mesh(new T.TorusGeometry(.18, .016, 6, 14), '#B5894B', 0, 1.28, 0); netG.add(netHoop);
+  const netMesh = mesh(new T.ConeGeometry(.18, .3, 10, 1, true), new T.MeshBasicMaterial({ color: '#FAF2E2', transparent: true, opacity: .65, side: T.DoubleSide }), 0, 1.28, -.14);
+  netMesh.rotation.x = Math.PI / 2; netG.add(netMesh);
+  pierFishStation.add(netG);
+  // 小木釣魚凳（靠右側退後一點，讓出充裕站位給釣魚人物不穿模）
+  pierFishStation.add(mesh(new T.BoxGeometry(.42, .05, .3), '#D8B07E', .52, .24, 5.88));
+  [[-.15, -.1], [.15, -.1], [-.15, .1], [.15, .1]].forEach(lg => {
+    pierFishStation.add(mesh(new T.CylinderGeometry(.024, .028, .24, 6), '#9E7348', .52 + lg[0], .12, 5.88 + lg[1]));
+  });
+  pierG.add(pierFishStation);
+
+  // 可動態抬起彎曲的精緻多節竹製釣魚竿＋捲線器＋浮標＋浮標下小魚群
+  const rodG = new T.Group(); rodG.position.set(.34, .82, 7.12);
+  const rodPivot = new T.Group();
   const rodCv = new T.CatmullRomCurve3([
-    new T.Vector3(0, 0, 0), new T.Vector3(.22, .85, .52), new T.Vector3(.52, 1.38, 1.25), new T.Vector3(.78, 1.48, 2.02)
+    new T.Vector3(0, 0, 0), new T.Vector3(.18, .72, .48), new T.Vector3(.42, 1.24, 1.22), new T.Vector3(.66, 1.38, 2.02)
   ]);
-  rodG.add(mesh(new T.TubeGeometry(rodCv, 14, .026, 6, false), '#C79B58', 0, 0, 0));
-  rodG.add(mesh(new T.CylinderGeometry(.055, .062, .22, 8), '#7A5438', .02, .12, .05));
-  const fishLine = new T.Mesh(new T.CylinderGeometry(.005, .005, 1.48, 4), new T.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .72 }));
-  fishLine.position.set(.78, .74, 2.02); rodG.add(fishLine);
-  const bobberG = new T.Group(); bobberG.position.set(.78, -.44, 2.02);
-  bobberG.add(mesh(new T.SphereGeometry(.095, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#F0645C', 0, 0, 0));
-  bobberG.add(mesh(new T.SphereGeometry(.095, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#FFFDF8', 0, 0, 0));
-  const fishRipple = new T.Mesh(new T.RingGeometry(.16, .24, 20), new T.MeshBasicMaterial({ color: '#E8FEFF', transparent: true, opacity: .7, side: T.DoubleSide, depthWrite: false }));
+  rodPivot.add(mesh(new T.TubeGeometry(rodCv, 16, .024, 7, false), '#CFA15B', 0, 0, 0));
+  [0.25, 0.52, 0.78].forEach(u => {
+    const p = rodCv.getPoint(u);
+    rodPivot.add(mesh(new T.SphereGeometry(.028, 6, 5), '#7C5432', p.x, p.y, p.z));
+  });
+  rodPivot.add(mesh(new T.CylinderGeometry(.038, .042, .28, 8), '#6E4A30', .02, .12, .06));
+  // 金銅色紡車捲線器
+  const reel = mesh(new T.CylinderGeometry(.058, .058, .05, 10), '#E6B85C', .1, .26, .18); reel.rotation.z = Math.PI / 2; rodPivot.add(reel);
+  rodPivot.add(mesh(new T.SphereGeometry(.022, 6, 5), '#5A402E', .15, .26, .2));
+  rodG.add(rodPivot);
+  const fishLine = new T.Mesh(new T.CylinderGeometry(.0055, .0055, 1.56, 4), new T.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .78 }));
+  fishLine.position.set(.66, .64, 2.02); rodG.add(fishLine);
+  const bobberG = new T.Group(); bobberG.position.set(.66, -.74, 2.02);
+  bobberG.add(mesh(new T.SphereGeometry(.105, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#F05E54', 0, 0, 0));
+  bobberG.add(mesh(new T.SphereGeometry(.105, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#FFFDF8', 0, 0, 0));
+  bobberG.add(mesh(new T.CylinderGeometry(.012, .012, .18, 6), '#FFFDF8', 0, .14, 0));
+  const fishRipple = new T.Mesh(new T.RingGeometry(.16, .26, 22), new T.MeshBasicMaterial({ color: '#E8FEFF', transparent: true, opacity: .72, side: T.DoubleSide, depthWrite: false }));
   fishRipple.rotation.x = -Math.PI / 2; fishRipple.position.y = .02; bobberG.add(fishRipple);
   rodG.add(bobberG);
+  // 浮標底下繞圈游的 3 隻好奇熱帶小魚
+  const pierFishes = ['#FF8538', '#4EC8FF', '#FFDE4A'].map((fc, fi) => {
+    const fg = new T.Group();
+    const bd = mesh(new T.SphereGeometry(.11, 8, 6), fc); bd.scale.set(1.5, .8, .5); bd.castShadow = false; fg.add(bd);
+    const tl = mesh(new T.ConeGeometry(.075, .13, 4), '#FFFFFF', -.17, 0, 0); tl.rotation.z = -Math.PI / 2; tl.castShadow = false; fg.add(tl);
+    fg.userData = { ph: fi * 2.1, r: .42 + fi * .16 };
+    bobberG.add(fg);
+    return fg;
+  });
+  // 拉竿上鉤時躍出水面的 3D 發亮小魚特效
+  const catchFishG = new T.Group(); catchFishG.visible = false;
+  const cfBody = mesh(new T.SphereGeometry(.18, 12, 10), '#FF8538', 0, 0, 0); cfBody.scale.set(1.6, .88, .52); catchFishG.add(cfBody);
+  const cfStr = mesh(new T.CylinderGeometry(.12, .12, .06, 10), '#FFFFFF', .02, 0, 0); cfStr.rotation.z = Math.PI / 2; catchFishG.add(cfStr);
+  const cfTail = mesh(new T.ConeGeometry(.13, .22, 5), '#FFD65A', -.28, 0, 0); cfTail.rotation.z = -Math.PI / 2; catchFishG.add(cfTail);
+  rodG.add(catchFishG);
   const fishStar = new T.Mesh(new T.OctahedronGeometry(.14, 0), new T.MeshBasicMaterial({ color: '#FFE066' }));
-  fishStar.position.set(.78, 1.85, 2.02); rodG.add(fishStar);
+  fishStar.position.set(.66, 1.85, 2.02); rodG.add(fishStar);
   pierG.add(rodG);
   scene.add(pierG);
   pierG.updateMatrixWorld(true);
   const fishWorld = bobberG.getWorldPosition(new T.Vector3());
-  addHit(2.1, { kind: 'isl_act', k: 'fish', x: fishWorld.x, z: fishWorld.z }, fishWorld.x, .6, fishWorld.z);
+  const pierEntryWorld = pierG.localToWorld(new T.Vector3(0, .47, .35));
+  const pierAnglerWorld = pierG.localToWorld(new T.Vector3(.24, .47, 6.84));
+  const pierCheerWorld = pierG.localToWorld(new T.Vector3(-.46, .47, 6.18));
+  addHit(2.3, { kind: 'isl_act', k: 'fish', x: fishWorld.x, z: fishWorld.z }, fishWorld.x, .65, fishWorld.z);
 
   const signG = new T.Group();
   const sPos = { x: 4.8, z: 4.9 };
@@ -895,40 +951,81 @@ export function createIsland(T, host) {
   scene.add(barG);
   addHit(2.0, { kind: 'isl_act', k: 'bar', x: barPos.x, z: barPos.z }, barPos.x, 1.5, barPos.z);
 
-  // ── 6. 西側開闊海灘「度假雙人躺椅＆荷葉邊條紋遮陽傘」（四周大幅留白！）──
+  // ── 6. 西側開闊海灘「精緻度假雙人躺椅＆荷葉邊條紋遮陽傘」（四腳實木床架、扶手、條紋軟墊、頭枕、沙灘拖鞋與鳳梨特調！）──
   const lngPos = { x: -3.2, z: 2.2 };
-  obstacles.push({ x: lngPos.x, z: lngPos.z, r: 2.2 });
+  obstacles.push({ x: lngPos.x, z: lngPos.z, r: 2.35 });
   const lngG = new T.Group();
   lngG.position.set(lngPos.x, Math.max(.22, islandH(lngPos.x, lngPos.z)), lngPos.z);
   lngG.rotation.y = .18;
-  const pole = mesh(new T.CylinderGeometry(.055, .065, 2.42, 8), '#EBD8B7', 0, 1.18, -.35);
-  pole.rotation.z = .05; lngG.add(pole);
-  const umb = new T.Group(); umb.position.set(-.07, 2.3, -.35); umb.rotation.z = .05;
+  const pole = mesh(new T.CylinderGeometry(.055, .068, 2.52, 8), '#EBD8B7', 0, 1.24, -.45);
+  pole.rotation.z = .04; lngG.add(pole);
+  lngG.add(mesh(new T.CylinderGeometry(.24, .28, .09, 14), '#CBB28D', 0, .045, -.45));
+  const umb = new T.Group(); umb.position.set(-.05, 2.42, -.45); umb.rotation.z = .04;
   for (let u = 0; u < 10; u++) {
     const ua = u / 10 * Math.PI * 2;
-    umb.add(mesh(new T.ConeGeometry(1.52, .56, 10, 1, false, ua, Math.PI / 5), u % 2 ? '#6EC3E0' : '#FFF9F0', 0, 0, 0));
-    const fr = mesh(new T.SphereGeometry(.18, 8, 6), u % 2 ? '#6EC3E0' : '#FFF9F0', Math.cos(ua + .3) * 1.42, -.28, Math.sin(ua + .3) * 1.42);
+    umb.add(mesh(new T.ConeGeometry(1.66, .58, 10, 1, false, ua, Math.PI / 5), u % 2 ? '#6EC3E0' : '#FFF9F0', 0, 0, 0));
+    const fr = mesh(new T.SphereGeometry(.19, 8, 6), u % 2 ? '#6EC3E0' : '#FFF9F0', Math.cos(ua + .3) * 1.56, -.29, Math.sin(ua + .3) * 1.56);
     fr.scale.set(1.2, .52, .65); umb.add(fr);
   }
-  umb.add(mesh(new T.SphereGeometry(.09, 8, 6), '#F2C96B', 0, .32, 0));
+  umb.add(mesh(new T.SphereGeometry(.1, 8, 6), '#F2C96B', 0, .33, 0));
   lngG.add(umb);
-  [-.86, .86].forEach((lx, i) => {
-    const cg = new T.Group(); cg.position.set(lx, 0, .18);
-    cg.add(mesh(new T.BoxGeometry(.82, .12, 1.48), '#D4AA79', 0, .24, 0));
-    const back = mesh(new T.BoxGeometry(.82, .1, .8), '#D4AA79', 0, .54, -.66);
-    back.rotation.x = .68; cg.add(back);
-    cg.add(mesh(new T.BoxGeometry(.72, .06, 1.32), i ? '#F8B9C6' : '#A9DCF0', 0, .32, .02));
-    const pil = mesh(new T.CylinderGeometry(.09, .09, .54, 10), '#FFFDF7', 0, .62, -.54);
-    pil.rotation.z = Math.PI / 2; cg.add(pil);
+  [-.92, .92].forEach((lx, i) => {
+    const cg = new T.Group(); cg.position.set(lx, 0, .14);
+    const padCol = i ? '#F8AEBE' : '#8FD8EE', stripeCol = '#FFFDF8';
+    // 四根穩固柚木椅腳＋側邊框條＋木條床架
+    [[-.36, -.48], [.36, -.48], [-.36, .66], [.36, .66]].forEach(lg => {
+      cg.add(mesh(new T.CylinderGeometry(.038, .044, .28, 8), '#A97C50', lg[0], .14, lg[1]));
+    });
+    [-.39, .39].forEach(rx => {
+      cg.add(mesh(new T.BoxGeometry(.07, .09, 1.38), '#C89866', rx, .27, .08));
+      // 圓潤弧形扶手
+      cg.add(mesh(new T.BoxGeometry(.075, .055, .72), '#D7AA78', rx, .46, -.02));
+      cg.add(mesh(new T.CylinderGeometry(.026, .03, .2, 6), '#A97C50', rx, .36, -.34));
+      cg.add(mesh(new T.CylinderGeometry(.026, .03, .2, 6), '#A97C50', rx, .36, .3));
+    });
+    for (let sl = 0; sl < 6; sl++) {
+      cg.add(mesh(new T.BoxGeometry(.74, .04, .14), sl % 2 ? '#D9AF7E' : '#C99C6B', 0, .28, -.44 + sl * .22));
+    }
+    // 傾斜實木靠背＋後撐桿
+    const backG = new T.Group(); backG.position.set(0, .30, -.36); backG.rotation.x = -.58;
+    [-.38, .38].forEach(bx => { backG.add(mesh(new T.BoxGeometry(.065, .86, .06), '#C89866', bx, .42, 0)); });
+    for (let bs = 0; bs < 4; bs++) {
+      backG.add(mesh(new T.BoxGeometry(.72, .12, .04), '#D9AF7E', 0, .14 + bs * .2, 0));
+    }
+    // 靠背條紋軟墊＋綁帶圓頭枕
+    backG.add(mesh(new T.BoxGeometry(.72, .78, .075), padCol, 0, .40, .055));
+    for (let st0 = -1; st0 <= 1; st0++) {
+      backG.add(mesh(new T.BoxGeometry(.1, .785, .08), stripeCol, st0 * .22, .40, .057));
+    }
+    const pil = mesh(new T.CylinderGeometry(.095, .095, .52, 12), '#FFFDF7', 0, .68, .12);
+    pil.rotation.z = Math.PI / 2; pil.scale.set(1, 1, .75); backG.add(pil);
+    cg.add(backG);
+    // 靠背後斜木撐架
+    const brace = mesh(new T.BoxGeometry(.64, .045, .44), '#A97C50', 0, .34, -.64); brace.rotation.x = .65; cg.add(brace);
+    // 躺椅水平條紋軟墊（表面高度 y = 0.365）
+    cg.add(mesh(new T.BoxGeometry(.72, .085, 1.12), padCol, 0, .33, .22));
+    for (let st1 = -1; st1 <= 1; st1++) {
+      cg.add(mesh(new T.BoxGeometry(.1, .088, 1.125), stripeCol, st1 * .22, .332, .22));
+    }
+    // 躺椅腳邊可愛沙灘拖鞋（擺在沙地上！）
+    const slipX = i ? .56 : -.56;
+    [-.07, .07].forEach((dx, di) => {
+      const slp = mesh(new T.SphereGeometry(.09, 8, 6), i ? '#F68AA2' : '#5EBDE0', slipX + dx, .025, .62 + di * .04);
+      slp.scale.set(.68, .22, 1.42); slp.rotation.y = (i ? -.25 : .25) + di * .12; cg.add(slp);
+    });
     lngG.add(cg);
   });
-  lngG.add(mesh(new T.CylinderGeometry(.28, .26, .06, 14), '#E5C69A', 0, .42, .22));
-  lngG.add(mesh(new T.CylinderGeometry(.05, .07, .42, 8), '#A67C54', 0, .21, .22));
-  [-.1, .1].forEach((dx, i) => {
-    lngG.add(mesh(new T.CylinderGeometry(.055, .045, .16, 8), i ? '#FF9EB2' : '#FFE074', dx, .53, .22));
+  // 中間竹編小圓桌＋鳳梨草莓特調＋小陽傘吸管
+  lngG.add(mesh(new T.CylinderGeometry(.32, .3, .06, 16), '#E7C89C', 0, .44, .18));
+  lngG.add(mesh(new T.CylinderGeometry(.055, .08, .44, 8), '#A67C54', 0, .22, .18));
+  lngG.add(mesh(new T.CylinderGeometry(.22, .24, .04, 14), '#C8A176', 0, .02, .18));
+  [-.11, .11].forEach((dx, i) => {
+    lngG.add(mesh(new T.CylinderGeometry(.062, .048, .17, 10), i ? '#FF9EB2' : '#FFE074', dx, .55, .18));
+    const stw = mesh(new T.CylinderGeometry(.009, .009, .2, 5), '#FFFFFF', dx + .025, .67, .18); stw.rotation.z = -.24; lngG.add(stw);
+    lngG.add(mesh(new T.ConeGeometry(.09, .045, 7), i ? '#7AD5E8' : '#F688A2', dx + .05, .74, .18));
   });
   scene.add(lngG);
-  addHit(2.0, { kind: 'isl_act', k: 'lounger', x: lngPos.x, z: lngPos.z }, lngPos.x, 1.0, lngPos.z);
+  addHit(2.15, { kind: 'isl_act', k: 'lounger', x: lngPos.x, z: lngPos.z }, lngPos.x, 1.0, lngPos.z);
 
   // ── 7. 西南獨立海景沙嘴「漂流木鮮花拍照拱門」（純海景背景，完全無遮擋！）──
   const archPos = { x: -7.8, z: 3.9 };
@@ -1212,7 +1309,7 @@ export function createIsland(T, host) {
       st.savedPeople.forEach(s => {
         homeScene.add(s.p.g);
         s.p.g.position.copy(s.pos); s.p.g.rotation.set(0, s.rot, 0);
-        s.p.b.position.y = s.by;
+        s.p.b.position.y = s.by; s.p.b.rotation.set(0, 0, 0);
         s.p.legs[0].rotation.x = s.l0; s.p.legs[1].rotation.x = s.l1;
         s.p.arms[0].rotation.x = s.a0x; s.p.arms[1].rotation.x = s.a1x;
         s.p.arms[0].rotation.z = s.a0z; s.p.arms[1].rotation.z = s.a1z;
@@ -1277,17 +1374,29 @@ export function createIsland(T, host) {
       return { act: 'bottle', sfx: 'chime' };
     }
     if (k === 'fish') {
-      spawnSplash(fishWorld.x, fishWorld.z, 7, '#E8FBFF');
+      startPierFish(people, pets);
       return { act: 'fish', sfx: 'plop' };
     }
     if (k && k.indexOf('find:') === 0) {
       const idx = +k.slice(5), n = findNodes[idx];
       if (n) {
-        const isNightTide = idx === 2 && st.phase === 'night';
-        host.burst(n.fd.x, n.g.position.y + .45, n.fd.z, 12, isNightTide ? '#55F6FF' : '#FFE074');
-        if (idx === 1) spawnSplash(n.fd.x, n.fd.z, 8, '#FFF9D8');
-        pets.forEach(p => { p.hop = .45; p.happyT = 1.2; });
-        return { act: 'find', idx, night: st.phase === 'night', sfx: 'chime' };
+        // 人物小跑步走過去，彎腰撿起發光貝殼／珍珠蚌／藍眼淚後歡呼領獎！
+        const dx0 = n.fd.x - (people[0] ? people[0].g.position.x : 0);
+        const dz0 = n.fd.z - (people[0] ? people[0].g.position.z : 0);
+        const len0 = Math.max(.01, Math.hypot(dx0, dz0));
+        const standR = idx === 1 ? 1.05 : .78;
+        const sx = n.fd.x - dx0 / len0 * standR, sz = n.fd.z - dz0 / len0 * standR;
+        st.act = {
+          k: 'pick', idx, phase: 'walk', t: 0, pT: 0, rewarded: false,
+          night: st.phase === 'night',
+          tx: n.fd.x, tz: n.fd.z, sx, sz,
+          px: sx - dz0 / len0 * .95, pz: sz + dx0 / len0 * .95
+        };
+        pets.forEach((pt, pi) => {
+          const qs = st.petState[pt.k];
+          if (qs) { qs.tx = sx + (pi - 1) * .95; qs.tz = sz + .75; qs.wait = 0; }
+        });
+        return { act: 'pick_walk', idx, sfx: 'tap' };
       }
     }
     if (k === 'hammock' || k === 'lounger' || k === 'bar' || k === 'boat' || k === 'arch') {
@@ -1307,12 +1416,61 @@ export function createIsland(T, host) {
   }
 
   function sitPose(p, sitY) {
+    p.b.rotation.set(0, 0, 0);
     p.b.position.y = sitY || -.16;
     p.legs[0].rotation.set(-1.32, 0, 0);
     p.legs[1].rotation.set(-1.32, 0, 0);
     p.arms[0].rotation.set(-.32, 0, -.18);
     p.arms[1].rotation.set(-.32, 0, .18);
     if (p.actor) p.actor.pose();
+  }
+
+  function loungePose(p, idx, now) {
+    // 身體優雅向後仰靠 32° 貼合條紋軟墊靠背，雙腿伸直平鋪於躺椅軟墊上（零懸空！）
+    p.b.rotation.set(-.56, 0, 0);
+    p.b.position.y = -.38 + Math.sin(now * 1.6 + idx) * .008;
+    p.legs[0].rotation.set(-.98, 0, 0);
+    p.legs[1].rotation.set(-.98, 0, 0);
+    p.arms[0].rotation.set(-.22, 0, -.26);
+    p.arms[1].rotation.set(-.22, 0, .26);
+    if (p.actor) p.actor.pose();
+  }
+
+  function startPierFish(people, pets) {
+    spawnSplash(fishWorld.x, fishWorld.z, 6, '#E8FBFF');
+    st.act = { k: 'pier_fish', phase: 'walk', t: 0, pullT: 0, pullKind: '', fishArc: 0, walkT: 0 };
+    pets.forEach((pt, pi) => {
+      const qs = st.petState[pt.k];
+      if (qs) { qs.tx = pierEntryWorld.x - 1.2 + pi * .85; qs.tz = pierEntryWorld.z - 1.0; qs.wait = 0; }
+    });
+    return true;
+  }
+  function pullPierFish(kind) {
+    if (!st.act || st.act.k !== 'pier_fish') return;
+    st.act.phase = 'fish';
+    st.act.pullT = .85;
+    st.act.pullKind = kind || 'good';
+    spawnSplash(fishWorld.x, fishWorld.z, kind === 'perfect' ? 12 : 7, kind === 'perfect' ? '#FFE89A' : '#E8FBFF');
+    if (kind === 'perfect' || kind === 'good') {
+      st.act.fishArc = .001;
+      catchFishG.visible = true;
+      cfBody.material.color.set(kind === 'perfect' ? '#FF8538' : '#4EC8FF');
+      host.burst(fishWorld.x, .65, fishWorld.z, kind === 'perfect' ? 12 : 7, '#FFE074');
+      host.hearts(pierAnglerWorld.x, 1.9, pierAnglerWorld.z, kind === 'perfect' ? 3 : 1);
+    }
+  }
+  function endPierFish(people) {
+    if (st.act && st.act.k === 'pier_fish') st.act = null;
+    rodPivot.rotation.set(0, 0, 0);
+    catchFishG.visible = false;
+    if (people) {
+      people.forEach((p, idx) => {
+        const sx = 4.2 + idx * 1.1, sz = 3.6;
+        p.g.position.set(sx, groundY(sx, sz), sz);
+        p.b.rotation.set(0, 0, 0); p.b.position.y = 0;
+        if (p.actor) p.actor.pose();
+      });
+    }
   }
 
   function tick(dt, people, pets, phase, wx, drawerMode, followK) {
@@ -1377,7 +1535,34 @@ export function createIsland(T, host) {
       botRing.scale.setScalar(.8 + bp * 1.15);
       botRing.material.opacity = Math.sin(bp * Math.PI) * .78;
     }
-    bobberG.position.y = -.44 + Math.sin(now * 3.4) * .045;
+    bktFish.rotation.y = now * 1.8;
+    pierFishes.forEach(pf => {
+      const a = now * 1.15 + pf.userData.ph, r = pf.userData.r;
+      pf.position.set(Math.cos(a) * r, -.18 + Math.sin(now * 2.5 + pf.userData.ph) * .03, Math.sin(a) * r);
+      pf.rotation.y = -a - Math.PI / 2;
+    });
+    const isPulling = st.act && st.act.k === 'pier_fish' && st.act.pullT > 0;
+    if (isPulling) {
+      st.act.pullT = Math.max(0, st.act.pullT - dt);
+      const pk = Math.sin((st.act.pullT / .85) * Math.PI);
+      rodPivot.rotation.x = -pk * .52;
+      bobberG.position.y = -.74 + pk * .38;
+    } else {
+      rodPivot.rotation.x *= .86;
+      bobberG.position.y = -.74 + Math.sin(now * 3.4) * .045;
+    }
+    if (st.act && st.act.k === 'pier_fish' && st.act.fishArc > 0) {
+      st.act.fishArc += dt;
+      const ft = st.act.fishArc / .95;
+      if (ft >= 1) { st.act.fishArc = 0; catchFishG.visible = false; }
+      else {
+        catchFishG.visible = true;
+        catchFishG.position.set(.66 - ft * .75, -.45 + Math.sin(ft * Math.PI) * 1.75, 2.02 - ft * 1.85);
+        catchFishG.rotation.set(0, .6, Math.cos(ft * Math.PI) * .9);
+      }
+    } else if (catchFishG.visible) {
+      catchFishG.visible = false;
+    }
     const fr = (now * .9) % 1;
     fishRipple.scale.setScalar(1 + fr * 2.4);
     fishRipple.material.opacity = (1 - fr) * .62;
@@ -1483,12 +1668,12 @@ export function createIsland(T, host) {
         oars[1].rotation.y = -Math.sin(now * 6.4) * .56;
         if (Math.random() < dt * 4.2) spawnSplash(bx - Math.sin(heading) * 1.1, bz - Math.cos(heading) * 1.1, 3, '#E8FBFF');
         people.forEach((p, idx) => {
-          const loc = new T.Vector3(0, .42, idx === 0 ? -.46 : .46);
+          const loc = new T.Vector3(0, .02, idx === 0 ? -.46 : .46);
           boatG.localToWorld(loc);
           p.g.position.copy(loc);
           p.g.rotation.y = heading;
           p.umb.visible = false;
-          sitPose(p, -.14);
+          sitPose(p, -.16);
           p.arms[1].rotation.z = .65 + Math.sin(now * 10 + idx) * .28;
           if (p.actor) p.actor.pose();
         });
@@ -1513,39 +1698,173 @@ export function createIsland(T, host) {
           oars[1].rotation.y = -Math.sin(now * 4.2) * .48;
           if (Math.random() < dt * 2.5) spawnSplash(bx, bz, 2, '#E8FBFF');
           people.forEach((p, idx) => {
-            const loc = new T.Vector3(0, .42, idx === 0 ? -.46 : .46);
+            const loc = new T.Vector3(0, .02, idx === 0 ? -.46 : .46);
             boatG.localToWorld(loc);
             p.g.position.copy(loc);
             p.g.rotation.y = boatG.rotation.y + (idx === 0 ? 0 : Math.PI);
             p.umb.visible = false;
-            sitPose(p, -.14);
+            sitPose(p, -.16);
           });
         }
       } else if (st.act.k === 'hammock') {
         const sw = Math.sin(now * 1.55) * .12;
         people.forEach((p, idx) => {
-          const loc = new T.Vector3(idx === 0 ? -.44 : .44, -.64, .05);
+          const loc = new T.Vector3(idx === 0 ? -.44 : .44, -1.14, .05);
           hamSwing.localToWorld(loc);
           p.g.position.copy(loc); p.g.rotation.y = -.42; p.umb.visible = false;
-          sitPose(p, -.16 + sw * .15);
+          sitPose(p, -.16 + sw * .1);
         });
         if (st.act.t > 16) st.act = null;
       } else if (st.act.k === 'lounger') {
         people.forEach((p, idx) => {
-          const loc = new T.Vector3(idx === 0 ? -.86 : .86, .38, .18);
+          // 臀部穩穩貼在條紋躺椅軟墊上（零懸空！）、背部輕靠頭枕、雙腿舒展於軟墊上
+          const loc = new T.Vector3(idx === 0 ? -.92 : .92, .25, .24);
           lngG.localToWorld(loc);
           p.g.position.copy(loc); p.g.rotation.y = .18; p.umb.visible = false;
-          sitPose(p, -.14);
+          loungePose(p, idx, now);
         });
-        if (st.act.t > 16) st.act = null;
+        if (st.act.t > 18) {
+          people.forEach(p => { p.b.rotation.set(0, 0, 0); p.b.position.y = 0; });
+          st.act = null;
+        }
       } else if (st.act.k === 'bar') {
         people.forEach((p, idx) => {
-          const loc = new T.Vector3(idx === 0 ? -.58 : .58, .72, .94);
+          const loc = new T.Vector3(idx === 0 ? -.58 : .58, .28, .92);
           barG.localToWorld(loc);
           p.g.position.copy(loc); p.g.rotation.y = -.22 + Math.PI; p.umb.visible = false;
-          sitPose(p, -.14);
+          sitPose(p, -.16);
         });
         if (st.act.t > 14) st.act = null;
+      } else if (st.act.k === 'pick') {
+        // 人物走過去尋寶點 → 彎腰撿起貝殼／珍珠／藍眼淚 → 開心歡呼領獎！
+        const A = st.act;
+        A.pT += dt;
+        const mainP = people[0], subP = people[1];
+        if (A.phase === 'walk') {
+          let arrived = true;
+          [
+            { p: mainP, gx: A.sx, gz: A.sz, spd: 3.1 },
+            { p: subP, gx: A.px, gz: A.pz, spd: 2.8 }
+          ].forEach(it => {
+            if (!it.p) return;
+            const dx = it.gx - it.p.g.position.x, dz = it.gz - it.p.g.position.z, d = Math.hypot(dx, dz);
+            it.p.umb.visible = false; it.p.b.rotation.set(0, 0, 0);
+            if (d > .18 && A.pT < 3.0) {
+              arrived = false;
+              const step = Math.min(d, it.spd * dt);
+              const nx = it.p.g.position.x + dx / d * step, nz = it.p.g.position.z + dz / d * step;
+              const gy = Math.max(.04, islandH(nx, nz));
+              it.p.g.position.set(nx, gy, nz);
+              const ta = Math.atan2(dx, dz);
+              it.p.g.rotation.y += angDiff(ta, it.p.g.rotation.y) * Math.min(1, dt * 10);
+              const wt = now * 11;
+              it.p.legs[0].rotation.x = Math.sin(wt) * .52; it.p.legs[1].rotation.x = -Math.sin(wt) * .52;
+              it.p.arms[0].rotation.x = -Math.sin(wt) * .65; it.p.arms[1].rotation.x = Math.sin(wt) * .65;
+              it.p.arms[0].rotation.z = -.12; it.p.arms[1].rotation.z = .12;
+              it.p.b.position.y = Math.abs(Math.sin(wt)) * .05;
+              if (A.idx === 1 && gy < .12 && Math.random() < dt * 4) spawnSplash(nx, nz, 2, '#E8FBFF');
+            } else {
+              it.p.g.position.set(it.gx, Math.max(.04, islandH(it.gx, it.gz)), it.gz);
+              it.p.g.rotation.y = Math.atan2(A.tx - it.gx, A.tz - it.gz);
+              it.p.legs[0].rotation.x = it.p.legs[1].rotation.x = 0;
+              it.p.arms[0].rotation.x = it.p.arms[1].rotation.x = 0;
+              it.p.b.position.y = 0;
+            }
+            if (it.p.actor) it.p.actor.pose();
+          });
+          if (arrived || A.pT >= 3.0) { A.phase = 'bend'; A.pT = 0; }
+        } else if (A.phase === 'bend') {
+          const k = Math.sin(Math.min(1, A.pT / .72) * Math.PI);
+          if (mainP) {
+            mainP.g.rotation.y = Math.atan2(A.tx - mainP.g.position.x, A.tz - mainP.g.position.z);
+            mainP.b.rotation.set(k * .58, 0, 0);
+            mainP.b.position.y = -k * .16;
+            mainP.legs[0].rotation.set(-k * .35, 0, 0); mainP.legs[1].rotation.set(-k * .35, 0, 0);
+            mainP.arms[0].rotation.set(-k * .6, 0, -.16); mainP.arms[1].rotation.set(-k * 1.15, 0, .14);
+            if (mainP.actor) mainP.actor.pose();
+          }
+          if (subP) {
+            subP.g.rotation.y = Math.atan2(A.tx - subP.g.position.x, A.tz - subP.g.position.z);
+            subP.b.rotation.set(k * .18, 0, 0);
+            if (subP.actor) subP.actor.pose();
+          }
+          if (!A.rewarded && A.pT >= .4) {
+            A.rewarded = true;
+            const n = findNodes[A.idx];
+            if (n) {
+              host.burst(n.fd.x, n.g.position.y + .45, n.fd.z, 14, A.idx === 2 && A.night ? '#55F6FF' : '#FFE074');
+              host.hearts(n.fd.x, n.g.position.y + 1.3, n.fd.z, 3);
+              if (A.idx === 1) spawnSplash(n.fd.x, n.fd.z, 8, '#FFF9D8');
+            }
+            pets.forEach(p => { p.hop = .5; p.happyT = 1.6; });
+            if (host.onIslandPick) host.onIslandPick(A.idx, A.night);
+          }
+          if (A.pT >= .74) { A.phase = 'cheer'; A.pT = 0; }
+        } else {
+          const hop = Math.abs(Math.sin(A.pT * 7)) * .16;
+          people.forEach((p, idx) => {
+            p.b.rotation.set(0, 0, 0);
+            p.b.position.y = idx === 0 ? hop : hop * .5;
+            p.legs[0].rotation.set(0, 0, 0); p.legs[1].rotation.set(0, 0, 0);
+            p.arms[0].rotation.set(0, 0, -(.95 + Math.sin(now * 12) * .25));
+            p.arms[1].rotation.set(0, 0, .95 + Math.sin(now * 12) * .25);
+            if (p.actor) p.actor.pose();
+          });
+          if (A.pT >= 1.1) {
+            people.forEach(p => { p.b.position.y = 0; p.b.rotation.set(0, 0, 0); p.arms[0].rotation.z = -.12; p.arms[1].rotation.z = .12; if (p.actor) p.actor.pose(); });
+            st.act = null;
+          }
+        }
+      } else if (st.act.k === 'pier_fish') {
+        // 學＆綾走上木棧板，站在釣魚站盡頭手握竹釣竿實景拉竿釣魚！
+        const A = st.act;
+        const angler = people[0], cheerer = people[1];
+        if (A.phase === 'walk') {
+          A.walkT += dt;
+          const k = Math.min(1, A.walkT / .85);
+          [
+            { p: angler, dst: pierAnglerWorld },
+            { p: cheerer, dst: pierCheerWorld }
+          ].forEach(it => {
+            if (!it.p) return;
+            const cur = it.p.g.position;
+            const tx = pierEntryWorld.x + (it.dst.x - pierEntryWorld.x) * k;
+            const tz = pierEntryWorld.z + (it.dst.z - pierEntryWorld.z) * k;
+            const nx = cur.x + (tx - cur.x) * Math.min(1, dt * 8);
+            const nz = cur.z + (tz - cur.z) * Math.min(1, dt * 8);
+            it.p.g.position.set(nx, .47, nz);
+            it.p.g.rotation.y = .52;
+            it.p.umb.visible = false; it.p.b.rotation.set(0, 0, 0);
+            const wt = now * 10;
+            it.p.legs[0].rotation.x = Math.sin(wt) * .42; it.p.legs[1].rotation.x = -Math.sin(wt) * .42;
+            it.p.arms[0].rotation.x = -Math.sin(wt) * .5; it.p.arms[1].rotation.x = Math.sin(wt) * .5;
+            it.p.b.position.y = Math.abs(Math.sin(wt)) * .035;
+            if (it.p.actor) it.p.actor.pose();
+          });
+          if (k >= 1) A.phase = 'fish';
+        } else {
+          const pk = A.pullT > 0 ? Math.sin((A.pullT / .85) * Math.PI) : 0;
+          if (angler) {
+            angler.g.position.set(pierAnglerWorld.x, .47, pierAnglerWorld.z);
+            angler.g.rotation.y = .52; angler.umb.visible = false;
+            angler.b.rotation.set(-pk * .24, 0, 0);
+            angler.b.position.y = -.04 + Math.sin(now * 2.1) * .014;
+            angler.legs[0].rotation.set(0, 0, 0); angler.legs[1].rotation.set(0, 0, 0);
+            angler.arms[0].rotation.set(-.92 - pk * .52, 0, -.12);
+            angler.arms[1].rotation.set(-1.05 - pk * .58, 0, .14);
+            if (angler.actor) angler.actor.pose();
+          }
+          if (cheerer) {
+            cheerer.g.position.set(pierCheerWorld.x, .47, pierCheerWorld.z);
+            cheerer.g.rotation.y = .82; cheerer.umb.visible = false;
+            cheerer.b.rotation.set(0, 0, 0);
+            cheerer.b.position.y = pk * .12 + Math.sin(now * 2.4) * .014;
+            cheerer.legs[0].rotation.set(0, 0, 0); cheerer.legs[1].rotation.set(0, 0, 0);
+            cheerer.arms[0].rotation.set(pk > .1 ? -.6 : 0, 0, -(.18 + pk * .8));
+            cheerer.arms[1].rotation.set(pk > .1 ? -.6 : 0, 0, .18 + pk * .8);
+            if (cheerer.actor) cheerer.actor.pose();
+          }
+        }
       } else if (st.act.k === 'arch') {
         people.forEach((p, idx) => {
           const loc = new T.Vector3(idx === 0 ? -.42 : .42, .02, .12);
@@ -1568,7 +1887,7 @@ export function createIsland(T, host) {
 
       people.forEach(p => {
         const ps = st.pState[p.k]; if (!ps) return;
-        p.umb.visible = false;
+        p.umb.visible = false; p.b.rotation.set(0, 0, 0);
         const hold = drawerMode && followK === p.k;
         if (hold || ps.stay > 0 || ps.wait > 0) {
           if (!hold) { ps.stay = Math.max(0, ps.stay - dt); ps.wait = Math.max(0, ps.wait - dt); }
@@ -1664,12 +1983,12 @@ export function createIsland(T, host) {
     spawnSplash(boatDock.x, boatDock.z, 10, '#FFFFFF');
     host.hearts(boatDock.x, 1.8, boatDock.z, 3);
     people.forEach((p, idx) => {
-      const loc = new T.Vector3(0, .42, idx === 0 ? -.46 : .46);
+      const loc = new T.Vector3(0, .02, idx === 0 ? -.46 : .46);
       boatG.localToWorld(loc);
       p.g.position.copy(loc);
       p.g.rotation.y = boatDock.rot;
       p.umb.visible = false;
-      sitPose(p, -.14);
+      sitPose(p, -.16);
     });
     pets.forEach(p => { p.hop = .45; p.happyT = 1.6; });
     return true;
@@ -1690,13 +2009,14 @@ export function createIsland(T, host) {
     if (id === 'find0') return { x: -3.2, z: 6.2, r: 9.2, a: .22, e: .46 };
     if (id === 'find1') return { x: 3.2, z: 11.2, r: 10.4, a: .35, e: .5 };
     if (id === 'find2') return { x: -8.8, z: -4.8, r: 10.2, a: .58, e: .42 };
-    if (id === 'fish') return { x: fishWorld.x, z: fishWorld.z, r: 10.8, a: .38, e: .42 };
+    if (id === 'fish') return { x: pierAnglerWorld.x + .4, z: pierAnglerWorld.z + .4, r: 10.6, a: 1.05, e: .36 };
+    if (id === 'lounger') return { x: lngPos.x, z: lngPos.z, r: 7.4, a: .55, e: .28 };
     if (id === 'bottle') return { x: botPos.x, z: botPos.z, r: 9.2, a: -.35, e: .44 };
     return { x: -.6, z: 1.4, r: 44.5, a: .28, e: .52 };
   }
 
   return {
-    scene, enter, leave, tick, targetAt, triggerAct, wavePerson, spotView, setActivityState, departByBoat,
+    scene, enter, leave, tick, targetAt, triggerAct, wavePerson, spotView, setActivityState, departByBoat, startPierFish, pullPierFish, endPierFish,
     defaultView: () => ({ x: -.6, z: 1.4, r: 44.5, a: .28, e: .52 }),
     spots: [
       { id: '', e: '🏝️', name: '群島全景' },

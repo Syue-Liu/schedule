@@ -218,12 +218,13 @@ body.drawer-open .fbar,body.drawer-open .g3-soil,body.drawer-open .g3-todos,body
 .isl-dex-tag{display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:3px;background:#FFF0C2;color:#7A5416;}
 .isl-dex-tag.rare{background:#E8DCFA;color:#5B3D8A;}
 .isl-dex-tag.night{background:#D4F4FA;color:#1D5C70;}
-.isl-fish-stage{margin:10px 0;padding:14px 12px;border:2px solid var(--ink);border-radius:18px;background:linear-gradient(180deg,#D6F6FA 0%,#9BE5EC 100%);}
-.isl-fish-track{position:relative;height:36px;margin:10px 0 8px;border:2px solid var(--ink);border-radius:999px;background:rgba(255,255,255,.78);overflow:hidden;}
+.isl-fish-stage{margin:6px 0 8px;padding:10px 12px;border:2px solid var(--ink);border-radius:16px;background:linear-gradient(180deg,#D6F6FA 0%,#9BE5EC 100%);}
+.isl-fish-track{position:relative;height:34px;margin:8px 0 6px;border:2px solid var(--ink);border-radius:999px;background:rgba(255,255,255,.82);overflow:hidden;}
 .isl-fish-zone{position:absolute;top:0;bottom:0;left:36%;width:28%;background:linear-gradient(90deg,#FFE89A,#FFD35A,#FFE89A);border-left:2px dashed #C78A28;border-right:2px dashed #C78A28;}
 .isl-fish-cur{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px;line-height:1;pointer-events:none;}
-.isl-fish-dots{display:flex;justify-content:center;gap:8px;margin-bottom:6px;font-size:13px;color:#2E5963;}
-.isl-fish-res{min-height:24px;font-size:13.5px;color:#2B555E;}
+.isl-fish-dots{display:flex;justify-content:center;gap:8px;margin-bottom:4px;font-size:12.5px;color:#2E5963;}
+.isl-fish-res{min-height:20px;font-size:13px;color:#2B555E;}
+.g-ov.drawer-ov .g-card.islfish{pointer-events:auto;width:100%;max-width:520px;margin:0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;border-bottom:0;box-shadow:0 -4px 0 var(--ink),0 -10px 28px rgba(62,58,57,.18);}
 .isl-bot-in{margin:8px 0;padding:10px 12px;border:2px solid var(--ink);border-radius:16px;background:linear-gradient(135deg,#EEFCFC,#FFF9EE);text-align:left;}
 .isl-bot-in b{font-weight:400;font-size:13px;color:#2C666E;}
 .isl-bot-in p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--t);}
@@ -737,7 +738,7 @@ body.placing-decor .g3-tools,body.placing-decor .g3-full-control,body.placing-de
 <script src="garden-icon-art.js?v=20261223c"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=canopy-20261216"></script>
-<script src="garden3d.js?v=travel2-20261223"></script>
+<script src="garden3d.js?v=polish2-20261223"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -2907,6 +2908,7 @@ function start3d(){
     islandAct:function(k,res){
       if(!res)return;
       if(res.sfx)SND.sfx(res.sfx);
+      if(res.act==='pick_walk'){toast('🐚 學和綾正跑去撿發光寶物囉！',null,2200);return;}
       if(res.act==='find'){collectIslandFind(res.idx,!!res.night);return;}
       if(res.act==='fish'){openIslandFish();return;}
       if(res.act==='bottle'){openIslandBottle();return;}
@@ -3383,29 +3385,36 @@ var fishRaf=0;
 function openIslandFish(){
   if(fishRaf){cancelAnimationFrame(fishRaf);fishRaf=0;}
   var cast=0,totalPts=0,hits=0,pos=.15,dir=1,spd=.82,lastT=0,done=false;
-  var ov=card('','islfish');
+  closeSheet();
+  var autoFull=g3&&!$('g3').classList.contains('full');
+  if(autoFull)setFull(true);
+  document.body.classList.add('drawer-open');
+  if(g3&&Garden3D.islandFishStart)Garden3D.islandFishStart();
+  var ov=G.el('<div class="g-ov drawer-ov"><section class="g-card islfish" role="dialog" aria-modal="false"></section></div>');
+  document.body.appendChild(ov);
+  sheet={ov:ov,paint:function(){},drawer:true,fishDrawer:true,autoFull:autoFull};
   var box=ov.querySelector('.g-card');
   function draw(msg){
     var firstToday=!islFishToday(me);
-    box.innerHTML='<h2>🎣 木棧橋海島釣魚</h2>'+
-      '<p class="g-small" style="margin-top:0">看準小魚游進中間金色區域就按「拉竿！」（共 3 竿'+(firstToday?'・今日首釣送 +1 💧＋飼料＋貝殼':'・今日獎勵已領，可繼續釣稀有圖鑑')+'）</p>'+
-      '<div class="isl-fish-stage"><div class="isl-fish-dots">第 '+Math.min(3,cast+1)+' / 3 竿・成功 '+hits+' 次</div>'+
+    box.innerHTML='<div class="drawer-top"><span class="drawer-hint">🎣 學和綾已走上木棧板！上方可旋轉看實景拉竿</span><button class="drawer-close" data-close>離開 ✕</button></div>'+
+      '<div class="isl-fish-stage"><div class="isl-fish-dots">第 '+Math.min(3,cast+1)+' / 3 竿・成功 '+hits+' 次'+(firstToday?'・首釣送 +1 💧＋飼料＋貝殼':'')+'</div>'+
       '<div class="isl-fish-track"><div class="isl-fish-zone"></div><div class="isl-fish-cur" id="fishCur">'+GardenIcons.mark('🐠')+'</div></div>'+
-      '<div class="isl-fish-res" id="fishRes">'+(msg||'🌊 水面浮標正在輕輕晃動…')+'</div></div>'+
-      '<div class="g-btns">'+(done?'<button class="g-btn" data-again>🎣 再釣一輪</button>':'<button class="g-btn" data-pull>🎣 拉竿！</button>')+'<button class="g-btn ghost" data-close>離開棧橋</button></div>';
+      '<div class="isl-fish-res" id="fishRes">'+(msg||'🌊 看準小魚游進金色區就按「拉竿！」')+'</div></div>'+
+      '<div class="g-btns" style="margin-top:6px">'+(done?'<button class="g-btn" data-again>🎣 再釣一輪</button>':'<button class="g-btn" data-pull>🎣 拉竿！</button>')+'<button class="g-btn ghost" data-close>離開棧橋</button></div>';
     var pullBtn=box.querySelector('[data-pull]');
     if(pullBtn)pullBtn.onclick=onPull;
     var ag=box.querySelector('[data-again]');
     if(ag)ag.onclick=function(){SND.sfx('tap');openIslandFish();};
-    box.querySelector('[data-close]').onclick=function(){if(fishRaf){cancelAnimationFrame(fishRaf);fishRaf=0;}closeSheet();};
+    box.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){closeSheet();};});
   }
   function onPull(){
     if(done)return;
     cast++;
-    var dist=Math.abs(pos-.5),msg='';
-    if(dist<=.10){hits++;totalPts+=100;SND.sfx('chime');msg='✨ 完美時機！大魚大力咬鉤拉起來了！';}
-    else if(dist<=.18){hits++;totalPts+=60;SND.sfx('pop');msg='👍 好球！順利釣起來一隻海島寶貝！';}
-    else{totalPts+=15;SND.sfx('plop');msg='🫧 差一點點～撈起了一隻小海星與海草';}
+    var dist=Math.abs(pos-.5),msg='',qual='miss';
+    if(dist<=.10){hits++;totalPts+=100;qual='perfect';SND.sfx('chime');msg='✨ 完美時機！大魚大力咬鉤拉起來了！';}
+    else if(dist<=.18){hits++;totalPts+=60;qual='good';SND.sfx('pop');msg='👍 好球！順利釣起來一隻海島寶貝！';}
+    else{totalPts+=15;qual='miss';SND.sfx('plop');msg='🫧 差一點點～撈起了一隻小海星與海草';}
+    if(g3&&Garden3D.islandFishPull)Garden3D.islandFishPull(qual);
     if(cast>=3){
       done=true;if(fishRaf){cancelAnimationFrame(fishRaf);fishRaf=0;}
       var catchId=totalPts>=240?'turtle':totalPts>=160?'clown':totalPts>=100?'conch':'starfish';
@@ -3873,6 +3882,7 @@ function closeSheet(){
   sheet=null;
   if(prev&&prev.drawer){
     document.body.classList.remove('drawer-open');
+    if(prev.fishDrawer&&g3&&Garden3D.islandFishEnd)Garden3D.islandFishEnd();
     if(g3&&Garden3D.peekHair)Garden3D.peekHair(null);
     if(g3&&Garden3D.drawer)Garden3D.drawer(false);
     if(g3&&!following&&Garden3D.follow)Garden3D.follow(null);
