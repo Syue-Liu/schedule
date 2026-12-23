@@ -1092,6 +1092,37 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
   .zz{opacity:1;}
   .cat.walk .book-idle,.cat.walk .book-walk-b{display:none!important;}
 }
+/* ── 首頁最新更新公告（給另一半看的新功能與操作玩法，看過可勾選不再顯示） ── */
+.wn-ov{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(62,58,57,.42);backdrop-filter:blur(2px);}
+.wn-ov.on{display:flex;animation:wnFade .22s ease;}
+@keyframes wnFade{from{opacity:0;}to{opacity:1;}}
+.wn-card{width:100%;max-width:440px;max-height:86dvh;display:flex;flex-direction:column;background:var(--paper);border:var(--lw) solid var(--ink);border-radius:26px;box-shadow:0 6px 0 var(--ink),0 18px 40px rgba(62,58,57,.24);overflow:hidden;animation:wnPop .28s var(--pop);}
+@keyframes wnPop{from{opacity:0;transform:translateY(14px) scale(.95);}to{opacity:1;transform:none;}}
+.wn-top{position:relative;padding:16px 18px 14px;background:linear-gradient(120deg,#DCF6FA 0%,#FFF2CC 54%,#FCE4EC 100%);border-bottom:var(--lw2) solid var(--ink);}
+.wn-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:var(--lw2) solid var(--ink);border-radius:999px;background:var(--paper);font-size:11px;color:#7A5318;margin-bottom:6px;}
+.wn-top h2{font-size:19px;font-weight:400;color:var(--t);line-height:1.3;}
+.wn-top p{font-size:12.5px;color:var(--t2);margin-top:4px;line-height:1.45;}
+.wn-body{flex:1 1 auto;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;}
+.wn-item{display:flex;gap:10px;align-items:flex-start;padding:10px 11px;border:var(--lw2) solid var(--ink);border-radius:18px;background:#FFFDF9;box-shadow:0 2px 0 #DFD3C2;}
+.wn-ico{flex:none;width:40px;height:40px;border:var(--lw2) solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center;background:#E5F6FA;color:var(--t);}
+.wn-ico.pink{background:#FFE7EE;}
+.wn-ico.gold{background:#FFF3C9;}
+.wn-ico.green{background:#E8F4E2;}
+.wn-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.wn-txt{flex:1;min-width:0;text-align:left;}
+.wn-txt h3{font-size:14.5px;font-weight:400;color:var(--t);margin-bottom:3px;}
+.wn-txt p,.wn-txt li{font-size:12.5px;line-height:1.55;color:var(--t2);}
+.wn-txt ul{margin:4px 0 0 15px;padding:0;}
+.wn-txt li{margin-top:2px;}
+.wn-txt strong{font-weight:400;color:var(--t);box-shadow:inset 0 -.38em 0 #FCE29A;}
+.wn-foot{padding:10px 14px 14px;border-top:1.5px dashed #DDD0BF;background:#FFFBF2;}
+.wn-chk{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;padding:4px 0;font-size:13px;color:var(--t2);cursor:pointer;user-select:none;}
+.wn-chk input{width:18px;height:18px;accent-color:#5E8C53;cursor:pointer;}
+.wn-btns{display:flex;gap:8px;}
+.wn-btns button{flex:1;height:42px;border:var(--lw2) solid var(--ink);border-radius:15px;font:inherit;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--ink);}
+.wn-btns button:active{transform:translateY(2px);box-shadow:none;}
+.wn-btns .go{background:#C8F2EE;color:#1F565D;}
+.wn-btns .ok{background:var(--paper);color:var(--t);}
 </style>
 </head>
 <body>
@@ -1268,6 +1299,57 @@ body:has(.chg-bar.show){padding-bottom:calc(124px + env(safe-area-inset-bottom))
   </div>
 </div>
 <div class="frov" id="frOv"><div class="frbox" id="frBox"></div></div>
+<div class="wn-ov" id="wnOv" role="dialog" aria-modal="true" aria-labelledby="wnTitle">
+  <div class="wn-card">
+    <div class="wn-top">
+      <span class="wn-badge">最新更新・2026/12/23</span>
+      <h2 id="wnTitle">記憶小森林大更新！玻璃海小島＆夏日泳裝</h2>
+      <p>幫我們的小花園加了全新旅行小島、泳裝和尋寶玩法，操作方式都幫你整理好囉～</p>
+    </div>
+    <div class="wn-body">
+      <div class="wn-item">
+        <span class="wn-ico"><svg viewBox="0 0 24 24"><path d="M3 18q4-3 9-3t9 3v2H3Z"/><path d="M12 15V8"/><path d="M12 8q-4-3-7 0m7 0q4-3 7 0"/></svg></span>
+        <div class="wn-txt">
+          <h3>全新場景「玻璃海小島」・騎車搭船去旅行</h3>
+          <p>進到記憶小森林後點右側 <strong>去旅行</strong>，鏡頭會飛到樹屋機車旁，選「玻璃海小島」就會<strong>騎乘機車出發去港口搭船</strong>！離開小島時點「回家」或沙灘木牌，也會坐上<strong>雙人小木船</strong>划船回家。島上的吊床、咖啡吧、花環拱門、海豚和沙堡都能點來互動喔！</p>
+        </div>
+      </div>
+      <div class="wn-item">
+        <span class="wn-ico pink"><svg viewBox="0 0 24 24"><path d="M5 5v4q0 3 3 3t4-3q1 3 4 3t3-3V5"/><path d="M6 15h12l-2 5H8Z"/></svg></span>
+        <div class="wn-txt">
+          <h3>學、綾＆三隻毛孩 3D 夏日泳裝</h3>
+          <p>上島後點左上角 <strong>一鍵換泳裝</strong> 就能全員秒換海灘裝（甜甜圈泳圈、小黃鴨泳圈、潛水蛙鏡、迷你衝浪板＆氧氣瓶）；平常也能<strong>長按人物或毛孩</strong>打開 360° 旋轉試穿抽屜自由混搭衣服與新髮型！</p>
+        </div>
+      </div>
+      <div class="wn-item">
+        <span class="wn-ico gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5l-5 2l2-5Z"/></svg></span>
+        <div class="wn-txt">
+          <h3>小島 4 合 1 每日活動＆獎勵（同步回花園＆班表）</h3>
+          <ul>
+            <li><strong>沙灘尋寶（每日 3 處）</strong>：點發光彩貝、淺海珍珠巨蚌、燈塔灣（19:00 後變<strong>發光藍眼淚</strong>，雙倍貝殼！），領澆花水滴、貝殼幣與班表飼料。</li>
+            <li><strong>木棧橋釣魚</strong>：點棧橋盡頭釣竿，看準小魚游進金色區按<strong>拉竿！</strong>共 3 竿，拿水滴、飼料與稀有魚圖鑑。</li>
+            <li><strong>雙人發光漂流瓶</strong>：點沙灘漂流瓶寫悄悄話丟出海，另一半上島撿起讀信能再領水滴；兩人同天上島還有<strong>雙人海島約會</strong>額外獎勵！</li>
+            <li><strong>紀念品商店</strong>：點左上角 <strong>手帳</strong> 用貝殼幣解鎖 4 款海島限定 3D 裝飾，解鎖後按「回花園擺」直接帶回記憶小森林！</li>
+          </ul>
+        </div>
+      </div>
+      <div class="wn-item">
+        <span class="wn-ico green"><svg viewBox="0 0 24 24"><path d="M4.5 10a8 8 0 1 1 .8 5.5"/><path d="M4.5 5.5V10H9"/><circle cx="12" cy="12" r="2"/></svg></span>
+        <div class="wn-txt">
+          <h3>小花園順手操作小提醒</h3>
+          <p><strong>單指旋轉、兩指縮放／平移、雙擊草地回全景</strong>；左上角有<strong>一鍵澆水</strong>捷徑，點右側「視角」可一鍵飛到遊樂區、樹屋機車或富士山夕陽長椅。</p>
+        </div>
+      </div>
+    </div>
+    <div class="wn-foot">
+      <label class="wn-chk"><input type="checkbox" id="wnNoMore" checked><span>看過後不再自動顯示這則公告</span></label>
+      <div class="wn-btns">
+        <button type="button" class="ok" id="wnOk">我知道了</button>
+        <button type="button" class="go" id="wnGo">去記憶小森林玩 →</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script type="module">
 const FIREBASE_CONFIG = {
@@ -2486,8 +2568,10 @@ function showUserPicker(){
       <button class="person-card ${currentUser==='ling'?'on':''}" id="pickLing" style="display:flex;align-items:center;justify-content:center;gap:10px"><span class="pick-dot" style="background:var(--ling)"></span>編輯 綾 的班表</button>
     </div>
     ${FIREBASE_READY&&!cloudOn()?'<button class="fr-btn2" id="pickJoin" style="margin-top:12px">'+ico('cloud')+'<span>輸入同步代碼（班表是空的？）</span></button>':''}
+    <button class="fr-btn2" id="pickWhatsNew" style="margin-top:10px">${ico('sparkle')}<span>查看最新更新與小花園玩法說明</span></button>
     <div style="font-size:11px;color:var(--t3);margin-top:12px;text-align:center;line-height:1.6">總表模式只看不能改<br>點學／綾的班別狀態即可編輯該人的班表<br>選「行事曆」可新增約會、生日等行程</div>`;
   if(document.getElementById('pickJoin'))document.getElementById('pickJoin').onclick=function(){closeOv('ovS');showJoinPrompt();};
+  if(document.getElementById('pickWhatsNew'))document.getElementById('pickWhatsNew').onclick=function(){closeOv('ovS');if(window.openWhatsNew)window.openWhatsNew(true);};
   document.getElementById('pickOverview').onclick=function(){activateMode('');};
   document.getElementById('pickCalendar').onclick=function(){activateMode('',true);};
   document.getElementById('pickSyue').onclick=function(){editSchedule('syue');};
@@ -4652,6 +4736,30 @@ function petInit(){
     if(!petSynced){petSynced=true;petReady();}
     if(FIREBASE_READY&&lsGet('skipJoin')!=='1')showJoinPrompt();
   });
+  // 首頁最新更新公告：未看過（或未勾選不再顯示）時在載入後輕柔彈出
+  var WHATS_NEW_KEY='whatsNewSeen_20261223';
+  function closeWhatsNew(goGarden){
+    var ov=document.getElementById('wnOv'),chk=document.getElementById('wnNoMore');
+    if(chk&&chk.checked)lsSet(WHATS_NEW_KEY,'1');
+    else lsSet(WHATS_NEW_KEY,'');
+    if(ov)ov.classList.remove('on');
+    if(goGarden)location.href='games/garden.html';
+  }
+  function openWhatsNew(force){
+    if(!force&&lsGet(WHATS_NEW_KEY)==='1')return;
+    var fr=document.getElementById('frOv'),pu=document.getElementById('popupOv');
+    if(!force&&((fr&&fr.style.display==='flex')||(pu&&pu.classList.contains('on'))))return;
+    var ov=document.getElementById('wnOv'),chk=document.getElementById('wnNoMore');
+    if(!ov)return;
+    if(chk)chk.checked=true;
+    ov.classList.add('on');
+  }
+  window.openWhatsNew=openWhatsNew;
+  var wnOk=document.getElementById('wnOk'),wnGo=document.getElementById('wnGo'),wnOv=document.getElementById('wnOv');
+  if(wnOk)wnOk.onclick=function(){closeWhatsNew(false);};
+  if(wnGo)wnGo.onclick=function(){closeWhatsNew(true);};
+  if(wnOv)wnOv.onclick=function(e){if(e.target===wnOv)closeWhatsNew(false);};
+  setTimeout(function(){openWhatsNew(false);},750);
 })();
 
 /* ── 自動更新：GitHub Pages 會讓手機暫存舊版最多 10 分鐘。
@@ -4667,7 +4775,7 @@ function petInit(){
   function pageUrl(){return location.href.split('#')[0];}
   function freshUrl(){var u=new URL(pageUrl());u.searchParams.set('v',Date.now());return u.toString()+location.hash;}
   function canReload(){
-    return !document.getElementById('popupOv').classList.contains('on')&&!document.querySelector('.cat-menu')&&
+    return !document.getElementById('popupOv').classList.contains('on')&&!document.getElementById('wnOv').classList.contains('on')&&!document.querySelector('.cat-menu')&&
       !(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!pendingChanges.length&&!accSpinning&&!petCombo.active;
   }
   function reload(remote){

@@ -406,7 +406,7 @@ var SND=(function(){
 
   /* ── 環境音（小森林）：鳥叫、蟬、蟋蟀、營火劈啪、雨聲；amb({birds:0~1,…}) 設定每一種多大聲，0 就不出聲 ──
      一閃一閃的（鳥、蟋蟀、劈啪）每 0.25 秒隨機排幾個；一直響的（雨、蟬、火的低鳴）用一段雜音慢慢調大小聲 */
-  var AMB={birds:0,cicada:0,crickets:0,fire:0,rain:0},ambIv=0,ambBus=null,loops={};
+  var AMB={birds:0,cicada:0,crickets:0,fire:0,rain:0,ocean:0,gull:0},ambIv=0,ambBus=null,loops={};
   function ambAny(){for(var k in AMB)if(AMB[k]>0)return true;return false;}
   function ambStart(){if(ambIv||!ctx||!out)return;ambBus=ctx.createGain();ambBus.gain.value=.9;ambBus.connect(out.fx);ambIv=setInterval(ambTick,250);}
   function loopNoise(key,type,fq,q,lvl){
@@ -416,14 +416,17 @@ var SND=(function(){
   }
   function ambTick(){
     if(!ctx||ctx.state!=='running')return;
-    var live=on()&&!document.hidden,t=ctx.currentTime+.02,o=out,d=ambBus,A=live?AMB:{birds:0,cicada:0,crickets:0,fire:0,rain:0};
+    var live=on()&&!document.hidden,t=ctx.currentTime+.02,o=out,d=ambBus,A=live?AMB:{birds:0,cicada:0,crickets:0,fire:0,rain:0,ocean:0,gull:0};
     if(A.birds>0&&Math.random()<.11*A.birds){var f=2600+Math.random()*1600,v=.05*A.birds;tone(o,d,t,f,'sine',.004,v,.06,f*1.35);if(Math.random()<.6)tone(o,d,t+.1,f*1.1,'sine',.004,v*.8,.05,f*.8);if(Math.random()<.4)tone(o,d,t+.19,f*1.2,'sine',.004,v*.7,.05,f*1.4);}
+    if(A.gull>0&&Math.random()<.045*A.gull){var gf=1350+Math.random()*380,gv=.04*A.gull;tone(o,d,t,gf,'sine',.03,gv,.22,gf*.76);if(Math.random()<.55)tone(o,d,t+.24,gf*1.08,'sine',.03,gv*.75,.2,gf*.8);}
     if(A.crickets>0&&Math.random()<.65){var cf=4300+Math.random()*500,cv=.016*A.crickets,n=3+Math.floor(Math.random()*3),t0=t+Math.random()*.1;for(var i=0;i<n;i++)tone(o,d,t0+i*.045,cf,'sine',.003,cv,.025);}
     if(A.fire>0){var kk=Math.floor(Math.random()*4*A.fire+.3);for(var j=0;j<kk;j++)noise(o,d,t+Math.random()*.24,'highpass',1800+Math.random()*2500,1,.002,.05*A.fire,.02+Math.random()*.03);}
     if(A.rain>0&&Math.random()<.5*A.rain)tone(o,d,t+Math.random()*.2,1800+Math.random()*1200,'sine',.001,.012*A.rain,.03,900);
     loopNoise('fire','lowpass',380,.7,.035*A.fire);
     loopNoise('rain','bandpass',1400,.4,.11*A.rain);
     loopNoise('cicada','bandpass',5200,6,.028*A.cicada);if(loops.cicada)loops.cicada.f.frequency.setTargetAtTime(5000+Math.sin(t*2.7)*450,t,.1);
+    var wave=.55+.45*Math.sin(t*.85);
+    loopNoise('ocean','lowpass',460,.6,.075*A.ocean*wave);if(loops.ocean)loops.ocean.f.frequency.setTargetAtTime(340+wave*380,t,.35);
   }
 
   // 第一次點畫面才開聲音（iPhone 規定）

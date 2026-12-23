@@ -90,6 +90,11 @@ function bind(p, model, expressions, domeHats) {
     if (group) hatFits.push({ group, width, lift, scale: group.scale.clone(), y: group.position.y });
   }
   fitHat(p.hats.cat, 1.1, .014);
+  fitHat(p.hats.hibiscus, 1.14, .03);
+  fitHat(p.hats.snorkel, 1.18, .026);
+  fitHat(p.acc.snorkel, 1.18, .026);
+  if (p.hats.snorkel) p.hats.snorkel.position.z = .028;
+  if (p.acc.snorkel) p.acc.snorkel.position.z = .028;
   for (const hat of [p.acc.beanie, p.acc.cap, p.hats.beanie, p.hats.cap]) fitHat(hat, 1.32, .024);
   for (const hat of [p.outfitHat, p.hats.bucket, p.hats.straw]) fitHat(hat, 1.21, .054);
   fitHat(p.hats.beret, 1.2, .059);
@@ -102,6 +107,17 @@ function bind(p, model, expressions, domeHats) {
   p.acc.scarf.scale.setScalar(1.6);
   p.acc.scarf.position.y = 1.67 - .86 * p.acc.scarf.scale.y;
   root.add(p.acc.scarf);
+  if (p.acc.lei) {
+    p.acc.lei.scale.setScalar(1.58);
+    p.acc.lei.position.y = 1.66 - .84 * p.acc.lei.scale.y;
+    root.add(p.acc.lei);
+  }
+  for (const ring of [p.acc.float, p.acc.donut]) {
+    if (!ring) continue;
+    ring.scale.setScalar(1.46);
+    ring.position.y = 1.09 - .48 * ring.scale.y;
+    root.add(ring);
+  }
   // The original watering can must also drive the game's drop effects.
   const grip = new THREE.Group();
   bones.hand_R.add(grip);
@@ -110,7 +126,9 @@ function bind(p, model, expressions, domeHats) {
   p.can.position.set(0, -.102, .024);
   const palm = new THREE.Vector3();
   const inverse = new THREE.Quaternion(), world = new THREE.Quaternion();
-  const canTilt = new THREE.Quaternion(), xAxis = new THREE.Vector3(1, 0, 0);
+  const canTilt = new THREE.Quaternion(), xAxis = new THREE.Vector3(1, 0, 0), zAxis = new THREE.Vector3(0, 0, 1);
+  const armSpread = p.k === 'syue' ? .36 : .26;
+  const floatArm = [new THREE.Quaternion().setFromAxisAngle(zAxis, -armSpread), new THREE.Quaternion().setFromAxisAngle(zAxis, armSpread)];
   for (let i = 0; i < 2; i++) {
     const sign = i ? 1 : -1;
     p.arms[i].position.set(sign * .342 * scale, 1.585 * scale, 0);
@@ -123,8 +141,10 @@ function bind(p, model, expressions, domeHats) {
   function style() {
     const outfit = p.outfitO;
     for (const { mat, slot, initial } of clothes) {
-      if (outfit && outfit.id !== 'daily' && outfit.c[slot]) mat.color.set(outfit.c[slot]);
-      else mat.color.copy(initial);
+      if (outfit && outfit.id !== 'daily' && outfit.c[slot]) {
+        if (outfit.c[slot] === '#F6D8C4') mat.color.copy(parts.skin.material.color);
+        else mat.color.set(outfit.c[slot]);
+      } else mat.color.copy(initial);
       mat.emissive.copy(mat.color);
     }
     // Saved "brown" is a color variant of Syue's short cut. Keep the bangs,
@@ -175,6 +195,9 @@ function bind(p, model, expressions, domeHats) {
       if (eye.visible) eyeBone.scale.set(eye.scale.x, eye.scale.y, 1);
       else eyeBone.scale.setScalar(.001);
       bones[armId].quaternion.copy(arm.quaternion).multiply(rest[armId]);
+      if ((p.acc.float && p.acc.float.visible) || (p.acc.donut && p.acc.donut.visible)) {
+        bones[armId].quaternion.premultiply(floatArm[i]);
+      }
       bones[legId].quaternion.copy(leg.quaternion).multiply(rest[legId]);
       // Lift the heels on the return stroke instead of swinging straight legs
       // through the hem. These rigs have the knee hinge on the local X axis.
