@@ -14,7 +14,14 @@
    植物的種類、顏色都用 garden.html 的 SP。 */
 var Garden3D=(function(){
   var SRC='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-  var T=null,R,scene,curScene,activeWorld='home',islandMod=null,islandLoad=null,homeCam=null,travelBoat=null,travelHit=null,cam,box,hooks,clock,GM,mats={},geos={},cloudMat,dropMat,waterMat,heartTex,hitMat;
+  var T=null,R,scene,curScene,activeWorld='home',worldMods={},worldLoads={},homeCam=null,travelBoat=null,travelHit=null,cam,box,hooks,clock,GM,mats={},geos={},cloudMat,dropMat,waterMat,heartTex,hitMat;
+  var WORLD_DEF={
+    island:{url:'./garden-island.js?v=polish2',fn:'createIsland',maxR:54},
+    beach:{url:'./garden-beach.js?v=lux3',fn:'createBeach',maxR:44},
+    onsen:{url:'./garden-onsen.js?v=lux3',fn:'createOnsen',maxR:38},
+    cafe:{url:'./garden-cafe.js?v=lux1',fn:'createCafe',maxR:32}
+  };
+  function curW(){return activeWorld!=='home'?worldMods[activeWorld]||null:null;}
   var plots=[],trees={},pets=[],people=[],visitors=[],fx=[],flecks=[],ducks=[],duckRipples=[],lake=null,stars,flies=[],clouds,bgSpinners=[],thSmoke=[],skyBow=null,meteorT=16,sun,hemi,skyAt=0,night=0,nextVisit=0,spots=[],flow=[],bridges=[],lands={},pondP=null,mv=null,lastSt=null,showPlantNames=false,tgoal=null,rgoal=0,agoal=null,egoal=null;
   var tScale=1,az=.45,el=.62,rad=0,fitR=-1,tgt,ptrs={},pinch0=0,rad0=0,down=null,idleAt=Date.now(),running=false,vis=true,now=0;
   // 小島半徑、散步的那一圈、泉水池（溪的源頭）在哪個方向、溪水往小湖流出去的方向
@@ -6829,9 +6836,10 @@ var Garden3D=(function(){
     return true;
   }
   function departByBoat(){
-    if(activeWorld!=='island'||!islandMod||!islandMod.departByBoat)return false;
+    var im=worldMods.island;
+    if(activeWorld!=='island'||!im||!im.departByBoat)return false;
     clearFollowUI();
-    islandMod.departByBoat(people,pets);
+    im.departByBoat(people,pets);
     follow='ling';rgoal=12.6;egoal=.36;agoal=null;idleAt=Date.now()+1e9;
     return true;
   }
@@ -8524,11 +8532,12 @@ var Garden3D=(function(){
   function focus(x,z,r,a,e){tgoal.set(x,.7,z);rgoal=r||0;agoal=a==null?null:a;egoal=e==null?null:e;}
   // 看某塊新土地：鏡頭站在花園這邊往外看，後面是草原和遠山
   function focusLand(id){var L=LAND_GEO[id];if(!L||!L.open){focus(0,0,fitR,.45,.62);return;}var f=L.a+Math.PI+(L.vo||0);focus(L.c.x,L.c.z,id===PG_LAND?13.8:16,Math.atan2(Math.cos(f),Math.sin(f)),id===PG_LAND?.66:.78);}
-  // 景點快切視角：主花園、遊樂區、樹屋機車、富士山夕陽長椅、鴨鴨湖、或小島景點
+  // 景點快切視角：主花園、遊樂區、樹屋機車、富士山夕陽長椅、鴨鴨湖、或各旅行場景景點
   function focusSpot(id){
     clearFollowUI();
-    if(activeWorld==='island'&&islandMod){
-      var v=islandMod.spotView(id);
+    var w0=curW();
+    if(w0){
+      var v=w0.spotView(id);
       focus(v.x,v.z,v.r,v.a,v.e);idleAt=Date.now();return true;
     }
     if(!id||id==='center'){focus(0,0,fitR,.45,.62);idleAt=Date.now();return true;}
@@ -8540,35 +8549,44 @@ var Garden3D=(function(){
     return false;
   }
   var lastIslState=null;
-  function setIslandState(s){lastIslState=s;if(islandMod&&islandMod.setActivityState)islandMod.setActivityState(s);}
+  function setIslandState(s){
+    lastIslState=s;
+    Object.keys(worldMods).forEach(function(k){if(worldMods[k]&&worldMods[k].setActivityState)worldMods[k].setActivityState(s);});
+  }
   function goWorld(dest){
     dest=dest||'home';
     if(dest===activeWorld)return Promise.resolve(dest);
     clearFollowUI();setHL(null);hl.hold=null;vaz=vel=0;
+    var prevW=curW();
     if(dest==='home'){
-      if(activeWorld==='island'&&islandMod)islandMod.leave(scene,people,pets);
+      if(prevW)prevW.leave(scene,people,pets);
       activeWorld='home';curScene=scene;
       if(hl.ring)curScene.add(hl.ring);
       tgt.set(0,.7,0);tgoal.copy(tgt);rad=fitR;rgoal=0;az=.45;el=.62;agoal=egoal=null;
       idleAt=Date.now();place();
       return Promise.resolve('home');
     }
-    if(dest==='island'){
-      resetRides();
-      homeCam={x:tgt.x,y:tgt.y,z:tgt.z,rad:rad,az:az,el:el};
-      var p0=islandMod?Promise.resolve(islandMod):(islandLoad||(islandLoad=import('./garden-island.js?v=polish2').then(function(m){
-        islandMod=m.createIsland(T,{GM:GM,M:M,burst:burst,hearts:hearts,tickPetWear:tickPetWear,onIslandPick:function(idx,isNight){if(hooks.islandAct)hooks.islandAct('find:'+idx,{act:'find',idx:idx,night:!!isNight,sfx:'chime'});}});
-        return islandMod;
+    var def=WORLD_DEF[dest];
+    if(def){
+      if(activeWorld==='home'){
+        resetRides();
+        homeCam={x:tgt.x,y:tgt.y,z:tgt.z,rad:rad,az:az,el:el};
+      }
+      var p0=worldMods[dest]?Promise.resolve(worldMods[dest]):(worldLoads[dest]||(worldLoads[dest]=import(def.url).then(function(m){
+        worldMods[dest]=m[def.fn](T,{GM:GM,M:M,burst:burst,hearts:hearts,tickPetWear:tickPetWear,makeBikes:function(){return {syue:bikeCB(),ling:bikeEZ()};},onIslandPick:function(idx,isNight){if(hooks.islandAct)hooks.islandAct('find:'+idx,{act:'find',idx:idx,night:!!isNight,sfx:'chime'});}});
+        return worldMods[dest];
       })));
       return p0.then(function(mod){
-        activeWorld='island';curScene=mod.scene;
+        var leaving=curW();
+        if(leaving&&leaving!==mod)leaving.leave(scene,people,pets);
+        activeWorld=dest;curScene=mod.scene;
         if(hl.ring)curScene.add(hl.ring);
         mod.enter(people,pets,phase,wx);
         if(lastIslState&&mod.setActivityState)mod.setActivityState(lastIslState);
         var dv=mod.defaultView();
         tgt.set(dv.x,.7,dv.z);tgoal.copy(tgt);rad=dv.r;rgoal=0;az=dv.a;el=dv.e;agoal=egoal=null;
         idleAt=Date.now();place();
-        return 'island';
+        return dest;
       });
     }
     return Promise.resolve(activeWorld);
@@ -8636,7 +8654,7 @@ var Garden3D=(function(){
       var ids=Object.keys(ptrs);
       if(ids.length>=2){
         var d=dist(),m=midpoint();
-        if(pinch0){rad=Math.max(minRad(),Math.min(activeWorld==='island'?54:40,rad0*pinch0/d));rgoal=0;}
+        if(pinch0){var mxR=(WORLD_DEF[activeWorld]&&WORLD_DEF[activeWorld].maxR)||40;rad=Math.max(minRad(),Math.min(mxR,rad0*pinch0/d));rgoal=0;}
         if(m&&panMid){var mdx=m.x-panMid.x,mdy=m.y-panMid.y;panMoved+=Math.abs(mdx)+Math.abs(mdy);panBy(mdx,mdy);}
         panMid=m;return;
       }
@@ -8668,7 +8686,7 @@ var Garden3D=(function(){
     }
     cv.addEventListener('pointerup',up);
     cv.addEventListener('pointercancel',function(e){delete ptrs[e.pointerId];if(down&&down.ht)clearTimeout(down.ht);notifyHold(false);down=null;pinch0=0;panMid=null;vaz=vel=0;setHL(null);});
-    cv.addEventListener('wheel',function(e){e.preventDefault();rad=Math.max(minRad(),Math.min(activeWorld==='island'?54:40,rad*(1+e.deltaY*.001)));rgoal=0;idleAt=Date.now();},{passive:false});
+    cv.addEventListener('wheel',function(e){e.preventDefault();var mxR=(WORLD_DEF[activeWorld]&&WORLD_DEF[activeWorld].maxR)||40;rad=Math.max(minRad(),Math.min(mxR,rad*(1+e.deltaY*.001)));rgoal=0;idleAt=Date.now();},{passive:false});
   }
   // 長按（0.42 秒不動）：附柔光充能環回饋；人 → 360° 換裝／狀態、寵物 → 360° 寵物衣櫃、植物 → 快捷選單
   function holdInfo(t){if(!t)return null;if(t.kind==='person')return {kind:'person',k:t.p.k};if(t.kind==='pet')return {kind:'pet',k:t.p.k};if(t.kind==='plot'&&t.p.id)return {kind:'plant',id:t.p.id};if(t.kind==='tree')return {kind:'tree',id:t.id};return null;}
@@ -8703,8 +8721,8 @@ var Garden3D=(function(){
     return null;
   }
   function targetAt(cx,cy){
-    var ray=rayAt(cx,cy);
-    if(activeWorld==='island'&&islandMod)return islandMod.targetAt(ray,people,pets);
+    var ray=rayAt(cx,cy),w0=curW();
+    if(w0)return w0.targetAt(ray,people,pets);
     // 信箱上飄的信封最優先（有人、寵物走到前面也點得到）
     if(envS&&envS.visible&&ray.intersectObject(envS)[0])return {kind:'decor',id:envS.userData.id};
     if(travelHit&&ray.intersectObject(travelHit)[0])return {kind:'travel',to:travelHit.userData.travel};
@@ -8778,11 +8796,12 @@ var Garden3D=(function(){
     if(t.kind==='travel'){if(hooks.travel)hooks.travel(t.to);return;}
     if(t.kind==='isl_act'){
       if(t.k==='home'){if(hooks.travel)hooks.travel('home');return;}
-      if(islandMod){
-        var res=islandMod.triggerAct(t.k,people,pets);
+      var w0=curW();
+      if(w0){
+        var res=w0.triggerAct(t.k,people,pets);
         if(res&&res.act==='pick_walk')focusSpot('find'+res.idx);
-        else if(t.k==='lounger')focusSpot('lounger');
-        else if(t.k==='fish')focusSpot('fish');
+        else if(['lounger','fish','sparkler','bikes','kiosk','blanket','bench','engawa','bunny','booth','fireplace','vinyl','cake'].indexOf(t.k)>=0)focusSpot(t.k);
+        else if(t.k==='soak')focusSpot('fuji');
         if(res&&hooks.islandAct)hooks.islandAct(t.k,res);
       }
       return;
@@ -8791,7 +8810,18 @@ var Garden3D=(function(){
     if(t.kind==='visitor'){var vv=t.v;hearts(vv.g.position.x,vv.g.position.y+.2,vv.g.position.z,vv.kind==='bird'?3:1);if(vv.kind==='bird'){if(vv.state!=='out')hooks.bird();}else SND.sfx('pop');leave(vv);return;}
     if(t.kind==='pest'){hooks.pest(t.id);return;}
     if(t.kind==='pet'){var pp=t.p,pln=petLine(pp);tapPet(pp,pln);SND.sfx('pop');if(activeWorld==='home')liveCmd({c:'pet',k:pp.k,t:pln});return;}
-    if(t.kind==='person'){var ln=activeWorld==='island'?(t.p.k==='syue'?'玻璃海好透亮喔！🌊':'海風吹起來好舒服 🏝️'):sayLine(t.p),bid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(activeWorld==='island'){bubble(t.p,ln,bid);hearts(t.p.g.position.x,t.p.g.position.y+1.9,t.p.g.position.z,2);if(islandMod)islandMod.wavePerson(t.p.k);SND.sfx('tap');return;}tapPerson(t.p,ln,bid);t.p.face=az;SND.sfx('tap');liveCmd({c:'tap',k:t.p.k,t:ln,id:bid});return;}
+    if(t.kind==='person'){
+      var wLines={
+        island:{syue:'玻璃海好透亮喔！🌊',ling:'海風吹起來好舒服 🏝️'},
+        beach:{syue:'這片落日海景好浪漫！🌅',ling:'一起點仙女棒看夕陽吧 ✨'},
+        onsen:{syue:'邊泡溫泉邊看富士山太幸福了 ♨️',ling:'毛孩頭頂小毛巾超可愛 ❄️'},
+        cafe:{syue:'聽著雨聲喝熱拿鐵好療癒 ☕',ling:'毛孩在壁爐邊睡得好香 🔥'}
+      }[activeWorld];
+      var ln=wLines?(wLines[t.p.k]||wLines.syue):sayLine(t.p),bid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      var wp=curW();
+      if(wp){bubble(t.p,ln,bid);hearts(t.p.g.position.x,t.p.g.position.y+1.9,t.p.g.position.z,2);if(wp.wavePerson)wp.wavePerson(t.p.k);SND.sfx('tap');return;}
+      tapPerson(t.p,ln,bid);t.p.face=az;SND.sfx('tap');liveCmd({c:'tap',k:t.p.k,t:ln,id:bid});return;
+    }
     if(t.kind==='act'){if(follow3){SND.sfx('tap');liveCmd({c:'act',k:t.k});}else callAct(t.k);return;}
     if(t.kind==='xtree'){giftPop();return;}
     if(t.kind==='bike'){SND.sfx('tap');if(hooks.bike)hooks.bike(t.k);else startRide(true);return;}
@@ -8807,7 +8837,8 @@ var Garden3D=(function(){
       var nowT=Date.now();
       if(nowT-lastEmptyTap.t<340&&Math.hypot(e.clientX-lastEmptyTap.x,e.clientY-lastEmptyTap.y)<38){
         lastEmptyTap.t=0;clearFollowUI();
-        if(activeWorld==='island'&&islandMod){var dv=islandMod.defaultView();focus(dv.x,dv.z,dv.r,dv.a,dv.e);}
+        var w0=curW();
+        if(w0){var dv=w0.defaultView();focus(dv.x,dv.z,dv.r,dv.a,dv.e);}
         else focus(0,0,fitR,.45,.62);
         idleAt=Date.now();
         if(hooks.resetTap)hooks.resetTap();
@@ -8846,8 +8877,9 @@ var Garden3D=(function(){
     if(agoal!=null){var dA=angDiff(agoal,az);az+=dA*kk;if(Math.abs(dA)<.002)agoal=null;}if(egoal!=null){el+=(egoal-el)*kk;if(Math.abs(egoal-el)<.002)egoal=null;}
     place();
     if(Date.now()-skyAt>20000){skyAt=Date.now();sky();}
-    if(activeWorld==='island'&&islandMod){
-      islandMod.tick(dt,people,pets,phase,wx,drawerMode,follow);
+    var w0=curW();
+    if(w0){
+      w0.tick(dt,people,pets,phase,wx,drawerMode,follow);
       tickBubbles(dt);tickHL(dt);
       for(var fi=fx.length-1;fi>=0;fi--){var ff=fx[fi];ff.t+=dt;ff.up(ff,dt);if(ff.t>=ff.dur){if(ff.end)ff.end();fx.splice(fi,1);}}
       return;
@@ -9021,11 +9053,11 @@ var Garden3D=(function(){
         if(why.length)out.push(b.k+'@'+s0.toFixed(1)+' L('+l.x.toFixed(2)+','+l.z.toFixed(2)+') '+why.join(','));}});return out;},
     _put:function(k,a,r){var p=people.filter(function(o){return o.k===k;})[0];if(a==='farBridge'){var e=bridgeVia(false)[1];a=e.a+.05;r=e.r+.6;}p.ang=a;p.r=r;p.ta=a;p.tr=r;p.via=[];p.state='idle';p.timer=30;return {a:a,r:r,far:far(a,r)};},
     bikePos:function(){return bikes.map(function(b){var r=b.rider&&b.rider.state==='ride'?b.rider:null,sw=r?b.g.localToWorld(b.o.seat.clone()):null;return {k:b.k,x:b.g.position.x,z:b.g.position.z,face:b.g.rotation.y,lean:b.g.rotation.z,off:r?r.g.position.distanceTo(sw):null,rf:r?r.g.rotation.y:null};});},
-    follow:function(k){return setFollow(k);},following:function(){return follow;},drawer:setDrawer,goWorld:goWorld,world:function(){return activeWorld;},worldSpots:function(){return activeWorld==='island'&&islandMod?islandMod.spots:null;},islandState:setIslandState,departByBike:departByBike,departByBoat:departByBoat,
-    islandAct:function(k){if(activeWorld==='island'&&islandMod){var r=islandMod.triggerAct(k,people,pets);if(k==='lounger')focusSpot('lounger');else if(r&&r.act==='pick_walk')focusSpot('find'+r.idx);if(r&&hooks.islandAct)hooks.islandAct(k,r);return r;}return null;},
-    islandFishStart:function(){if(activeWorld==='island'&&islandMod){islandMod.startPierFish(people,pets);focusSpot('fish');drawerMode=true;drawerOffT=1;return true;}return false;},
-    islandFishPull:function(kind){if(activeWorld==='island'&&islandMod)islandMod.pullPierFish(kind);},
-    islandFishEnd:function(){drawerMode=false;drawerOffT=0;if(activeWorld==='island'&&islandMod)islandMod.endPierFish(people);},resetView:function(){follow=null;rgoal=0;agoal=egoal=null;vaz=vel=0;if(activeWorld==='island'&&islandMod){var dv=islandMod.defaultView();az=dv.a;el=dv.e;rad=dv.r;tgt.set(dv.x,.7,dv.z);}else{az=.45;el=.62;rad=fitR;tgt.set(0,.7,0);}tgoal.copy(tgt);idleAt=Date.now();place();},
+    follow:function(k){return setFollow(k);},following:function(){return follow;},drawer:setDrawer,goWorld:goWorld,world:function(){return activeWorld;},worldSpots:function(){var w0=curW();return w0?w0.spots:null;},islandState:setIslandState,departByBike:departByBike,departByBoat:departByBoat,
+    islandAct:function(k){var w0=curW();if(w0){var r=w0.triggerAct(k,people,pets);if(r&&r.act==='pick_walk')focusSpot('find'+r.idx);else if(['lounger','fish','sparkler','bikes','kiosk','blanket','bench','engawa','bunny','booth','fireplace','vinyl','cake'].indexOf(k)>=0)focusSpot(k);else if(k==='soak')focusSpot('fuji');if(r&&hooks.islandAct)hooks.islandAct(k,r);return r;}return null;},
+    islandFishStart:function(){var im=worldMods.island;if(activeWorld==='island'&&im){im.startPierFish(people,pets);focusSpot('fish');drawerMode=true;drawerOffT=1;return true;}return false;},
+    islandFishPull:function(kind){var im=worldMods.island;if(activeWorld==='island'&&im)im.pullPierFish(kind);},
+    islandFishEnd:function(){var im=worldMods.island;drawerMode=false;drawerOffT=0;if(activeWorld==='island'&&im)im.endPierFish(people);},resetView:function(){follow=null;rgoal=0;agoal=egoal=null;vaz=vel=0;var w0=curW();if(w0){var dv=w0.defaultView();az=dv.a;el=dv.e;rad=dv.r;tgt.set(dv.x,.7,dv.z);}else{az=.45;el=.62;rad=fitR;tgt.set(0,.7,0);}tgoal.copy(tgt);idleAt=Date.now();place();},
     move:moveStart,moveTurn:moveTurn,previewDecor:previewDecor,moveEnd:moveEnd,moving:function(){return mv?{kind:mv.kind,id:mv.id,sel:mv.sel,rot:mv.rot||0,customRot:!!mv.customRot}:null;},freeSpot:freeSpot,tidyPlan:tidyPlan,fcands:function(){return forestCands().map(function(g){return g.length;});},forestPos:forestPos,canPlace:function(x,z,id){return canPlace(x,z,id);},
     focusLand:focusLand,focusSpot:focusSpot,focusObj:focusObj,focusPlant:focusPlant,unfocus:unfocus,
     // 測試用：每個人、每隻寵物在溪的哪一邊、離水多近、是不是在橋上；叫某個人／寵物走去某個地方
