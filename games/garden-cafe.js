@@ -339,13 +339,13 @@ export function createCafe(T, host) {
   btG.add(mesh(new T.CylinderGeometry(.04, .065, .18, 10), '#CFE8F2', 0, .89, -.46));
   btG.add(mesh(new T.CylinderGeometry(.01, .01, .2, 5), '#5E9B56', 0, 1.02, -.46));
   btG.add(mesh(new T.SphereGeometry(.055, 8, 6), '#FFD45E', 0, 1.14, -.46));
-  // 兩張精緻曲線靠背咖啡館木椅
-  [-1.1, 1.1].forEach((cx, ci) => {
-    const ch = new T.Group(); ch.position.set(cx, 0, .2); ch.rotation.y = ci ? -.52 : .52;
+  // 兩張精緻曲線靠背咖啡館木椅（椅背設在局部 -z，開口朝局部 +z 正對餐桌與彼此，背靠椅背不穿模！）
+  [-1.12, 1.12].forEach((cx, ci) => {
+    const ch = new T.Group(); ch.position.set(cx, 0, .18); ch.rotation.y = ci ? -1.34 : 1.34;
     ch.add(mesh(new T.BoxGeometry(.62, .075, .62), '#A47448', 0, .44, 0));
     ch.add(mesh(new T.BoxGeometry(.54, .065, .54), ci ? '#F5C0CB' : '#B5D4AC', 0, .5, 0));
-    [-.22, 0, .22].forEach(bx => ch.add(mesh(new T.CylinderGeometry(.024, .024, .52, 6), '#8D613A', bx, .72, .26)));
-    ch.add(mesh(new T.BoxGeometry(.64, .12, .08), '#A47448', 0, .98, .26));
+    [-.22, 0, .22].forEach(bx => ch.add(mesh(new T.CylinderGeometry(.024, .024, .52, 6), '#8D613A', bx, .72, -.26)));
+    ch.add(mesh(new T.BoxGeometry(.64, .12, .08), '#A47448', 0, .98, -.26));
     [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]].forEach(lg => ch.add(mesh(new T.CylinderGeometry(.03, .032, .44, 6), '#765032', lg[0], .22, lg[1])));
     btG.add(ch);
   });
@@ -446,7 +446,7 @@ export function createCafe(T, host) {
   function sitPose(p, sitY) {
     p.b.rotation.set(0, 0, 0); p.b.position.y = sitY || -.16;
     p.legs[0].rotation.set(-1.32, 0, 0); p.legs[1].rotation.set(-1.32, 0, 0);
-    p.arms[0].rotation.set(-.34, 0, -.16); p.arms[1].rotation.set(-.34, 0, .16);
+    p.arms[0].rotation.set(-.52, 0, -.12); p.arms[1].rotation.set(-.52, 0, .12);
     if (p.actor) p.actor.pose();
   }
 
@@ -587,16 +587,19 @@ export function createCafe(T, host) {
       if (st.actT > 14) st.act = 'booth';
     } else {
       people.forEach((p, idx) => {
-        const loc = new T.Vector3(idx === 0 ? -1.08 : 1.08, .08, .22);
+        const loc = new T.Vector3(idx === 0 ? -1.12 : 1.12, .16, .18);
         btG.localToWorld(loc);
         p.g.position.copy(loc);
-        p.g.rotation.y = idx === 0 ? 1.12 : -1.12;
+        p.g.rotation.y = idx === 0 ? 1.34 : -1.34;
         p.umb.visible = false;
         sitPose(p, -.16);
-        if (st.vinylBoost > 0) {
-          p.hd.rotation.z = Math.sin(now * 3.5 + idx) * .08;
-          if (p.actor) p.actor.pose();
+        const sip = Math.sin(now * 1.4 + idx * 1.9);
+        p.hd.rotation.set(.06 + Math.sin(now * 1.1 + idx) * .04, idx === 0 ? -.06 : .06, st.vinylBoost > 0 ? Math.sin(now * 3.5 + idx) * .08 : sip * .03);
+        if (sip > .72) {
+          const lift = (sip - .72) / .28;
+          p.arms[idx === 0 ? 1 : 0].rotation.x = -.52 - lift * .42;
         }
+        if (p.actor) p.actor.pose();
       });
     }
 

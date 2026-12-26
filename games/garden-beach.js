@@ -517,17 +517,48 @@ export function createBeach(T, host) {
   scene.add(spG);
   addHit(1.6, { kind: 'isl_act', k: 'sparkler' }, spPos.x, .6, spPos.z);
 
-  // 手持發亮仙女棒 3D 物件（含星光核心與雙層金色光暈）
-  const sparkWands = [0, 1].map(() => {
+  // 手持精緻 3D 仙女棒（細金屬絲握柄＋深灰火藥燃燒頭＋多射線綻放星芒＋雙層金光暈＋即時暖光打亮臉龐＋空中流光殘影軌跡！）
+  const sparkGlowTex = makeGlowTex('rgba(255,250,200,.98)', 'rgba(255,168,54,.48)');
+  const sparkWands = [0, 1].map((wi) => {
     const wg = new T.Group(); wg.visible = false;
-    wg.add(mesh(new T.CylinderGeometry(.012, .012, .58, 6), '#DCD4C8', 0, .28, 0));
-    const tip = new T.Mesh(new T.OctahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#FFF9C8' }));
-    tip.position.y = .58; wg.add(tip);
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: makeGlowTex('rgba(255,244,170,.95)', 'rgba(255,172,62,.48)'), transparent: true, depthWrite: false }));
-    halo.position.y = .58; halo.scale.set(.75, .75, 1); wg.add(halo);
+    // 金屬細鐵絲握柄（底端精準貼合掌心）＋ 上段火藥塗層
+    wg.add(mesh(new T.CylinderGeometry(.009, .009, .34, 6), '#D8D4CE', 0, .17, 0));
+    wg.add(mesh(new T.CylinderGeometry(.016, .014, .22, 6), '#5C5754', 0, .44, 0));
+    // 白熱高光核心
+    const core = new T.Mesh(new T.SphereGeometry(.048, 8, 6), new T.MeshBasicMaterial({ color: '#FFFFFF' }));
+    core.position.y = .56; wg.add(core);
+    // 6 道立體交叉閃耀星芒射線
+    const rays = new T.Group(); rays.position.y = .56;
+    const rayMat = new T.MeshBasicMaterial({ color: '#FFE684', transparent: true, opacity: .92 });
+    for (let r = 0; r < 6; r++) {
+      const rm = new T.Mesh(new T.BoxGeometry(.014, .34 + (r % 2) * .12, .014), rayMat);
+      rm.rotation.set(r * .52, r * 1.05, r * .78);
+      rays.add(rm);
+    }
+    wg.add(rays);
+    // 雙層柔和金色星火光暈
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: sparkGlowTex, transparent: true, depthWrite: false }));
+    halo.position.y = .56; halo.scale.set(.68, .68, 1); wg.add(halo);
+    // 即時點光源照亮學與綾的笑臉與沙灘！
+    const pLight = new T.PointLight('#FFBE58', 0, 5.5);
+    pLight.position.y = .56; wg.add(pLight);
     scene.add(wg);
-    return { g: wg, tip, halo };
+    // 空中金色光繪殘影軌跡（14 顆漸隱光點跟著揮動曲線滑行！）
+    const trail = [];
+    for (let ti = 0; ti < 14; ti++) {
+      const ts = new T.Sprite(new T.SpriteMaterial({ map: sparkGlowTex, color: ti % 2 ? '#FFE88A' : '#FFB962', transparent: true, opacity: 0, depthWrite: false }));
+      ts.visible = false;
+      scene.add(ts);
+      trail.push({ s: ts, pos: new T.Vector3(), life: 0 });
+    }
+    return { g: wg, core, rays, halo, pLight, trail, trailIdx: 0, trailT: 0, tipPos: new T.Vector3() };
   });
+  function hideWands() {
+    sparkWands.forEach(w => {
+      w.g.visible = false; w.pLight.intensity = 0;
+      w.trail.forEach(tr => { tr.s.visible = false; tr.life = 0; });
+    });
+  }
 
   // ── 6. 搖曳彎曲海岸椰子樹、海蝕礁石、彩繪衝浪板、海星貝殼與盤旋海鷗 ──
   const palms = [];
@@ -616,7 +647,7 @@ export function createBeach(T, host) {
     }));
     st.savedPets = pets.map(p => ({ p, pos: p.spr.position.clone(), rot: p.spr.rotation.y }));
     st.act = null;
-    sparkWands.forEach(w => { w.g.visible = false; });
+    hideWands();
     people.forEach((p, idx) => {
       scene.add(p.g);
       const sx = idx === 0 ? -.4 : 1.15, sz = 1.45;
@@ -641,12 +672,13 @@ export function createBeach(T, host) {
   }
 
   function leave(homeScene, people, pets) {
-    sparkWands.forEach(w => { w.g.visible = false; });
+    hideWands();
     if (st.savedPeople) {
       st.savedPeople.forEach(s => {
         homeScene.add(s.p.g);
         s.p.g.position.copy(s.pos); s.p.g.rotation.set(0, s.rot, 0);
         s.p.b.position.y = s.by; s.p.b.rotation.set(0, 0, 0);
+        s.p.hd.rotation.set(0, 0, 0);
         s.p.legs[0].rotation.x = s.l0; s.p.legs[1].rotation.x = s.l1;
         s.p.arms[0].rotation.x = s.a0x; s.p.arms[1].rotation.x = s.a1x;
         s.p.arms[0].rotation.z = s.a0z; s.p.arms[1].rotation.z = s.a1z;
@@ -756,58 +788,140 @@ export function createBeach(T, host) {
       st.act.t += dt;
       if (st.act.k === 'sparkler') {
         st.act.burstT += dt;
+        const _handV = new T.Vector3(), _upV = new T.Vector3(0, 1, 0);
+        const _dirV = new T.Vector3(), _qW = new T.Quaternion();
         people.forEach((p, idx) => {
-          const sx = spPos.x + (idx === 0 ? -.78 : .78), sz = spPos.z + .12;
-          p.g.position.set(sx, sandY(sx, sz), sz);
-          p.g.rotation.y = idx === 0 ? 1.15 : 1.75;
-          p.b.position.y = 0; p.b.rotation.set(0, 0, 0);
-          p.legs[0].rotation.set(0, 0, 0); p.legs[1].rotation.set(0, 0, 0);
-          const sw = Math.sin(now * 4.5 + idx * 1.6);
-          p.arms[0].rotation.set(-.3, 0, -.15);
-          p.arms[1].rotation.set(-1.25 + sw * .35, 0, .22 + Math.cos(now * 4.2 + idx) * .28);
+          // 兩人並肩站在仙女棒沙灘，自然微側身面向鏡頭與彼此（學在左側用右手、綾在右側用左手，兩人一起在空中畫出對稱 8 字流光愛心！）
+          const tx = spPos.x + (idx === 0 ? -.42 : .42);
+          const tz = spPos.z + (idx === 0 ? .58 : -.46);
+          const dWalk = Math.hypot(tx - p.g.position.x, tz - p.g.position.z);
+          const targetFace = idx === 0 ? 1.24 : 1.72;
+          if (dWalk > .18 && st.act.t < 2.2) {
+            const spd = 2.0;
+            p.g.position.x += (tx - p.g.position.x) / dWalk * Math.min(dWalk, spd * dt);
+            p.g.position.z += (tz - p.g.position.z) / dWalk * Math.min(dWalk, spd * dt);
+            p.g.position.y = sandY(p.g.position.x, p.g.position.z);
+            const fa = Math.atan2(tx - p.g.position.x, tz - p.g.position.z);
+            let df = fa - p.g.rotation.y; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
+            p.g.rotation.y += df * Math.min(1, dt * 8);
+            const wt = now * 9;
+            p.legs[0].rotation.x = Math.sin(wt) * .45; p.legs[1].rotation.x = -Math.sin(wt) * .45;
+            p.arms[0].rotation.set(-Math.sin(wt) * .5, 0, -.12); p.arms[1].rotation.set(Math.sin(wt) * .5, 0, .12);
+            p.b.position.y = Math.abs(Math.sin(wt)) * .05; p.b.rotation.set(0, 0, 0);
+            if (p.actor) p.actor.pose();
+            sparkWands[idx].g.visible = false;
+            return;
+          }
+          p.g.position.set(tx, sandY(tx, tz), tz);
+          let df = targetFace - p.g.rotation.y; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
+          p.g.rotation.y += df * Math.min(1, dt * 7);
+
+          // 柔順流暢的 8 字流光手勢＋身體輕晃＋抬頭凝望星火！
+          const ph = now * 2.5 + idx * 1.1;
+          const figX = Math.sin(ph);           // 左右揮動
+          const figY = Math.sin(ph * 2) * .55; // 上下交織成 8 字弧線
+          const useL = idx === 1;
+          const holdArm = p.arms[useL ? 0 : 1];
+          const freeArm = p.arms[useL ? 1 : 0];
+          const sideSign = useL ? -1 : 1;
+
+          // 輕快站姿與柔和身體律動
+          p.b.position.y = Math.abs(Math.sin(ph)) * .028;
+          p.b.rotation.set(-.05 + figY * .04, figX * .08, -figX * .065);
+          p.legs[0].rotation.set(.04, 0, -.03);
+          p.legs[1].rotation.set(-.04, 0, .03);
+          // 握仙女棒的手臂：向前上方自然伸展並畫出優美 8 字光弧
+          holdArm.rotation.set(-1.34 + figY * .34, 0, sideSign * (.18 + figX * .36));
+          // 另一隻手開心地微舉在胸前／臉頰旁
+          freeArm.rotation.set(-.58 + Math.sin(ph * 1.5) * .08, 0, -sideSign * (.26 + Math.cos(ph) * .06));
+          // 頭部隨著星火弧線輕輕轉動與微笑歪頭
+          p.hd.rotation.set(-.12 + figY * .12, -sideSign * .1 + figX * .18, -figX * .07);
           if (p.actor) p.actor.pose();
+
+          // 精準鎖定在真實手掌骨骼 world 座標上（零懸空、零脫手！）
           const w = sparkWands[idx];
           w.g.visible = true;
-          const hand = new T.Vector3(.26, 1.08 + sw * .12, .45).applyAxisAngle(new T.Vector3(0, 1, 0), p.g.rotation.y);
-          w.g.position.copy(p.g.position).add(hand);
-          w.g.rotation.set(.45, p.g.rotation.y, -.35 + sw * .32);
-          w.tip.rotation.y += dt * 14;
-          const hs = .65 + Math.sin(now * 24 + idx) * .22;
-          w.halo.scale.set(hs, hs, 1);
-        });
-        if (st.act.burstT > .42) {
-          st.act.burstT = 0;
-          const w0 = sparkWands[Math.floor(Math.random() * 2)];
-          if (w0 && w0.g.visible) {
-            const wp = new T.Vector3(0, .58, 0); w0.g.localToWorld(wp);
-            host.burst(wp.x, wp.y, wp.z, 5, Math.random() > .4 ? '#FFE474' : '#FFB566');
+          p.g.updateMatrixWorld(true);
+          const gotHand = p.actor && p.actor.handWorld && p.actor.handWorld(useL ? 'L' : 'R', _handV);
+          if (!gotHand) {
+            _handV.set(sideSign * .28, 1.02 - figY * .14, .44).applyAxisAngle(_upV, p.g.rotation.y).add(p.g.position);
           }
+          w.g.position.copy(_handV);
+          // 仙女棒自然順著手臂向前上方延伸（保持在臉龐前方揮舞不擋笑臉！）
+          _dirV.set(sideSign * (.14 + figX * .34), .68 + figY * .28, 1.08).normalize().applyAxisAngle(_upV, p.g.rotation.y);
+          _qW.setFromUnitVectors(_upV, _dirV);
+          w.g.quaternion.copy(_qW);
+
+          // 星芒高頻旋轉閃爍＋暖光打亮臉龐
+          w.rays.rotation.set(now * 11 + idx, now * 15, now * 9);
+          const pulse = .85 + Math.sin(now * 34 + idx * 3) * .28;
+          w.rays.scale.setScalar(pulse);
+          const hs = .62 + Math.sin(now * 26 + idx) * .22;
+          w.halo.scale.set(hs, hs, 1);
+          w.pLight.intensity = 1.65 + Math.sin(now * 28 + idx) * .55;
+
+          // 更新空中金色光繪殘影軌跡！
+          w.g.updateMatrixWorld(true);
+          w.tipPos.set(0, .56, 0); w.g.localToWorld(w.tipPos);
+          w.trailT += dt;
+          if (w.trailT > .042) {
+            w.trailT = 0;
+            const tr = w.trail[w.trailIdx];
+            tr.pos.copy(w.tipPos);
+            tr.life = 1.0;
+            tr.s.position.copy(tr.pos);
+            tr.s.visible = true;
+            w.trailIdx = (w.trailIdx + 1) % w.trail.length;
+          }
+          w.trail.forEach(tr => {
+            if (tr.life > 0) {
+              tr.life = Math.max(0, tr.life - dt * 1.9);
+              tr.s.material.opacity = tr.life * .72;
+              const sc = .12 + tr.life * .22;
+              tr.s.scale.set(sc, sc, 1);
+              if (tr.life <= 0) tr.s.visible = false;
+            }
+          });
+        });
+
+        // 持續撒落細緻金橘星火粒子
+        if (st.act.burstT > .22) {
+          st.act.burstT = 0;
+          sparkWands.forEach(w0 => {
+            if (w0.g.visible && Math.random() < .85) {
+              host.burst(w0.tipPos.x, w0.tipPos.y, w0.tipPos.z, 3, Math.random() > .35 ? '#FFE878' : '#FFA954');
+            }
+          });
         }
-        if (st.act.t > 14) { st.act = null; sparkWands.forEach(w => { w.g.visible = false; }); }
+        if (st.act.t > 20) {
+          st.act = null;
+          hideWands();
+          people.forEach(p => { p.hd.rotation.set(0, 0, 0); p.b.rotation.set(0, 0, 0); if (p.actor) p.actor.pose(); });
+        }
       } else if (st.act.k === 'blanket') {
-        sparkWands.forEach(w => { w.g.visible = false; });
+        hideWands();
         people.forEach((p, idx) => {
           const loc = new T.Vector3(idx === 0 ? -.52 : .52, .05, .1);
           blG.localToWorld(loc);
-          p.g.position.copy(loc); p.g.rotation.y = .85;
+          p.g.position.copy(loc); p.g.rotation.y = .85; p.hd.rotation.set(0, 0, 0);
           sitPose(p, -.22);
         });
         if (st.act.t > 12) st.act = null;
       } else if (st.act.k === 'bench') {
-        sparkWands.forEach(w => { w.g.visible = false; });
+        hideWands();
         people.forEach((p, idx) => {
           p.g.position.set(benchPos.x + (idx === 0 ? -.46 : .46), 1.66, benchPos.z + .04);
-          p.g.rotation.y = .15;
+          p.g.rotation.y = .15; p.hd.rotation.set(0, 0, 0);
           sitPose(p, -.14);
         });
         if (st.act.t > 12) st.act = null;
       } else if (st.act.k === 'bikes' || st.act.k === 'kiosk') {
-        sparkWands.forEach(w => { w.g.visible = false; });
+        hideWands();
         const cx = st.act.k === 'bikes' ? bikePadPos.x : kioskPos.x + .6;
         const cz = st.act.k === 'bikes' ? -3.7 : -3.85;
         people.forEach((p, idx) => {
           p.g.position.set(cx + (idx === 0 ? -.65 : .65), 1.66, cz);
-          p.g.rotation.y = 1.1;
+          p.g.rotation.y = 1.1; p.hd.rotation.set(0, 0, 0);
           p.b.position.y = 0; p.b.rotation.set(0, 0, 0);
           p.legs[0].rotation.set(0, 0, 0); p.legs[1].rotation.set(0, 0, 0);
           p.arms[0].rotation.set(0, 0, -.12); p.arms[1].rotation.set(-.55, 0, .2);
@@ -816,7 +930,7 @@ export function createBeach(T, host) {
         if (st.act.t > 10) st.act = null;
       }
     } else {
-      sparkWands.forEach(w => { w.g.visible = false; });
+      hideWands();
       people.forEach(p => {
         const ps = st.pState[p.k]; if (!ps) return;
         p.umb.visible = false;
@@ -909,7 +1023,7 @@ export function createBeach(T, host) {
     spRing.visible = !st.checkedIn;
   }
   function spotView(id) {
-    if (id === 'sparkler') return { x: spPos.x, z: spPos.z, r: 8.6, a: 1.48, e: .22 };
+    if (id === 'sparkler') return { x: spPos.x, z: spPos.z + .05, r: 6.4, a: 1.48, e: .20 };
     if (id === 'bikes') return { x: bikePadPos.x, z: bikePadPos.z - .3, r: 6.8, a: Math.PI - .52, e: .22 };
     if (id === 'kiosk') return { x: kioskPos.x + .4, z: kioskPos.z + .2, r: 8.8, a: .52, e: .24 };
     if (id === 'blanket') return { x: blPos.x, z: blPos.z, r: 8.6, a: .45, e: .28 };

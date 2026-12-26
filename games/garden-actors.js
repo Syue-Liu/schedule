@@ -222,7 +222,13 @@ function bind(p, model, expressions, domeHats) {
       grip.quaternion.copy(inverse).multiply(world).multiply(canTilt);
     }
   }
-  p.actor = { style, expression, pose };
+  function handWorld(side, out) {
+    const b = side === 'L' ? bones.hand_L : bones.hand_R;
+    if (!b) return null;
+    root.updateWorldMatrix(true, true);
+    return b.localToWorld((out || new THREE.Vector3()).set(0, .085, 0));
+  }
+  p.actor = { style, expression, pose, handWorld };
   style();
   expression();
   pose();

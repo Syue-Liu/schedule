@@ -17,9 +17,9 @@ var Garden3D=(function(){
   var T=null,R,scene,curScene,activeWorld='home',worldMods={},worldLoads={},homeCam=null,travelBoat=null,travelHit=null,cam,box,hooks,clock,GM,mats={},geos={},cloudMat,dropMat,waterMat,heartTex,hitMat;
   var WORLD_DEF={
     island:{url:'./garden-island.js?v=polish2',fn:'createIsland',maxR:54},
-    beach:{url:'./garden-beach.js?v=lux3',fn:'createBeach',maxR:44},
+    beach:{url:'./garden-beach.js?v=lux5',fn:'createBeach',maxR:44},
     onsen:{url:'./garden-onsen.js?v=lux3',fn:'createOnsen',maxR:38},
-    cafe:{url:'./garden-cafe.js?v=lux1',fn:'createCafe',maxR:32}
+    cafe:{url:'./garden-cafe.js?v=lux2',fn:'createCafe',maxR:32}
   };
   function curW(){return activeWorld!=='home'?worldMods[activeWorld]||null:null;}
   var plots=[],trees={},pets=[],people=[],visitors=[],fx=[],flecks=[],ducks=[],duckRipples=[],lake=null,stars,flies=[],clouds,bgSpinners=[],thSmoke=[],skyBow=null,meteorT=16,sun,hemi,skyAt=0,night=0,nextVisit=0,spots=[],flow=[],bridges=[],lands={},pondP=null,mv=null,lastSt=null,showPlantNames=false,tgoal=null,rgoal=0,agoal=null,egoal=null;
@@ -8945,7 +8945,7 @@ var Garden3D=(function(){
     box=el0;hooks=hk;
     // 載入進度回報給 garden.html 的讀取畫面：lib（three.js 下載好）→ scene（場景蓋好、畫出第一格）→ 回傳的 promise 完成＝寵物也到了
     // 蓋場景之前先讓瀏覽器畫一次，讀取畫面上的字才會先換成「種下樹木和花…」
-    var actors=import('./garden-actors.js?v=swim2').then(function(m){return m.loadActors();})
+    var actors=import('./garden-actors.js?v=hand1').then(function(m){return m.loadActors();})
       .catch(function(e){console.warn('花園人物使用輕量版',e);return null;});
     return import(SRC).then(function(m){
       T=m;if(hooks.progress)hooks.progress('lib');
