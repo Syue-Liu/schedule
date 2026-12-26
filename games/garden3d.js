@@ -2559,16 +2559,18 @@ var Garden3D=(function(){
       var hm=new T.Mesh(new T.SphereGeometry(1,20,12),EM.hill);hm.position.set(hp.x,-hs*.12,hp.z);
       hm.scale.set(hs*1.45,hs*.22,hs*1.02);hm.rotation.y=ha;hm.castShadow=hm.receiveShadow=false;mtG.add(hm);
     }
-    // 草原上的樹：84 棵手繪水彩葉團闊葉樹與垂枝松樹（InstancedMesh 一次繪製，完全連動四季換色）
-    var nT=84,dmy=new T.Object3D(),col=new T.Color(),trI=new T.InstancedMesh(bgTrunkGeo(),EM.bgTrunk,nT),crI=new T.InstancedMesh(bgCrownGeo(),EM.bgLeaf,nT*3),cnI=new T.InstancedMesh(bgPineTierGeo(),EM.bgPine,nT*4),nt=0,nc=0,nk=0,rtIdx=0;
+    // 遠方草原上的樹：精簡為 26 棵並退至遠處草坡（至少離主花園與新土地外緣 23.5m 以上、彼此間隔 >= 6.5m），保留大片開闊草地讓自己種的森林成為主角
+    var nT=26,dmy=new T.Object3D(),col=new T.Color(),trI=new T.InstancedMesh(bgTrunkGeo(),EM.bgTrunk,nT),crI=new T.InstancedMesh(bgCrownGeo(),EM.bgLeaf,nT*3),cnI=new T.InstancedMesh(bgPineTierGeo(),EM.bgPine,nT*4),nt=0,nc=0,nk=0,rtIdx=0,bgPts=[];
     crTreeIdx=[];
     function inst(m,i,x,y,z,sx,sy,sz,c){dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.rotation.set(0,rnd(i+77)*6,0);dmy.updateMatrix();m.setMatrixAt(i,dmy.matrix);if(c)m.setColorAt(i,col.set(c));}
-    for(var ti=0;ti<nT*4&&nt<nT;ti++){
-      var tr=13.8+rnd(ti+300)*32,ta=rnd(ti+310)*Math.PI*2,tp=polar(tr,ta);
-      if(Math.hypot(tp.x-lake.x,tp.z-lake.z)<lake.r+2.2||onLand(tp.x,tp.z,2.1))continue;
-      if(lmSpots.some(function(lp3){return Math.hypot(lp3.x-tp.x,lp3.z-tp.z)<4.8;}))continue;
-      if(tr>22&&Math.abs(angDiff(ta,AREA_A+.04))<.3)continue;
-      var pine=rnd(ti+320)<.42,th=pine?.95:1.25+rnd(ti+330)*.75,ts=.88+rnd(ti+340)*.68;
+    for(var ti=0;ti<nT*12&&nt<nT;ti++){
+      var tr=23.5+rnd(ti+300)*26,ta=rnd(ti+310)*Math.PI*2,tp=polar(tr,ta);
+      if(Math.hypot(tp.x-lake.x,tp.z-lake.z)<lake.r+4.2||onLand(tp.x,tp.z,5.2))continue;
+      if(lmSpots.some(function(lp3){return Math.hypot(lp3.x-tp.x,lp3.z-tp.z)<5.5;}))continue;
+      if(bgPts.some(function(bp0){return Math.hypot(bp0.x-tp.x,bp0.z-tp.z)<6.5;}))continue;
+      if(Math.abs(angDiff(ta,AREA_A+.04))<.36)continue;
+      bgPts.push(tp);
+      var pine=rnd(ti+320)<.38,th=pine?.95:1.25+rnd(ti+330)*.65,ts=.85+rnd(ti+340)*.52;
       inst(trI,nt++,tp.x,th*ts/2,tp.z,ts,th*ts,ts);
       if(pine){
         [[1.36,1.3,.48],[1.1,1.16,1.12],[.84,1.02,1.72],[.56,.86,2.24]].forEach(function(c2,k){
@@ -2585,12 +2587,12 @@ var Garden3D=(function(){
       }
     }
     trI.count=nt;crI.count=nc;cnI.count=nk;crI0=crI;crN=nc;crBase=[];for(var ci=0;ci<nc;ci++){var cb=new T.Color();crI.getColorAt(ci,cb);crBase.push(cb);}[trI,crI,cnI].forEach(function(m){m.castShadow=m.receiveShadow=false;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.instanceMatrix.needsUpdate=true;scene.add(m);});
-    // 小路外面的蓬鬆水彩開花小灌木叢＋苔石
+    // 小路外面精簡為 12 叢零星小灌木點綴，維持開闊清爽不雜亂
     var buG=new T.Group();buG.userData.still=true;scene.add(buG);
     var bushGeo=bgCrownGeo();
-    for(var bu=0;bu<28;bu++){
-      var ba=bu*.225+rnd(bu+400)*.18,bp=polar(ISL+1.35+rnd(bu+410)*2.8,ba);
-      if(Math.hypot(bp.x-lake.x,bp.z-lake.z)<lake.r+1.1||onLand(bp.x,bp.z,1.0))continue;
+    for(var bu=0;bu<12;bu++){
+      var ba=bu*.52+rnd(bu+400)*.22,bp=polar(ISL+2.4+rnd(bu+410)*2.6,ba);
+      if(Math.hypot(bp.x-lake.x,bp.z-lake.z)<lake.r+1.6||onLand(bp.x,bp.z,1.8))continue;
       var bs0=.32+rnd(bu+420)*.22,mA=[EM.thLeaf2,EM.thLeaf3,EM.thLeaf1][bu%3],mB=[EM.thLeaf3,EM.thLeaf2,EM.thLeaf2][bu%3];
       var b1=mesh(bushGeo,mA,bp.x,bs0*.52,bp.z);b1.scale.set(bs0*1.15,bs0*.78,bs0*1.1);b1.castShadow=false;buG.add(b1);
       var b2=mesh(bushGeo,mB,bp.x+Math.cos(ba+1.2)*bs0*.75,bs0*.4,bp.z+Math.sin(ba+1.2)*bs0*.75);b2.scale.set(bs0*.84,bs0*.58,bs0*.8);b2.castShadow=false;buG.add(b2);
@@ -8533,7 +8535,7 @@ var Garden3D=(function(){
     if(id==='bikes'&&bikes.length){var bx=0,bz=0;bikes.forEach(function(b){bx+=b.g.position.x;bz+=b.g.position.z;});bx/=bikes.length;bz/=bikes.length;focus(bx,bz,8.6,TH_ROT+.38,.36);idleAt=Date.now();return true;}
     if(id==='treehouse'&&treeHome){var tc=treeHome.c;focus(tc.x,tc.z,10.8,TH_ROT+.48,.44);idleAt=Date.now();return true;}
     if(id==='fuji'){var bp=AWp(0,.15),bAz=Math.atan2(-Math.cos(AREA_A),-Math.sin(AREA_A))-.04;focus(bp.x,bp.z,4.2,bAz,.11);idleAt=Date.now();return true;}
-    if(id==='lake'&&lake){var la=Math.atan2(-lake.x,-lake.z);focus(lake.x,lake.z,11.5,la+.35,.46);idleAt=Date.now();return true;}
+    if(id==='ducklake'&&lake){var la=Math.atan2(-lake.x,-lake.z);focus(lake.x,lake.z,11.5,la+.35,.46);idleAt=Date.now();return true;}
     if(LAND_GEO[id]){focusLand(id);idleAt=Date.now();return true;}
     return false;
   }
