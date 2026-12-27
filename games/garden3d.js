@@ -19,7 +19,7 @@ var Garden3D=(function(){
     island:{url:'./garden-island.js?v=polish2',fn:'createIsland',maxR:54},
     beach:{url:'./garden-beach.js?v=lux5',fn:'createBeach',maxR:44},
     onsen:{url:'./garden-onsen.js?v=lux3',fn:'createOnsen',maxR:38},
-    cafe:{url:'./garden-cafe.js?v=lux2',fn:'createCafe',maxR:32}
+    cafe:{url:'./garden-cafe.js?v=lux4',fn:'createCafe',maxR:32}
   };
   function curW(){return activeWorld!=='home'?worldMods[activeWorld]||null:null;}
   var plots=[],trees={},pets=[],people=[],visitors=[],fx=[],flecks=[],ducks=[],duckRipples=[],lake=null,stars,flies=[],clouds,bgSpinners=[],thSmoke=[],skyBow=null,meteorT=16,sun,hemi,skyAt=0,night=0,nextVisit=0,spots=[],flow=[],bridges=[],lands={},pondP=null,mv=null,lastSt=null,showPlantNames=false,tgoal=null,rgoal=0,agoal=null,egoal=null;
