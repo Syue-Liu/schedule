@@ -67,14 +67,32 @@ body{min-height:100%;background:#F4F8EC;}
 .ach button{flex:none;padding:6px 10px;border:var(--lw2) solid var(--ink);border-radius:999px;background:#FFE08A;font-family:inherit;font-size:13px;color:var(--t);box-shadow:0 2px 0 var(--ink);}.ach em{flex:none;font-style:normal;font-size:12px;color:var(--t3);}
 .gnote button i{font-style:normal;margin-left:4px;padding:0 6px;border:1.5px solid var(--ink);border-radius:999px;background:#F2A497;font-size:11px;}
 .gnote{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
-.g3.shoot .g3-tools,.g3.shoot .g3-full-control,.g3.shoot .g3-drops,.g3.shoot .g3-tip,.g3.shoot .g3-mail,.g3.shoot .g3-todo{display:none;}
+.g3.shoot .g3-tools,.g3.shoot .g3-full-control,.g3.shoot .g3-drops,.g3.shoot .g3-tip,.g3.shoot .g3-mail,.g3.shoot .g3-bottle,.g3.shoot .g3-todo,.g3.shoot .g3-world,.g3.shoot .g3-live,.g3.shoot .g3-soil,.g3.shoot .g3-lands,.g3.shoot .g3-view{display:none!important;}
 body.shooting .fbar,body.shooting .toasts{display:none;}
-.pbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:20px;}.pbar[hidden]{display:none;}
+.g3.shoot.pf-warm canvas{filter:brightness(1.06) contrast(.96) saturate(1.12) sepia(.18);}
+.g3.shoot.pf-sunset canvas{filter:brightness(1.04) contrast(1.02) saturate(1.24) sepia(.3) hue-rotate(-8deg);}
+.g3.shoot.pf-dream canvas{filter:brightness(1.1) contrast(.9) saturate(1.08) sepia(.08);}
+.g3.shoot.pf-water canvas{filter:brightness(1.08) contrast(.95) saturate(1.16) hue-rotate(4deg);}
+.g3-pf-ov{position:absolute;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity .22s ease;}
+.g3.shoot.pf-warm .g3-pf-ov{opacity:1;background:radial-gradient(circle at 50% 45%,rgba(255,242,210,.1) 38%,rgba(120,78,42,.26) 100%);}
+.g3.shoot.pf-sunset .g3-pf-ov{opacity:1;background:linear-gradient(180deg,rgba(255,168,108,.18) 0%,rgba(255,214,158,.08) 55%,rgba(116,58,36,.3) 100%);}
+.g3.shoot.pf-dream .g3-pf-ov{opacity:1;background:radial-gradient(circle at 50% 42%,rgba(255,245,250,.22) 20%,rgba(248,214,228,.16) 65%,rgba(118,98,128,.22) 100%);}
+.g3.shoot.pf-water .g3-pf-ov{opacity:1;background:radial-gradient(circle at 50% 50%,rgba(240,252,255,.12) 42%,rgba(92,138,146,.18) 100%);}
+.pfilters{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 20px);padding:5px 8px;border:var(--lw2) solid var(--ink);border-radius:999px;background:rgba(255,252,246,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-x:auto;scrollbar-width:none;box-shadow:0 3px 10px rgba(62,58,57,.16);}.pfilters::-webkit-scrollbar{display:none;}.pfilters[hidden]{display:none;}
+.pfilters button{flex:none;height:30px;padding:0 11px;border:1.5px solid transparent;border-radius:999px;background:transparent;font-family:inherit;font-size:12.5px;color:var(--t);white-space:nowrap;cursor:pointer;transition:all .16s;}
+.pfilters button.on{background:#FFE7A8;border-color:var(--ink);font-weight:700;}
+.pfilters .pf-sep{width:1px;height:18px;background:#D8CCBE;flex:none;margin:0 2px;}
+.pfilters button.frame-btn.on{background:#FDE4EC;border-color:var(--ink);}
+.pbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:20px;}.pbar[hidden]{display:none;}
 .pbar button{min-width:64px;height:40px;padding:0 12px;white-space:nowrap;border:var(--lw2) solid var(--ink);border-radius:999px;background:rgba(255,252,246,.92);font-family:inherit;font-size:14px;color:var(--t);box-shadow:0 2px 0 var(--ink);}
 .pbar .shutter{width:68px;min-width:68px;height:68px;padding:0;border-radius:50%;border-width:4px;background:#FFFFFF;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 3px 0 var(--ink);}.pbar .shutter:active{transform:scale(.92);}
-.ptip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:50;padding:4px 12px;border-radius:999px;background:rgba(62,58,57,.55);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none;}.ptip[hidden]{display:none;}
+.ptip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:45;padding:4px 12px;border-radius:999px;background:rgba(62,58,57,.55);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none;}.ptip[hidden]{display:none;}
 .flash{position:fixed;inset:0;z-index:70;background:#fff;pointer-events:none;animation:flash .4s ease-out forwards;}@keyframes flash{from{opacity:.9;}to{opacity:0;}}
-.shot{display:block;max-width:100%;max-height:46vh;margin:0 auto 4px;border:var(--lw2) solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);}
+.shot{display:block;max-width:100%;max-height:46vh;margin:0 auto 6px;border:var(--lw2) solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);}
+.shot-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 8px;}
+.shot-tools button{padding:4px 10px;border:1.5px solid #D5C8B9;border-radius:999px;background:#FFFBF4;font-family:inherit;font-size:12px;color:var(--t);cursor:pointer;}
+.shot-tools button.on{background:#FFE7A8;border-color:var(--ink);font-weight:700;}
+.shot-tools button.frame-on{background:#FDE4EC;border-color:var(--ink);font-weight:700;}
 .alb{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-height:56vh;overflow:auto;padding:2px 2px 6px;}.alb button{padding:0;border:var(--lw2) solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper);font-family:inherit;box-shadow:0 2px 0 var(--ink);}.alb img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;}.alb small{display:block;padding:3px 0;font-size:11px;color:var(--t2);}
 /* 花園：三排兩列的土，三隻在旁邊看 */
 .garden{position:relative;margin-top:14px;padding:12px 10px 14px;border:var(--lw2) solid var(--ink);border-radius:24px;overflow:hidden;background:linear-gradient(#CFE8F2 0,#E4F2F8 70px,#C9E3B4 71px,#B5D69C 100%);box-shadow:0 3px 0 var(--ink);}
@@ -762,7 +780,7 @@ body.view-open #g3todo{display:none!important;}
   <button class="mail-bar" id="mailBar" hidden></button>
   <button class="bottle-bar" id="bottleBar" hidden></button>
   <section class="qcard" id="qcard"></section>
-  <section class="g3" id="g3"><div class="g3-load">🌱 花園長出來中…</div><div class="g3-drops" id="g3drops"></div><div class="g3-world" id="g3world" hidden><b>🏝️ 玻璃海</b><button type="button" data-journal class="isl-book-btn">🧭 手帳</button><button type="button" data-checkin class="chk-btn" hidden>✨ 打卡 +1💧</button><button type="button" data-swim class="swim-btn">👙 換泳裝</button><button type="button" data-home>🏡 回家</button></div><div class="g3-live" id="g3live" hidden></div><button class="g3-mail" id="g3mail" aria-label="有新信" hidden>💌</button><button class="g3-bottle" id="g3bottle" aria-label="有新瓶中信" hidden>🍾<i>瓶中信</i></button><div class="g3-todos" id="g3todo" hidden></div><div class="travel-ov" id="travelOv" aria-hidden="true"><div class="tv-boat">⛵</div><b id="travelTxt">搭小木船出發前往玻璃海小島…</b><small id="travelSub">學、綾和毛孩們都換好裝一起出發囉</small></div><div class="g3-full-control">
+  <section class="g3" id="g3"><div class="g3-load">🌱 花園長出來中…</div><div class="g3-pf-ov" id="g3pfOv" aria-hidden="true"></div><div class="g3-drops" id="g3drops"></div><div class="g3-world" id="g3world" hidden><b>🏝️ 玻璃海</b><button type="button" data-journal class="isl-book-btn">🧭 手帳</button><button type="button" data-checkin class="chk-btn" hidden>✨ 打卡 +1💧</button><button type="button" data-swim class="swim-btn">👙 換泳裝</button><button type="button" data-home>🏡 回家</button></div><div class="g3-live" id="g3live" hidden></div><button class="g3-mail" id="g3mail" aria-label="有新信" hidden>💌</button><button class="g3-bottle" id="g3bottle" aria-label="有新瓶中信" hidden>🍾<i>瓶中信</i></button><div class="g3-todos" id="g3todo" hidden></div><div class="travel-ov" id="travelOv" aria-hidden="true"><div class="tv-boat">⛵</div><b id="travelTxt">搭小木船出發前往玻璃海小島…</b><small id="travelSub">學、綾和毛孩們都換好裝一起出發囉</small></div><div class="g3-full-control">
     <button class="g3-tool" id="g3full" aria-label="全螢幕"><svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/><path d="m4 9 5-5m6 0 5 5m0 6-5 5M9 20l-5-5"/></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 6l12 12M18 6 6 18"/></svg><span>全螢幕</span></button>
   </div><div class="g3-tools">
     <button class="g3-tool" id="g3toolsToggle" aria-label="收合工具列" aria-expanded="true" aria-controls="g3toolList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/><path d="M5 19h14"/></svg><span>收合</span></button>
@@ -777,7 +795,7 @@ body.view-open #g3todo{display:none!important;}
     </div>
   </div><div class="g3-soil" id="g3soil" hidden><button class="water-all" data-water-all>💧 全部各澆 1 滴</button><button data-soil="soil">🪏 翻土</button><button data-soil="fill">⛏️ 填土</button><button data-areas>🏷️ 區域名字</button></div><div class="g3-lands" id="g3lands" hidden></div><div class="g3-soil g3-view" id="g3view" hidden></div><div class="fbar" id="fbar" hidden></div><div class="g3-tip" id="g3tip">單指旋轉・兩指縮放/平移・雙擊草地回全景・長按開選單</div></section>
   <div class="mvbar" id="mvbar" hidden></div>
-  <div class="pbar" id="pbar" hidden></div><div class="ptip" id="ptip" hidden>拖曳選角度・兩指拉近</div>
+  <div class="pfilters" id="pfilters" hidden></div><div class="pbar" id="pbar" hidden></div><div class="ptip" id="ptip" hidden>拖曳選角度・兩指拉近・可即時切換底片濾鏡</div>
   <section class="garden"><div class="fence"></div><div class="g-pets" id="gpets"></div><div class="plots" id="plots"></div></section>
   <section class="forest"><h3>🌳 我們的森林 <small id="fcount"></small></h3><div class="ftabs" id="ftabs"></div><div class="finfo" id="finfo"></div><div class="ftrees" id="forest"></div><div class="fmore" id="fmore"></div></section>
   <p class="gnote" id="gnote"></p>
@@ -790,7 +808,7 @@ body.view-open #g3todo{display:none!important;}
 <script src="garden-icon-art.js?v=lux1-20261226"></script>
 <script src="garden-icons.js?v=20261121"></script>
 <script src="garden-flora.js?v=canopy-20261216"></script>
-<script src="garden3d.js?v=cafe3-20261227"></script>
+<script src="garden3d.js?v=forest3b-20261230"></script>
 <script>
 /* 記憶小森林：兩個人一起種。每天回答一題問答拿水滴，一起澆水，把種子種成樹；長大的樹放進森林，留著那段時間的問答和兩個人的話。
    資料：班表同一個 Firebase 的 banbiao/<同步代碼>_garden（沒有同步代碼就存在這支手機）
@@ -2782,29 +2800,135 @@ function savePhoto(url){
     if(navigator.canShare&&navigator.canShare({files:[f]})&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){navigator.share({files:[f]}).catch(function(){});return;}}catch(e){}
   var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('💾 照片存好了');
 }
+var PHOTO_FILTERS=[
+  {id:'none',name:'原圖',tag:'NATURAL',css:'none',tint:null,vig:0,grain:0},
+  {id:'warm',name:'日系暖色',tag:'WARM FILM',css:'brightness(1.06) contrast(0.96) saturate(1.12) sepia(0.18)',tint:'rgba(255,228,176,.13)',vig:.28,grain:10},
+  {id:'sunset',name:'夕陽膠片',tag:'GOLDEN 400',css:'brightness(1.04) contrast(1.02) saturate(1.24) sepia(0.30) hue-rotate(-8deg)',tint:'rgba(255,176,112,.16)',vig:.34,grain:14},
+  {id:'dream',name:'柔霧夢幻',tag:'GHIBLI GLOW',css:'brightness(1.10) contrast(0.90) saturate(1.08) sepia(0.08)',tint:'rgba(255,226,238,.16)',vig:.22,grain:7,glow:true},
+  {id:'water',name:'清透水彩',tag:'WATERCOLOR',css:'brightness(1.08) contrast(0.95) saturate(1.16) hue-rotate(4deg)',tint:'rgba(218,246,255,.11)',vig:.18,grain:5}
+];
+var photoState={filter:'warm',frame:true};
+function photoFilterObj(id){return PHOTO_FILTERS.filter(function(f){return f.id===id;})[0]||PHOTO_FILTERS[0];}
+function applyPhotoPreview(){
+  var g=$('g3');if(!g)return;
+  PHOTO_FILTERS.forEach(function(f){g.classList.remove('pf-'+f.id);});
+  if(shooting&&photoState.filter!=='none')g.classList.add('pf-'+photoState.filter);
+}
+function paintPhotoFilters(){
+  var box=$('pfilters');if(!box)return;
+  box.innerHTML=PHOTO_FILTERS.map(function(f){return '<button type="button" data-pf="'+f.id+'"'+(photoState.filter===f.id?' class="on"':'')+'>'+f.name+'</button>';}).join('')+
+    '<span class="pf-sep"></span><button type="button" class="frame-btn'+(photoState.frame?' on':'')+'" data-frame>📮 明信片邊框</button>';
+  box.querySelectorAll('[data-pf]').forEach(function(b){b.onclick=function(){SND.sfx('tap');photoState.filter=b.getAttribute('data-pf');applyPhotoPreview();paintPhotoFilters();};});
+  var fb=box.querySelector('[data-frame]');if(fb)fb.onclick=function(){SND.sfx('tap');photoState.frame=!photoState.frame;paintPhotoFilters();};
+}
+function photoPlaceName(){
+  if(typeof curWorld!=='undefined'&&curWorld!=='forest'&&typeof TRAVEL_WORLDS!=='undefined'&&TRAVEL_WORLDS[curWorld])return TRAVEL_WORLDS[curWorld].name;
+  return '記憶小森林';
+}
+function renderPostcard(rawUrl,filterId,framed,cb){
+  var img=new Image();
+  img.onload=function(){
+    var F=photoFilterObj(filterId),iw=img.naturalWidth||img.width||960,ih=img.naturalHeight||img.height||720;
+    var maxSide=1280,sc=Math.min(1,maxSide/Math.max(iw,ih));
+    var pw=Math.max(320,Math.round(iw*sc)),ph=Math.max(320,Math.round(ih*sc));
+    var pad=framed?Math.round(Math.min(pw,ph)*.052):0;
+    var foot=framed?Math.round(Math.max(84,Math.min(132,ph*.165))):0;
+    var cw=pw+pad*2,ch=ph+pad+foot;
+    var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+    var x=cv.getContext('2d');
+    if(framed){
+      x.fillStyle='#FFFBF2';x.fillRect(0,0,cw,ch);
+      x.fillStyle='rgba(176,148,112,.045)';
+      for(var pi=0;pi<180;pi++){x.fillRect((pi*73)%cw,(pi*139)%ch,2,2);}
+    }
+    x.save();
+    x.beginPath();x.rect(pad,pad,pw,ph);x.clip();
+    if(F.css&&F.css!=='none'&&'filter' in x)x.filter=F.css;
+    x.drawImage(img,pad,pad,pw,ph);
+    x.filter='none';
+    if(F.glow){
+      x.save();x.globalAlpha=.22;x.globalCompositeOperation='screen';
+      if('filter' in x)x.filter='blur(8px) brightness(1.12)';
+      x.drawImage(img,pad,pad,pw,ph);x.restore();
+    }
+    if(F.tint){x.fillStyle=F.tint;x.fillRect(pad,pad,pw,ph);}
+    if(F.vig>0){
+      var vg=x.createRadialGradient(pad+pw/2,pad+ph*.46,Math.min(pw,ph)*.28,pad+pw/2,pad+ph/2,Math.hypot(pw,ph)*.62);
+      vg.addColorStop(0,'rgba(255,248,232,0)');
+      vg.addColorStop(1,'rgba(72,46,28,'+F.vig+')');
+      x.fillStyle=vg;x.fillRect(pad,pad,pw,ph);
+    }
+    if(F.grain>0){
+      x.save();x.globalAlpha=.065;
+      for(var gi=0;gi<Math.min(900,Math.round(pw*ph/520));gi++){
+        var gx=pad+((gi*97+gi*gi*13)%pw),gy=pad+((gi*193+gi*7)%ph);
+        x.fillStyle=gi%2?'#FFF8EB':'#3A2A1E';x.fillRect(gx,gy,2,2);
+      }
+      x.restore();
+    }
+    x.restore();
+    if(framed){
+      x.strokeStyle='#DFCEB8';x.lineWidth=Math.max(1.5,pw*.002);x.strokeRect(pad+.5,pad+.5,pw-1,ph-1);
+      var fy=pad+ph,titleSz=Math.round(foot*.30),subSz=Math.round(foot*.165);
+      var seW=SEASON_W[seasonOf(today())]||'';
+      x.fillStyle='#4B3F38';x.font='700 '+titleSz+'px "Noto Sans TC","PingFang TC","Hiragino Sans",sans-serif';
+      x.textBaseline='middle';x.textAlign='left';
+      x.fillText(photoPlaceName(),pad+4,fy+foot*.38);
+      x.fillStyle='#968475';x.font='500 '+subSz+'px "Noto Sans TC","PingFang TC",sans-serif';
+      x.fillText('學 ＆ 綾 ・ '+seW+'日散步'+(F.id!=='none'?' ・ '+F.tag:''),pad+4,fy+foot*.72);
+      var stR=Math.round(foot*.34),stX=cw-pad-stR-6,stY=fy+foot*.52;
+      x.save();x.translate(stX,stY);x.rotate(-.12);
+      x.strokeStyle='rgba(198,122,104,.72)';x.lineWidth=1.6;
+      x.beginPath();x.arc(0,0,stR,0,Math.PI*2);x.stroke();
+      x.setLineDash([3,3]);x.beginPath();x.arc(0,0,stR-5,0,Math.PI*2);x.stroke();x.setLineDash([]);
+      x.fillStyle='rgba(182,104,88,.86)';x.textAlign='center';
+      x.font='700 '+Math.max(9,Math.round(stR*.28))+'px ui-monospace,SFMono-Regular,monospace';
+      x.fillText('POSTCARD',0,-stR*.3);
+      x.font='700 '+Math.max(10,Math.round(stR*.34))+'px ui-monospace,SFMono-Regular,monospace';
+      x.fillText(today().replace(/-/g,'.'),0,stR*.16);
+      x.restore();
+    }
+    cb(cv.toDataURL('image/jpeg',.92));
+  };
+  img.onerror=function(){cb(rawUrl);};
+  img.src=rawUrl;
+}
 function startPhoto(){
   if(!g3||moving||rotating)return;closeSheet();
   shooting={full:!$('g3').classList.contains('full')};if(shooting.full)setFull(true);
   $('g3').classList.add('shoot');document.body.classList.add('shooting');Garden3D.labels(false);SND.sfx('tap');
+  applyPhotoPreview();paintPhotoFilters();$('pfilters').hidden=false;
   var bar=$('pbar');bar.innerHTML='<button data-alb>🖼 相簿</button><button class="shutter" data-shot aria-label="拍照"></button><button data-done>完成</button>';bar.hidden=false;$('ptip').hidden=false;
   bar.querySelector('[data-shot]').onclick=snap;bar.querySelector('[data-done]').onclick=function(){SND.sfx('tap');endPhoto();};
   bar.querySelector('[data-alb]').onclick=function(){SND.sfx('tap');openAlbum();};
 }
 function endPhoto(){
   if(!shooting)return;var s=shooting;shooting=null;$('g3').classList.remove('shoot');document.body.classList.remove('shooting');Garden3D.labels(true);
+  applyPhotoPreview();$('pfilters').hidden=true;$('pfilters').innerHTML='';
   $('pbar').hidden=true;$('pbar').innerHTML='';$('ptip').hidden=true;
   if(following){if(s.full&&!following.full)setFull(false);paintFollow();}else if(s.full)setFull(false);
 }
 function snap(){
-  var url=Garden3D.shot();if(!url||url.length<2000){toast('拍不到，再試一次');return;}
+  var raw=Garden3D.shot();if(!raw||raw.length<2000){toast('拍不到，再試一次');return;}
   SND.sfx('pop');var fl=document.createElement('div');fl.className='flash';document.body.appendChild(fl);setTimeout(function(){fl.remove();},450);
-  setTimeout(function(){photoCard(url);},180);
+  renderPostcard(raw,photoState.filter,photoState.frame,function(out){
+    setTimeout(function(){photoCard(out,raw);},140);
+  });
 }
-function photoCard(url){
-  var ov=card('<h2>📸 拍好了</h2><img class="shot" src="'+url+'" alt="剛拍的照片"><div class="g-btns"><button class="g-btn" data-keep>💗 放進相簿</button><button class="g-btn ghost" data-save>💾 存到手機</button><button class="g-btn ghost" data-close>再拍一張</button></div>');
-  ov.querySelector('[data-save]').onclick=function(){SND.sfx('tap');savePhoto(url);};
+function photoCard(url,rawUrl){
+  var curUrl=url,curF=photoState.filter,curFr=photoState.frame;
+  var ov=card('<h2>📸 明信片拍好了</h2><img class="shot" data-img src="'+curUrl+'" alt="剛拍的照片"><div class="shot-tools" data-ftools></div><div class="g-btns"><button class="g-btn" data-keep>💗 放進相簿</button><button class="g-btn ghost" data-save>💾 存到手機</button><button class="g-btn ghost" data-close>再拍一張</button></div>');
+  function paintTools(){
+    var tb=ov.querySelector('[data-ftools]');if(!tb||!rawUrl)return;
+    tb.innerHTML=PHOTO_FILTERS.map(function(f){return '<button type="button" data-cf="'+f.id+'"'+(curF===f.id?' class="on"':'')+'>'+f.name+'</button>';}).join('')+
+      '<button type="button" data-cfr class="'+(curFr?'frame-on':'')+'">📮 明信片邊框</button>';
+    tb.querySelectorAll('[data-cf]').forEach(function(b){b.onclick=function(){SND.sfx('tap');curF=b.getAttribute('data-cf');photoState.filter=curF;applyPhotoPreview();paintPhotoFilters();renderPostcard(rawUrl,curF,curFr,function(u){curUrl=u;ov.querySelector('[data-img]').src=u;paintTools();});};});
+    var fb=tb.querySelector('[data-cfr]');if(fb)fb.onclick=function(){SND.sfx('tap');curFr=!curFr;photoState.frame=curFr;paintPhotoFilters();renderPostcard(rawUrl,curF,curFr,function(u){curUrl=u;ov.querySelector('[data-img]').src=u;paintTools();});};
+  }
+  paintTools();
+  ov.querySelector('[data-save]').onclick=function(){SND.sfx('tap');savePhoto(curUrl);};
   ov.querySelector('[data-close]').onclick=closeSheet;
-  ov.querySelector('[data-keep]').onclick=function(){var b=this;b.disabled=true;shrink(url,600,function(small){
+  ov.querySelector('[data-keep]').onclick=function(){var b=this;b.disabled=true;shrink(curUrl,600,function(small){
     if(!small){toast('這張放不進去，再拍一張試試');return;}
     var o={},L=albumList();o['a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]={by:me,at:Date.now(),img:small};
     L.slice(ALB_MAX-1).forEach(function(x){o[x.id]=null;});
@@ -4185,7 +4309,7 @@ function help(){
     '<h4>💧 水滴</h4><ul><li>每個人每天基礎 '+baseDrops(L)+' 滴水（Lv.1 為 '+BASE+' 滴，升到 Lv.'+DROP_LV.join(' / ')+' 各 +1 滴，最高 '+baseDrops(MAXLV)+' 滴）；點右上角 💧 可看今天明細</li><li>回答今日問題 +'+ANSWER+' 滴，二選一兩個人選一樣再各多 '+MATCH+' 滴；同一天兩個人都澆同一棵，那天多長 '+TOGETHER+' 點</li><li>小鳥飛來的時候點牠，送一滴水（每天最多 '+BIRD+' 滴）；到玻璃海小島尋寶、釣魚、讀漂流瓶與雙人約會也能再多拿額外水滴！有害蟲要先抓走才能澆水</li><li>花園天氣預設連動新北市即時天氣（點天氣格可換縣市、用目前定位或切換預設天氣），12/24～12/25 聖誕節強制下雪 ❄️；下雨、下雪那天所有植物都會自己長一點</li></ul>'+
     '<h4>🌳 森林</h4><ul><li>植物依月份換季。春天賞櫻，秋天看楓紅和金黃銀杏，冬天梅花會在枝頭開放。四季都可以繼續澆水。<a href="../assets/games/garden/plant-seasons.webp" target="_blank" rel="noopener">看植物的四季對照圖</a></li><li>長大的植物種進森林，會留下那段時間的問答和你們寫的話</li><li>種進森林兩個人各拿 1 包飼料（算在每天 '+G.CAP+' 包裡）</li><li>澆水、回答、抓害蟲與海島活動都會加經驗；升級多幾塊土、開放新土地、解鎖新的花和樹</li><li>🎒 不想放在花園裡的植物可以先收起來（還是算在森林和圖鑑裡）：右邊工具列的「背包」按「點花園裡的植物收進來」再點植物，或在回憶卡片按「收進背包」；背包裡的隨時可以拿出來</li><li>👫 長按學或綾打開狀態欄：上面看他現在在做什麼、停下來、跟著看；下面五頁「做什麼、衣服（春夏秋冬＋泳裝＋特別）、帽子（含扶桑花＆潛水蛙鏡，也可以不戴）、髮型、表情」，上面的按鈕可以切換學和綾</li><li>🎀 長按任一隻寵物（或點「跟著看 → 🎀 寵物換裝」／跟隨列上的「🎀 換裝」）打開毛孩 3D 衣櫃：可一鍵換整套穿搭（含小鴨戲水裝、甜心泳圈裝、衝浪小高手等 11 套造型）或自由混搭頭飾、泳圈／領飾與氧氣瓶／衝浪板／披風／翅膀／小書包！</li><li>🖐️ 長按植物或森林的樹：跳出小選單，直接澆水、移植、轉方向、拔掉或收進背包</li><li>🌸 植物照春、夏、秋、冬分好了：選種子時上面可以切換季節，標「當季」的這個季節開花結果最漂亮；森林圖鑑也能照季節看</li><li>🧺 學和綾會自己去樹下坐坐、接花瓣、搖果樹撿果子、在落葉上跳、抱抱大樹；森林回憶卡片的「一起來樹下坐坐」可以叫他們過去</li><li>✨ 種在一起：同一種植物 3 株以上種在一起（相鄰的土，或森林裡種在旁邊）會變成花海、樹林；特別的三種種在一起還有隱藏組合，像松、竹、梅是「歲寒三友」；組合湊成後，旁邊再種同一類的會一起加入，越大片效果越熱鬧。森林的「✨ 組合」看得到提示</li></ul>'+
     '<h4>🎠 遊樂區與毛孩樂園（直接開放・點設施就能叫人或毛孩來玩）</h4><ul><li>遊樂區有童話溜滑梯、雙人盪鞦韆（下雨、下雪天溜滑梯換成紅瓦涼亭喝咖啡吃甜點），晚上還會亮起暖色串燈</li><li>毛孩遊樂設施兩組輪流呈現：專屬玩耍組（原木貓跳台＆毛線球、企鵝冰滑道戲水池、木框小彈跳床）與毛孩同樂組（繪本風寵物翹翹板、迷你旋轉小木馬），點入口的彩虹風車柱或視角列的「換毛孩設施」就能馬上切換</li><li>主島保留傍晚長椅看富士山夕陽、晚上營火烤棉花糖（雨夜搭天幕），以及樹屋旁的單人鞦韆</li></ul>'+
-    '<h4>🔥 連續紀錄・🏅 成就・📸 拍照</h4><ul><li>兩個人同一天都有澆水或回答問題，連續紀錄就多一天（最上面的 🔥）</li><li>下面的 🏅 成就：達成後每個人各領一次獎勵水滴，有的還會解鎖限定裝飾</li><li>3D 花園右邊的「拍照」：按鈕和名字會收起來，選好角度按快門，可以存到手機或放進兩個人的相簿</li><li>今日問題下面的「✍️ 我來出題」：自己寫題目排進之後的今日問題</li></ul>'+
+    '<h4>🔥 連續紀錄・🏅 成就・📸 拍照</h4><ul><li>兩個人同一天都有澆水或回答問題，連續紀錄就多一天（最上面的 🔥）</li><li>下面的 🏅 成就：達成後每個人各領一次獎勵水滴，有的還會解鎖限定裝飾</li><li>3D 花園右邊的「拍照」升級成<b>底片明信片相機</b>：支援即時切換「原圖／日系暖色／夕陽膠片／柔霧夢幻／清透水彩」濾鏡與「📮 明信片邊框（附場景題字與日期郵戳）」，拍完可直接存手機或放進兩個人的相簿</li><li>今日問題下面的「✍️ 我來出題」：自己寫題目排進之後的今日問題</li></ul>'+
     '<h4>🎀 裝飾・📮 信箱・🎉 紀念日</h4><ul><li>升級解鎖裝飾（3D 花園工具列的「裝飾」）：盆栽、路燈、柵欄、蘑菇燈、花拱門、花圃、名字木牌、風車、長椅、小花車、稻草人、石板路、愛心氣球、鳥屋、南瓜燈、野餐墊、燈串、噴水池、風鈴、吊床、雙人鞦韆椅、小池塘、蜂箱、帳篷、狗屋、鳥浴盆、石燈籠、日晷、陽傘野餐桌、小鋼琴；學和綾會去坐長椅、躺吊床、坐鞦韆椅和野餐桌</li><li>成就限定裝飾：幸福鐘、許願井、望遠鏡（晚上點它看流星）、熱氣球、雪人、愛心拍照框、天燈、彩虹拱門</li><li>📮 寫信給對方，對方一打開班表或花園就會看到</li><li>紀念日（交往、結婚、生日、在一起每 100 天）花園會布置，每個人多 '+SPECIAL+' 滴水</li><li>節日也會布置：聖誕節（點聖誕樹拆禮物）、跨年、過年、情人節、七夕、中秋、萬聖節</li></ul>'+
     (nt?'<div class="next">⬆️ 升到 Lv.'+(L+1)+'：'+esc(nt)+'</div>':'')+
     '</div><div class="g-btns"><button class="g-btn" data-close>'+(first?'開始種':'知道了')+'</button></div>');
